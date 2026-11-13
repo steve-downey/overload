@@ -61,13 +61,13 @@ exceptions, in eight stages. Stage
 its branch the same day. The next is
 [destruction-period](decisions.md#destruction-period). The reference
 compilers for behaviour are now the newest installed, GCC 16 and Clang 23
-(`PROBE_COMPILERS="g++-16 clang++-23"`). The eleven decisions are open entries in `decisions.md`;
-the plan lists which stage settles each. Two of them need the author
-before the stage starts:
-[exception-representation](decisions.md#exception-representation), a
-status in `State` and not a fifth `Behavior` constructor, and
-[observable-events](decisions.md#observable-events), an event log with a
-run mode in the differential harness.
+(`PROBE_COMPILERS="g++-16 clang++-23"`). The author ruled on the open decisions on 13 November 2026: exceptions
+are a status in `State`, order is observed by an event log, virtual
+dispatch during construction stays out, and every other proposal stands.
+They graduate in place as their stages land. The author wants the whole
+object model brought into line before anything merges to `main`; the
+branches `claude/cpp-object-model-lean-gec6xk` and `subobject-construction`
+are unmerged.
 
 The author's reading of the profile checker's choices
 (`decisions.md#initialization-profile`) and the findings' open question
