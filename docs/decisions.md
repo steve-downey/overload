@@ -1612,15 +1612,22 @@ constructors even when the body assigned it.
 ## subobject-construction
 
 **Question:** How are a base or a member of class type, with a constructor of its own, constructed inside `construct`?
-**Status:** OPEN. Proposed 13 November 2026 in the plan for phase 17;
-decided when its stage lands.
+**Status:** Decided 13 November 2026, landed in stage subobject-construction.
 **Decision:** Proposed: `construct` recurses. The element's object is created `constructing`, its own `CtorDef` runs in element order, and its lifetime begins when that constructor returns. A class with no constructor body keeps `ctorInits`. A mem-initializer for such an element is an `Init` for its constructor, so the call is `Init.call` once stage constructor-parameters lands and `Init.default` until then.
 **Why:** Partial construction, destruction order and delegation are statements about subobjects, and the model has only scalar members with constructors. The recursion also makes a base constructor's read of a derived member stateable, which has nothing to read today.
-**Decided by:** open.
+**Decided by:** the plan's proposal, taken as written; the author has not ruled otherwise.
 **Log:**
 
 - 2026-11-13 — Opened with the plan for phase 17
   ([plan.md](plan.md#phase-17-the-life-of-an-object)).
+- 2026-11-13 — Landed. `Machine.constructWithin` recurses with a fuel of the
+  model's nesting depth. A class element is made `constructing`, its own
+  `CtorDef` runs, and `activateAlone` begins its lifetime when it returns. A
+  mem-initializer for a class element is honoured only as `Init.default` or
+  `Init.value` until constructor-parameters lands. `Op.cast` gained the
+  downcast from a base subobject to its complete object ([expr.static.cast]/12),
+  without which a base constructor could not name the derived object at all.
+  GCC 16 and Clang 23 agree with the model on both emitted cases.
 
 ---
 

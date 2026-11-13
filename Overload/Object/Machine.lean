@@ -605,6 +605,10 @@ def step (m : Model) (s : State) : Op → Behavior State
       | some ob =>
         if ob.ty.stripConst == ty.stripConst && ob.count == 1 then
           .defined (s.setPtr x { ty, loc := .object o })
+        else if ob.isBase && (ob.parent.bind s.obj?).any (·.ty.stripConst == ty.stripConst) then
+          -- A downcast from a base subobject to its complete derived object, whatever the
+          -- derived object's state ([expr.static.cast]/12).
+          .defined (s.setPtr x { ty, loc := .object (ob.parent.getD o) })
         else
           let same := (s.objectsOverlapping ob.region ob.offset 1).filter fun b =>
             (s.obj? b).any fun bb =>
@@ -753,7 +757,9 @@ begins when the constructor returns ([class.base.init]/11). A
 mem-initializer that reads an element whose initialization has not
 completed reads an object outside its lifetime ([basic.life]/8). -/
 @[std rule "class.base.init#15" "class.base.init#11" "class.base.init#12"]
-def construct (m : Model) (exec : State → Trace → Behavior State) (s : State) (o : ObjId) : Behavior State :=
+def constructWithin (m : Model) (exec : State → Trace → Behavior State) : Nat → State → ObjId → Behavior State
+  | 0, _, _ => .illFormed .fuel
+  | fuel + 1, s, o =>
   match s.obj? o with
   | none => .illFormed (.unbound "this")
   | some ob =>
@@ -771,7 +777,10 @@ def construct (m : Model) (exec : State → Trace → Behavior State) (s : State
               | none => .defined s
               | some cb =>
                 match cd.memInits.find? (·.1 == i) with
-                | some (_, .value v) => applyInit m s c e cb.region cb.offset v >>= fun s => .defined (activate s c)
+                | some (_, .value v) =>
+                  if (m.ctorOf? e).isSome && (v == .default || v == .value) then
+                    constructWithin m exec fuel (s.updateObj c fun x => { x with life := .constructing }) c
+                  else applyInit m s c e cb.region cb.offset v >>= fun s => .defined (activate s c)
                 | some (_, .fromMember j) =>
                   match kids[j]? with
                   | none => .illFormed (.unbound "member")
@@ -782,7 +791,10 @@ def construct (m : Model) (exec : State → Trace → Behavior State) (s : State
                         let s := writeBytes s cb.region cb.offset (bytesAt s cjb.region cjb.offset (m.sizeOf e))
                         .defined (activate s c)
                       | none => .defined s
-                | none => applyInit m s c e cb.region cb.offset .default >>= fun s => .defined (activate s c))
+                | none =>
+                  if (m.ctorOf? e).isSome then
+                    constructWithin m exec fuel (s.updateObj c fun x => { x with life := .constructing }) c
+                  else applyInit m s c e cb.region cb.offset .default >>= fun s => .defined (activate s c))
           (.defined s)
       initialized >>= fun s =>
         let callee : State :=
@@ -791,6 +803,10 @@ def construct (m : Model) (exec : State → Trace → Behavior State) (s : State
         exec callee cd.body >>= fun s' =>
           step m s' .endBlock >>= fun s'' =>
             .defined (activateAlone { s'' with names := s.names, ptrs := s.ptrs, vals := s.vals } o)
+
+/-- Construction, to the depth of the model's nesting. -/
+def construct (m : Model) (exec : State → Trace → Behavior State) (s : State) (o : ObjId) : Behavior State :=
+  constructWithin m exec (m.depth + 1) s o
 
 /-- Run a trace from a state, within `fuel` operations counting the
 operations of every called body. -/

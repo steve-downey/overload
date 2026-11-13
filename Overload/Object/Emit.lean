@@ -73,7 +73,12 @@ def classes : String :=
   "struct W { int a; int b; constexpr W() : a(b), b(1) {} };\n" ++
   "struct Z { int a; int b; constexpr Z() : a(1), b(a) {} };\n" ++
   "struct Q { int p; int x; constexpr Q() : x(7) { p = 5; } };\n" ++
-  "struct R { int m; int n; constexpr R() : n(2) { int v = m; (void)v; } };\n"
+  "struct R { int m; int n; constexpr R() : n(2) { int v = m; (void)v; } };\n" ++
+  "struct In { int v; constexpr In() { v = 3; } };\n" ++
+  "struct Out { In i; int w; constexpr Out() : w(4) {} };\n" ++
+  "struct Der;\nstruct Base { int b; constexpr Base(); };\n" ++
+  "struct Der : Base { int n; constexpr Der() : n(2) {} };\n" ++
+  "constexpr Base::Base() : b(1) { auto d = static_cast<Der*>(this); int v = d->n; (void)v; }\n"
 
 /-- Is the trace defined behaviour, with no erroneous behaviour: the
 condition under which its constant evaluation is a constant expression
@@ -297,6 +302,23 @@ def ctorBodyReadsUnset : ObjectCase :=
     [.var "o" cR]
     "  R r;\n  return r.n;\n" 2 Construction.model
 
+/-! ### Subobjects with constructors (`Overload/Object/Construction.lean`) -/
+
+/-- `Out() : w(4) {}` with `In() { v = 3; }`: the member is constructed
+through its own constructor. -/
+def memberConstructed : ObjectCase :=
+  mk "object_member_constructed" "class.base.init#12"
+    [.var "o" Construction.cOut, .addr "p" "o", .member "pi" "p" 0, .member "pv" "pi" 0, .read "a" "pv",
+     .member "pw" "p" 1, .read "b" "pw"]
+    "  Out o;\n  return o.i.v + o.w;\n" 7 Construction.nested
+
+/-- A base constructor reads a derived member through a `static_cast`
+pointer: the member's lifetime has not begun. -/
+def baseReadsDerivedMember : ObjectCase :=
+  mk "object_base_reads_derived_member" "class.cdtor#1"
+    [.var "d" Construction.cDer]
+    "  Der d;\n  return d.n;\n" 2 Construction.nested
+
 /-- Every case. -/
 def cases : List ObjectCase :=
   [ uninitRead, assignedBeforeRead, valueInitZero, userCtorLeavesMember
@@ -306,7 +328,8 @@ def cases : List ObjectCase :=
   , newIntUninit, newIntInit
   , launderBase true, launderBase false
   , unionInitializedInactiveRead, baseDestroyedReplacedComplete, calleeDestroys
-  , ctorReadsLaterMember, ctorReadsEarlierMember, ctorBodyAssigns, ctorBodyReadsUnset ]
+  , ctorReadsLaterMember, ctorReadsEarlierMember, ctorBodyAssigns, ctorBodyReadsUnset
+  , memberConstructed, baseReadsDerivedMember ]
 
 /-- The const complete object cases, `launderConstComplete` and
 `constCompleteDestroyedNotReplaced`, are not emitted. They create a

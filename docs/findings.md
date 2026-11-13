@@ -180,7 +180,17 @@ and described here as they arrive.
   implementations, which P4222R3 says live in these compilers, have no
   evaluator to disagree with the profile on this trace. Listed in
   `differential/known-disagreements.txt` for the versioned and
-  unversioned names.
+  unversioned names. Rerun 13 November 2026 on GCC 16 and Clang 23, the
+  reference compilers from now on: both still accept, both listed.
+
+- **A base constructor that reads a derived member is undefined, and the
+  compilers' evaluators reject it** (13 November 2026, GCC 16 and Clang 23).
+  `Base() { auto d = static_cast<Der*>(this); int v = d->n; }` reads `n`
+  before the derived constructor has initialized it ([class.base.init]/15,
+  [basic.life]/8). The model has it undefined and both compilers refuse
+  the constant evaluation (`object_base_reads_derived_member`), so they
+  agree. Neither P4222R3 nor P4416R0 has a rule for it: a base constructor is
+  a constructor of its own class, and the profile checks it as one.
 
 - **The const complete cases cannot be run on libstdc++ 15 or later**
   (12 November 2026). The three cases that create a const complete `X`,

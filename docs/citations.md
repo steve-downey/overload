@@ -73,6 +73,7 @@ Every citation is read against N5054, tag `n5054` of the cplusplus/draft reposit
 | [[basic.life]/7](https://eel.is/c++draft/basic.life#7) | rule | `Overload.Object.Op.member` | `Overload.Object.Syntax` |
 | [[basic.life]/7](https://eel.is/c++draft/basic.life#7) | rule | `Overload.Object.Write.derefUndefined` | `Overload.Object.Relations` |
 | [[basic.life]/7](https://eel.is/c++draft/basic.life#7) | rule | `Overload.Object.Write.noObject` | `Overload.Object.Relations` |
+| [[basic.life]/8](https://eel.is/c++draft/basic.life#8) | example | `Overload.Object.Construction.base_reads_derived_member` | `Overload.Object.Construction` |
 | [[basic.life]/8](https://eel.is/c++draft/basic.life#8) | rule | `Overload.Object.Access.inactiveMember` | `Overload.Object.Access` |
 | [[basic.life]/8](https://eel.is/c++draft/basic.life#8) | rule | `Overload.Object.Access.outsideLifetime` | `Overload.Object.Access` |
 | [[basic.life]/8](https://eel.is/c++draft/basic.life#8) | rule | `Overload.Object.Machine.access` | `Overload.Object.Access` |
@@ -189,16 +190,19 @@ Every citation is read against N5054, tag `n5054` of the cplusplus/draft reposit
 | [[class.access.base]/4](https://eel.is/c++draft/class.access.base#4) | rule | `Overload.Program.accessibleBase` | `Overload.Access` |
 | [[class.base.init]/11](https://eel.is/c++draft/class.base.init#11) | rule | `Overload.Object.CreateAfter.underConstruction` | `Overload.Object.Relations` |
 | [[class.base.init]/11](https://eel.is/c++draft/class.base.init#11) | rule | `Overload.Object.Life.constructing` | `Overload.Object.State` |
-| [[class.base.init]/11](https://eel.is/c++draft/class.base.init#11) | rule | `Overload.Object.Machine.construct` | `Overload.Object.Machine` |
+| [[class.base.init]/11](https://eel.is/c++draft/class.base.init#11) | rule | `Overload.Object.Machine.constructWithin` | `Overload.Object.Machine` |
 | [[class.base.init]/11](https://eel.is/c++draft/class.base.init#11) | theorem | `Overload.Object.Construction.alive_after_constructor` | `Overload.Object.Construction` |
-| [[class.base.init]/12](https://eel.is/c++draft/class.base.init#12) | rule | `Overload.Object.Machine.construct` | `Overload.Object.Machine` |
+| [[class.base.init]/12](https://eel.is/c++draft/class.base.init#12) | rule | `Overload.Object.Machine.constructWithin` | `Overload.Object.Machine` |
 | [[class.base.init]/12](https://eel.is/c++draft/class.base.init#12) | rule | `Overload.Object.MemInit.value` | `Overload.Object.Syntax` |
+| [[class.base.init]/12](https://eel.is/c++draft/class.base.init#12) | theorem | `Overload.Object.Construction.member_constructed_through_ctor` | `Overload.Object.Construction` |
 | [[class.base.init]/15](https://eel.is/c++draft/class.base.init#15) | example | `Overload.Object.Construction.r_body_reads_unset_member` | `Overload.Object.Construction` |
 | [[class.base.init]/15](https://eel.is/c++draft/class.base.init#15) | example | `Overload.Object.Construction.w_reads_member_before_init` | `Overload.Object.Construction` |
-| [[class.base.init]/15](https://eel.is/c++draft/class.base.init#15) | rule | `Overload.Object.Machine.construct` | `Overload.Object.Machine` |
+| [[class.base.init]/15](https://eel.is/c++draft/class.base.init#15) | rule | `Overload.Object.Machine.constructWithin` | `Overload.Object.Machine` |
 | [[class.base.init]/15](https://eel.is/c++draft/class.base.init#15) | theorem | `Overload.Object.Construction.mem_init_order_is_declaration_order` | `Overload.Object.Construction` |
+| [[class.base.init]/15](https://eel.is/c++draft/class.base.init#15) | theorem | `Overload.Object.Construction.member_constructed_through_ctor` | `Overload.Object.Construction` |
 | [[class.base.init]/17](https://eel.is/c++draft/class.base.init#17) | example | `Overload.Object.Construction.w_reads_member_before_init` | `Overload.Object.Construction` |
 | [[class.base.init]/17](https://eel.is/c++draft/class.base.init#17) | rule | `Overload.Object.MemInit.fromMember` | `Overload.Object.Syntax` |
+| [[class.cdtor]/1](https://eel.is/c++draft/class.cdtor#1) | example | `Overload.Object.Construction.base_reads_derived_member` | `Overload.Object.Construction` |
 | [[class.cdtor]/3](https://eel.is/c++draft/class.cdtor#3) | rule | `Overload.Object.Life.constructing` | `Overload.Object.State` |
 | [[class.conv.ctor]/1](https://eel.is/c++draft/class.conv.ctor#1) | rule | `Overload.UserConv.constructor` | `Overload.Program` |
 | [[class.conv.fct]/2](https://eel.is/c++draft/class.conv.fct#2) | rule | `Overload.UserConv.function` | `Overload.Program` |
@@ -913,7 +917,6 @@ Every citation is read against N5054, tag `n5054` of the cplusplus/draft reposit
 - [[class.base.init]/7](https://eel.is/c++draft/class.base.init#7)
 - [[class.base.init]/14](https://eel.is/c++draft/class.base.init#14)
 - [[class.dtor]/13](https://eel.is/c++draft/class.dtor#13)
-- [[class.cdtor]/1](https://eel.is/c++draft/class.cdtor#1)
 - [[basic.start.term]/1](https://eel.is/c++draft/basic.start.term#1)
 - [[expr.delete]/6](https://eel.is/c++draft/expr.delete#6)
 - [[class.copy.elision]/1](https://eel.is/c++draft/class.copy.elision#1)

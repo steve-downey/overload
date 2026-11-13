@@ -170,4 +170,56 @@ def acceptedHazards : List Trace := [readElement cW 0]
 
 theorem accepted_hazards : acceptedHazards.all (fun t => accepts (only cW) none' t && hazard (only cW) t) = true := by decide
 
+/-! ## Subobjects with constructors of their own -/
+
+def cIn : Ty := .named "In"
+def cOut : Ty := .named "Out"
+def cBase : Ty := .named "Base"
+def cDer : Ty := .named "Der"
+
+/-- `struct In { int v; In() { v = 3; } };`
+`struct Out { In i; int w; Out() : w(4) {} };`
+`struct Base { int b; Base() : b(1) { auto d = static_cast<Der*>(this); auto v = d->n; } };`
+`struct Der : Base { int n; Der() : n(2) {} };`
+`struct Base2 { int b; Base2() : b(1) {} };` (not used for reads) -/
+def nested : Model :=
+  { program :=
+      [ .class "In", .special cIn { kind := .defaultCtor }, .member cIn { name := "v", ty := int }
+      , .class "Out", .special cOut { kind := .defaultCtor }
+      , .member cOut { name := "i", ty := cIn }, .member cOut { name := "w", ty := int }
+      , .class "Base", .special cBase { kind := .defaultCtor }, .member cBase { name := "b", ty := int }
+      , .class "Der" [cBase], .special cDer { kind := .defaultCtor }, .member cDer { name := "n", ty := int } ]
+    ctors :=
+      [ { cls := cIn, body := [.member "pv" "this" 0, .write "pv" 3] }
+      , { cls := cOut, memInits := [(1, .value (.scalar 4))] }
+      , { cls := cBase, memInits := [(0, .value (.scalar 1))],
+          body := [.cast "pd" cDer "this", .member "pn" "pd" 1, .read "v" "pn"] }
+      , { cls := cDer, memInits := [(1, .value (.scalar 2))] } ] }
+
+/-- Read `o.i.v` of an `Out`. -/
+def readInner : Trace :=
+  [.var "o" cOut, .addr "p" "o", .member "pi" "p" 0, .member "pv" "pi" 0, .read "v" "pv"]
+
+/-- A member of class type is constructed through its own constructor: its
+body's write is there, and the enclosing object's own mem-initializer too. -/
+@[std theorem "class.base.init#12" "class.base.init#15"]
+theorem member_constructed_through_ctor :
+    ((run nested readInner).state?.bind (·.val? "v")) = some (.int 3) ∧
+    ((run nested [.var "o" cOut, .addr "p" "o", .member "pw" "p" 1, .read "v" "pw"]).state?.bind
+      (·.val? "v")) = some (.int 4) := by
+  decide
+
+/-- Both objects are within their lifetimes once the constructors return. -/
+theorem nested_alive_after :
+    ((run nested [.var "o" cOut, .addr "p" "o", .member "pi" "p" 0]).state?.bind fun s =>
+      (s.ptr? "pi").bind fun p => match p.loc with | .object o => some (s.alive o) | _ => none) = some true := by
+  decide
+
+/-- A base class constructor that reads a member of the derived class
+through a cast pointer reads an object whose lifetime has not begun: the
+derived member is initialized after the base ([class.base.init]/15), so
+the read is undefined ([basic.life]/8, [class.cdtor]/1). -/
+@[std example "class.cdtor#1" "basic.life#8"]
+theorem base_reads_derived_member : run nested [.var "d" cDer] = .undefined .outsideLifetime := by decide
+
 end Overload.Object.Construction

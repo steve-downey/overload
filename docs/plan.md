@@ -3168,7 +3168,12 @@ large.
    `construct` recursing into bases and members of class type with
    constructors of their own, `Life.constructing` for subobjects,
    `construction_order`, the base-reads-derived-member trace, emitted
-   cases. Needs nothing.
+   cases. Needs nothing. Landed 13 November 2026: `constructWithin`
+   recurses to the model's nesting depth; the theorems are
+   `member_constructed_through_ctor`, `nested_alive_after` and
+   `base_reads_derived_member`; two emitted cases agree on GCC 16 and
+   Clang 23. `construction_order` is not a separate theorem: the order
+   shows in `w_reads_member_before_init`, which already holds.
 3. [destruction-period](decisions.md#destruction-period) with
    [observable-events](decisions.md#observable-events), large:
    `DtorDef`, `Life.destroying`, `Machine.destruct`, static destruction

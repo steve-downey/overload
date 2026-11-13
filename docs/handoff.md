@@ -56,9 +56,12 @@ and exceptions are phase 17.
 
 Phase 17, planned 13 November 2026, in `plan.md`: the period of
 destruction, delegating constructors, constructors with parameters and
-exceptions, in eight stages. The first built stage is
-[subobject-construction](decisions.md#subobject-construction), which
-needs nothing. The eleven decisions are open entries in `decisions.md`;
+exceptions, in eight stages. Stage
+[subobject-construction](decisions.md#subobject-construction) landed on
+its branch the same day. The next is
+[destruction-period](decisions.md#destruction-period). The reference
+compilers for behaviour are now the newest installed, GCC 16 and Clang 23
+(`PROBE_COMPILERS="g++-16 clang++-23"`). The eleven decisions are open entries in `decisions.md`;
 the plan lists which stage settles each. Two of them need the author
 before the stage starts:
 [exception-representation](decisions.md#exception-representation), a

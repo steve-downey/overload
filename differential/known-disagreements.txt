@@ -196,3 +196,7 @@ trait_implicit_lifetime_reference.cpp g++-13
 trait_implicit_lifetime_scalar.cpp g++-13
 trait_implicit_lifetime_user_ctor.cpp g++-13
 trait_implicit_lifetime_user_dtor.cpp g++-13
+object_base_subobject_not_replaced.cpp g++-16
+object_base_subobject_not_replaced.cpp clang++-23
+object_base_destroyed_replaced_complete.cpp g++-16
+object_base_destroyed_replaced_complete.cpp clang++-23
