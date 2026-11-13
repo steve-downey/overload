@@ -70,6 +70,8 @@ In scope:
 - Since phase 15: class templates with bases and members, a
   specialization's members by substitution when it is looked into, and
   member templates of class templates.
+- Since phase 17 (planned): destruction, constructor arguments,
+  delegation and exceptions in the object model.
 - Since phase 16: the object model. Storage and its duration, objects
   and their lifetime, bytes with indeterminate and erroneous values,
   initialization as what it does to an object's bytes, destruction,
@@ -213,12 +215,12 @@ The four kinds of finding about the Standard are tabulated in
 
 ## Phases
 
-Sixteen phases, each closed by a theorem or a passing test set. The
+Seventeen phases, each closed by a theorem or a passing test set. The
 typeclass results first become reachable at phase 4, before any of
 call-site overload resolution exists. Phase 9 was added on 20 October
 2026, after the others closed, phase 10 on 21 October 2026, phase 11 on
 23 October 2026, phases 12 to 14 on 24 October 2026, phase 15 on 25 October 2026,
-and phase 16 on 11 November 2026.
+phase 16 on 11 November 2026, and phase 17 on 13 November 2026.
 
 | Phase | Builds | Exit criterion | Needs |
 |---|---|---|---|
@@ -239,6 +241,7 @@ and phase 16 on 11 November 2026.
 | 14 Virtual functions, exception specifications, aggregates | Three stages, one each: virtual and pure virtual functions, overriding by correspondence, polymorphic and abstract classes, and their effect on triviality and layout; exception specifications on every function, the implicit ones of the special members, and the `is_nothrow_` traits; aggregates, their elements as the model's class values, brace and parenthesized aggregate initialization, and `is_aggregate` and `is_implicit_lifetime`. See [below](#phase-14-virtual-functions-exception-specifications-and-aggregates). | `is_polymorphic`, `is_abstract`, `has_virtual_destructor`, every `is_nothrow_` trait, `is_aggregate` and `is_implicit_lifetime` are computed from cited rules and agree with GCC and Clang on the emitted cases; the class value is the aggregate's element list; the encoding's instance types are aggregates with non-throwing special members. Settles virtual-fragment, exception-specification-fragment and aggregate-fragment. | 12, 13 |
 | 15 Class templates and their members | Class templates with bases and members declared for the current instantiation; a specialization's members by substitution when it is looked into, the implicit instantiation of declarations; member templates of class templates; member lookup, the call on an object, the special members and the traits over specializations; the member call with its implied object argument; the point of instantiation of a specialization; the encoding's derivation base as the class template it is, and the operation object's constraint as a resolved member call. See [below](#phase-15-class-templates-and-their-members). | The member search of a specialization is computed from the template's declarations by cited rules; `is_invocable` of a specialization callee is computed and the class-callee residue is closed; the traits of specializations agree with GCC and Clang on the emitted cases; the operation object's constraint is resolved, not assumed, and the accurate-members obligation is a theorem for the reduced encoding. Settles class-template-members. | 9, 12 |
 | 16 The object model | Storage, objects and their lifetime, initialization and destruction, as an abstract machine over the type system's classes: storage durations, bytes with indeterminate and erroneous values, storage reuse and transparent replacement, implicit object creation, unions, `std::launder`, `std::start_lifetime_as` and `std::start_lifetime`, block exit. See [below](#phase-16-the-object-model). | The Standard's examples for `std::launder` and transparent replacement run through the machine with their stated outcomes; the access judgement has both forms and they agree; the initialization profile is stated against the hazard it is meant to prevent and shown neither sound nor complete, each direction a trace. Settles object-model, object-fragment, object-representation, implicit-creation, initialization-profile. | 12, 14 |
+| 17 The life of an object | The rest of an object's life, in the object model: constructed subobjects, the period of destruction with destructor bodies, constructors with parameters, delegating constructors, and exceptions with stack unwinding and `std::terminate`. See [below](#phase-17-the-life-of-an-object). | Destructor order is the reverse of constructor completion, observed as an event log and checked against GCC and Clang; unwinding destroys exactly what was constructed; a delegating constructor's body runs on a live object; the profile's analysis is run on exceptional paths, and each place the two papers or the wording say nothing is a trace. Settles subobject-construction, destruction-period, constructor-parameters, delegating-constructors, exception-representation and the rest of the phase's decisions. | 16 |
 
 Phase 6 can begin as soon as phase 4 closes. Phase 5 is on the critical
 path only for the function-call surface and the by-value explicit-instance
@@ -1010,10 +1013,14 @@ Status, 15 October 2026:
   same day: `Deref`, `Destroy`, `WriteTail`, `Write`, `Reuse`,
   `CreateAfter` and `CreateObject`, each with an agreement theorem, and
   the executable side factored to name their pieces.
+- Phase 17 is planned, 13 November 2026, from the pinned draft and the
+  state of phase 16: the rules, design, eight stages and eleven open
+  decisions are [below](#phase-17-the-life-of-an-object). Nothing of it
+  is built. The plan's recorded stage is the first.
 
 ## Target theorems
 
-Sixty-nine theorems carry the results. A theorem that fails is recorded with
+Seventy-eight theorems carry the results. A theorem that fails is recorded with
 its counterexample and is a finding, not a setback.
 
 | Theorem | Statement | Phase |
@@ -1087,6 +1094,15 @@ its counterexample and is a finding, not a setback.
 | profile-not-sound | A trace the initialization profile's definition rule accepts can read an indeterminate or erroneous value or have other undefined behaviour; under P4222R3's full rule set six traces remain: the [ptr.launder]/6 example with its destructor call, a base subobject recreated as a complete object, an initialized union's inactive member, a cast, a reused byte buffer, `start_lifetime_as` over `malloc` (`P4222.accepted_hazards`, `guarantee_fails`). Added 11 November 2026. | 16 |
 | profile-not-complete | A trace the profile rejects can have no hazard: under the definition rule a scalar assigned before it is read; under P4222R3's rules member assignment into an `[[uninit]]` aggregate or union, `construct_at` over a live object, and `start_lifetime_as` under the `[[ref_to_uninit]]` reading (`P4222.rejected_safe`). Added 11 November 2026. | 16 |
 | lifetime-not-initialization | `int x;` begins the lifetime of `x` with an erroneous value, and an initialized object outside its lifetime holds a determinate value whose read is undefined: the profile's notion, initialized variables, is neither of the object model's two, lifetime and value state ([basic.life]/2, [basic.indet]/1, [basic.life]/8). Added 11 November 2026. | 16 |
+| construction-order | A constructor initializes bases then members in declaration order whatever order its list is written in, each subobject through its own constructor, and a base's constructor runs before any member of the derived class is initialized ([class.base.init]/15). Added 13 November 2026. | 17 |
+| destruction-reverse | A destructor runs its body, then destroys members in reverse declaration order, then bases in reverse order: the event log of a destruction is the reverse of the log of the construction that completed ([class.dtor]/13). Added 13 November 2026. | 17 |
+| one-destructor-each | On every exit that does not terminate the program, each constructed object of automatic storage duration is destroyed once, in reverse order of construction ([stmt.dcl]/2, [except.ctor]/2). Added 13 November 2026. | 17 |
+| delegating-body-is-live | The body of a delegating constructor runs on an object within its lifetime, since initialization is complete when the non-delegating constructor returns ([class.base.init]/6, /11). Added 13 November 2026. | 17 |
+| delegation-cycle-ndr | A delegation cycle is ill-formed, no diagnostic required; an acyclic delegation chain completes ([class.base.init]/6). Added 13 November 2026. | 17 |
+| unwinding-destroys-constructed | Stack unwinding destroys exactly the automatic objects whose construction completed and whose destruction has not, in reverse order of completion ([except.ctor]/2). Added 13 November 2026. | 17 |
+| partial-construction | A constructor terminated by an exception destroys the subobjects whose initialization completed and not the object; a delegating constructor whose body throws destroys the object ([except.ctor]/3, /4). Added 13 November 2026. | 17 |
+| destructor-throw-terminates | An exception leaving an implicitly non-throwing destructor, or leaving a destructor during unwinding, invokes `std::terminate` ([except.handle]/7, [except.terminate]/1, [except.spec]/8). Added 13 November 2026. | 17 |
+| profile-exception-paths | P4416R0 treats every call as returning normally ([profiles.init.analysis]/1) and requires initialization state at exits "including by an exception" ([profiles.init.life]/2): a hypothesis, to be proved or refuted by a trace. Added 13 November 2026. | 17 |
 
 Stability is the theorem that says open polymorphism has no surprises. Its
 hypotheses are expected to include soft failure of a missing instance and
@@ -2959,6 +2975,289 @@ recursion in particular, breaks every proof at once; `integerSize` was
 one and is now a case split. `State.subobjectsOf` is quadratic in the
 number of objects and `nestedWithin` is fuelled by their count; the
 traces are small, and a larger one would want the parent index.
+
+## Phase 17: the life of an object
+
+Planned 13 November 2026. Phase 16 gave the object model construction as
+far as a class with a constructor body and no parameters, and
+destruction as an object's lifetime ending at once. Four things were left
+out because each needs the others: the period of destruction, delegating
+constructors, constructors with parameters, and exceptions. They are one
+phase because they share a mechanism. A destructor has a body and an
+order, so unwinding has something to run; a constructor that can throw
+has a partial state, so its destructor rules have something to cover;
+parameters are objects with their own lifetime, so a throw can find them
+in flight; and a delegating constructor changes which object a throw
+leaves behind. Doing them one at a time would build the destruction
+machinery twice.
+
+The reason to do it at all is the initialization profile. The wording
+(P4416R0) has a rule that an automatic object of a type that is not
+trivially destructible must be initialized where its scope ends,
+"including by an exception" ([profiles.init.life]/2), and an analysis that
+treats every call as returning normally ([profiles.init.analysis]/1). It
+has rules for constructor bodies and none for delegating constructors.
+It says a parameter is initialized at its definition and says nothing
+about a copy of an object that is not. Each is a trace the object model
+can run once these four exist. Hypotheses are marked as hypotheses below;
+none is a result.
+
+### The rules to transcribe, as they stand in N5054
+
+Paragraph numbers counted from `\pnum`, as `make drift-check` does.
+
+| Rule | N5054 text (abbreviated) | Model counterpart | Stage |
+|---|---|---|---|
+| [class.base.init]/15 | Bases then members initialize in declaration order, then the body; a mem-initializer names a base or member, and the order of the list does not matter. | `Machine.construct` recurses: a base or member of class type is constructed by its own `CtorDef`, in element order. | 2 |
+| [class.base.init]/14 | In a non-delegating constructor the destructor of each potentially constructed subobject of class type is potentially invoked. | The destructors of completed subobjects are what unwinding runs. | 6, 7 |
+| [class.dtor]/13 | After the body, the destructor destroys non-variant members in reverse order of the completion of their constructors, then non-virtual bases; array elements in reverse. | `Machine.destruct` over `DtorDef`; reverse of the element order of `Model.layout`. | 3 |
+| [class.dtor]/14 | A destructor is invoked implicitly for a constructed object at scope exit, program termination, a `delete-expression`, or the end of a temporary's lifetime. | `Op.endBlock`, `Op.delete`, `Machine.run`'s end of program call `destruct`. | 3 |
+| [class.dtor]/16, /18 | An explicit call destroys the object; invoking it for an object whose lifetime has ended is undefined. | `Op.destroy` calls `destruct`; `Destroy` gains the destroying case. | 3 |
+| [basic.life]/2 | The lifetime of a class object ends when the destructor call starts. | `Life.destroying`: not within its lifetime, members still alive. | 3 |
+| [class.cdtor]/1, /3 | A member may not be referred to after the destructor finishes; a pointer to a member may be formed once construction has started and until destruction completes. | `Machine.member` accepts `destroying` as it accepts `constructing`; reads after the finish are outside the lifetime. | 3 |
+| [basic.start.term]/1 | Constructed complete objects with static storage duration are destroyed at program exit. | `Machine.run` destroys static objects, in reverse order of completion of construction, when the trace ends. | 3 |
+| [expr.delete]/5, /6 | A delete-expression invokes the destructor, then calls the deallocation function, regardless of whether the destructor throws. | `Op.delete` runs `destruct` then `release`; with stage 7, the release follows a throw. | 3, 7 |
+| [expr.call]/7 | The initialization of a parameter occurs in the calling context; whether it is destroyed when the function exits or at the end of the full-expression is implementation-defined; always in reverse order. | A call creates parameter objects before the body, destroys them at one of two points chosen by a switch (`parameter-lifetime`). | 4 |
+| [dcl.init.general]/15, [class.copy.elision]/1 | A prvalue of the destination type initializes the object directly; elision of a named object is permitted, not required. | `Init.call` with a prvalue argument constructs in place; named elision is a switch and the cases avoid it. | 4 |
+| [class.copy.ctor], [class.copy.assign] | A copy or move constructor takes a reference to a source object of the same class; the implicit one copies members. | `CtorDef` with a pointer parameter; a defaulted copy reads the source's members, so the source must be within its lifetime. | 4 |
+| [class.base.init]/6 | A constructor delegates by naming its own class as the only mem-initializer; the target is chosen by overload resolution; its return is followed by the delegating body; a cycle is ill-formed, no diagnostic required. | `CtorDef.delegate`; `Machine.constructTarget`; a cycle check producing an `IllFormedNdr` verdict. | 5 |
+| [class.base.init]/7, /11 | The mem-initializer's arguments initialize the subobject, or for delegation the complete object; initialization is complete when a non-delegating constructor returns, so the lifetime can begin before the delegating constructors have. | The object becomes `alive` when the target returns, and the delegating body runs on it. | 5 |
+| [except.ctor]/1, /2 | Unwinding destroys each automatic object constructed and not yet destroyed since the try block was entered, in reverse order of completion. | `State.blocks` records completion order; `unwind` destroys down to a depth. | 6 |
+| [except.ctor]/3 | An initialization terminated by an exception destroys the subobjects known to be initialized whose initialization completed. | `construct` on a throw runs `destruct` over the completed elements and not the object. | 7 |
+| [except.ctor]/4, /5 | A delegating constructor whose body exits by an exception has the object's destructor invoked; a `new-expression` frees the storage. | `constructTarget` after the target returned runs `destruct` on a throw; `Op.newObject` releases. | 7 |
+| [expr.new]/27, [basic.stc.dynamic.deallocation] | A `new-expression` whose initialization throws calls the matching deallocation function. | `Op.newObject` and `Op.placementNew` with a throwing constructor release or leave the storage as specified. | 7 |
+| [except.throw]/2, /3 | The exception object is copy-initialized and has dynamic storage duration; one is thrown, one is caught. | `Op.throw tag`; `State.status` carries the tag; the exception object is not a model object (`exception-fragment`). | 6 |
+| [except.handle]/7, /8, /9 | A search that leaves a function with a non-throwing specification, or finds no handler, calls `std::terminate`; a handler is active once its parameter is initialized. | `Op.tryCatch`; `State.status` `terminated`; `Program.nothrow*` supplies the specification. | 6 |
+| [except.terminate]/1 | A destructor that exits during unwinding by an exception calls `std::terminate`. | `Machine.unwind` checks the status after each destructor. | 6 |
+| [except.spec]/8, /9 | An implicitly declared destructor is non-throwing unless a subobject's is potentially-throwing. | `Program.nothrowDestructible`, from phase 14, used unchanged. | 6 |
+| [stmt.dcl]/2, [stmt.jump.general]/2 | On a transfer of control, variables active at the source and not the target are destroyed in reverse order of construction. | `Op.endBlock` runs `destruct` in reverse; `Op.tryCatch` unwinds. | 3, 6 |
+
+Profile-side sources, cited in the checker's own docstrings:
+P4222R3 §4.6 and §5.1 to §5.2; P4416R0 [profiles.init.life]/1 to /3,
+[profiles.init.analysis]/1, [profiles.init.decl]/3 and /4,
+[profiles.init.use]/(1.5) and (1.6), [profiles.init.class]/1 and /2.
+
+Out of the phase, stated in the decisions: virtual dispatch and dynamic
+type during construction and destruction ([class.cdtor]/4 to /6,
+`construction-virtual-dispatch`); virtual bases; inherited constructors;
+function-try-blocks; exceptions thrown from a mem-initializer's
+expression other than by a constructor; `noexcept` operators; exception
+objects as model objects, exception inheritance and by-reference
+matching; `std::exception_ptr`, `nested_exception` and `rethrow`;
+temporaries and the end of the full-expression, apart from the one
+switch the parameters need; threads and the termination of other
+threads; coroutines; arrays of class type; and `std::atexit`.
+
+### Design
+
+- **Constructed subobjects first.** `construct` today initializes each
+  element by an `Init` and runs one body. A base or member of class type
+  with a constructor of its own needs `construct` to recurse: the
+  element's object is created `constructing`, its constructor runs, and
+  its lifetime begins when that constructor returns. This is the base of
+  every later stage, since partial construction, destruction order and
+  delegation are all statements about subobjects. It also makes the
+  classic hazard stateable, a base constructor reading a member of a
+  derived class through a cast pointer, which today has no derived
+  members to read.
+- **A destructor is a body and an order.** `DtorDef` is a trace with
+  `this` bound, as `CtorDef` is. `Life.destroying` mirrors
+  `Life.constructing`: the object's lifetime has ended
+  ([basic.life]/2), its members' lifetimes have not, and a pointer to a
+  member may still be formed ([class.cdtor]/3). `Machine.destruct` runs
+  the body, then destroys the elements in reverse order, each through
+  its own destructor when it has one, then ends the object. A class with
+  a trivial destructor is ended in one step as now. `Op.destroy`,
+  `Op.delete`, `Op.endBlock` and the end of the trace all call it, so
+  destruction has one definition.
+- **Observable events.** The oracle for order is a log. `State.events`
+  records a constructor beginning and completing, a destructor beginning
+  and completing, a throw, a catch and a terminate, each with the class
+  name. The C++ side emits a log of the same events and the harness
+  compares the two (`observable-events`). Constructors and destructors
+  that do not throw are constant-evaluable, so the event log of a
+  non-throwing case is a `static_assert` on a `constexpr` array. Exceptions
+  need a run: see the risks.
+- **Constructors take arguments.** `CtorDef` gains typed parameters, by
+  value for scalars and by pointer for references. A call
+  `Init.call args` selects the constructor by exact arity and types,
+  and an ambiguity is ill-formed (`constructor-selection`; the existing
+  `Program.resolveCtor` covers a single converting parameter and is
+  checked against it). The parameters are automatic objects of the
+  call, created before the body from the arguments and destroyed in
+  reverse order at one of the two points [expr.call]/7 allows, chosen by
+  a switch, so a case can be run under both and the difference proved
+  observable (`parameter-lifetime`). `MemInit.fromParam k` initializes
+  an element from parameter `k`. A copy constructor is a constructor
+  with a pointer parameter to a source object, and a defaulted one reads
+  the source's elements, so a source outside its lifetime or with an
+  indeterminate member is a read of one. Whether the read of an
+  indeterminate member by a trivial copy is a use is a question the
+  Standard answers in [class.copy.ctor] and must be read for
+  (`trivial-copy-indeterminate`).
+- **Delegation changes the lifetime, not just the order.**
+  `CtorDef.delegate` names a target by arguments and replaces the
+  mem-initializers. `constructTarget` runs the target constructor
+  completely, including its elements and body, and the object becomes
+  `alive` when it returns ([class.base.init]/11). The delegating body
+  then runs on a live object, which is the note in /11 made a
+  theorem. A cycle is detected over the constructor table and reported
+  as a verdict of the kind phase 9 uses for ill-formed, no diagnostic
+  required, so an execution that would not terminate never starts
+  (`delegation-cycles`).
+- **An exception is a status, not a fifth outcome.** `State.status` is
+  `running`, `thrown tag` or `terminated`. A step that throws returns
+  `defined` with the status set, and `exec` stops running operations
+  while the status is `thrown`. `Behavior`, and every relation and
+  agreement theorem written over it, is unchanged
+  (`exception-representation`). `Op.throw tag` sets it; `Op.tryCatch
+  body handlers` runs the body, and when it ends `thrown`, unwinds to
+  the depth at which the `try` was entered, matches the tag, and runs
+  the handler with the status cleared. `unwind` destroys the automatic
+  objects of the abandoned blocks in reverse order of completion by
+  calling `destruct`; a destructor that leaves by an exception during
+  unwinding, or any destructor the program declares non-throwing,
+  sets `terminated`. A call boundary does the same unwinding for the
+  callee's blocks. Handlers match on a tag, with a catch-all, and the
+  exception object is a tag and not an object of the model
+  (`exception-fragment`).
+- **Throwing constructors.** `construct` checks the status after each
+  element and after the body. On a throw it runs `destruct` over the
+  elements that completed, in reverse, and not over the object, and it
+  leaves the object `ended` without a destructor call for it. A `new`
+  releases the storage; a `delete` whose destructor throws still
+  releases it. A delegating constructor whose body throws has the
+  object's destructor run, since the object is alive.
+- **The profile's analysis, with exception edges.** The checker's
+  `Rules` gains `exceptionPaths`. Off, it is the wording: each call
+  returns normally. On, each call that can throw adds an edge to the
+  enclosing handler or to the function's exit, with the state at the
+  call. A call can throw unless the callee is declared non-throwing,
+  which `Program.nothrow*` already decides. The theorems state both,
+  so what the wording's rule costs is a trace and not an argument
+  (`profile-exception-paths`).
+
+### Decisions to record (`docs/decisions.md`)
+
+Each is an entry with `Status: OPEN` now, with the proposed direction,
+and is decided when its stage lands.
+
+- [subobject-construction](decisions.md#subobject-construction)
+- [destruction-period](decisions.md#destruction-period)
+- [constructor-parameters](decisions.md#constructor-parameters)
+- [parameter-lifetime](decisions.md#parameter-lifetime)
+- [delegating-constructors](decisions.md#delegating-constructors)
+- [exception-representation](decisions.md#exception-representation)
+- [exception-fragment](decisions.md#exception-fragment)
+- [observable-events](decisions.md#observable-events)
+- [trivial-copy-indeterminate](decisions.md#trivial-copy-indeterminate)
+- [profile-exception-paths](decisions.md#profile-exception-paths)
+- [construction-virtual-dispatch](decisions.md#construction-virtual-dispatch)
+
+`spec-style` and `object-fragment` get log entries as the stages land.
+
+### Stages
+
+Eight, in dependency order. Sizes are of a session: small, medium,
+large.
+
+1. [record-phase-seventeen](#phase-17-the-life-of-an-object), docs only:
+   this section, the phase row, the status, the theorem rows, the open
+   decision entries, `Overload.Std.inScope`. Landed 13 November 2026.
+2. [subobject-construction](decisions.md#subobject-construction), medium:
+   `construct` recursing into bases and members of class type with
+   constructors of their own, `Life.constructing` for subobjects,
+   `construction_order`, the base-reads-derived-member trace, emitted
+   cases. Needs nothing.
+3. [destruction-period](decisions.md#destruction-period) with
+   [observable-events](decisions.md#observable-events), large:
+   `DtorDef`, `Life.destroying`, `Machine.destruct`, static destruction
+   at the end of a run, `State.events`, `Destroy` restated with the
+   destroying case, `destruction_reverse`, `one_destructor_each`,
+   emitted event-log cases as `constexpr` arrays. Needs 2.
+4. [constructor-parameters](decisions.md#constructor-parameters) with
+   [parameter-lifetime](decisions.md#parameter-lifetime) and
+   [trivial-copy-indeterminate](decisions.md#trivial-copy-indeterminate),
+   medium: typed parameters, `Init.call`, selection, `fromParam`, copy
+   constructors, prvalue construction in place, the destruction-point
+   switch and a theorem that it is observable. Needs 2, 3.
+5. [delegating-constructors](decisions.md#delegating-constructors), small:
+   `CtorDef.delegate`, `constructTarget`, the cycle verdict,
+   `delegating_body_is_live`, `delegation_cycle_ndr`. Needs 4 for the
+   target's arguments.
+6. [exception-representation](decisions.md#exception-representation) with
+   [exception-fragment](decisions.md#exception-fragment), large:
+   `State.status`, `Op.throw`, `Op.tryCatch`, `unwind`, `terminated`, the
+   noexcept boundary, a runtime differential mode for cases that throw,
+   `unwinding_destroys_constructed`, `destructor_throw_terminates`.
+   Needs 3.
+7. exception-construction, medium: partial construction, `new` and
+   `delete` with a throw, a delegating constructor's body throwing,
+   `partial_construction`; emitted run cases. Needs 5, 6.
+8. [profile-exception-paths](decisions.md#profile-exception-paths),
+   medium: the checker's destructor, parameter, copy and delegation
+   rules, `Rules.exceptionPaths`, the table restated, and the docs that
+   close the phase. Needs 7.
+
+Stages 5 and 6 are independent and can be taken in either order. Each is
+its own branch, merged `--no-ff` after the full check set.
+
+### Hypotheses the stages are to settle, not findings
+
+Each is a statement the plan expects to be true and has not tested.
+Each becomes a finding or is struck.
+
+- The wording's analysis treats a call as returning normally, so
+  `E e [[uninit]]; f(); std::construct_at(&e); }` with `f` throwing
+  leaves `e` uninitialized at the scope exit that unwinding takes, and
+  the destructor then runs on an object that was never constructed. The
+  rule in [profiles.init.life]/2 is stated for that exit and the
+  analysis that decides it ignores it. Stage 8.
+- Read literally, [profiles.init.class]/1 makes every member
+  uninitialized in the body of a delegating constructor, since no
+  mem-initializer names it, so a body that reads a member the target
+  initialized is rejected and defined. Stage 5, checked in stage 8.
+- A base constructor that reads a member of the derived class through a
+  cast pointer is undefined and accepted: the profile has no rule about
+  which object a pointer refers to. Stage 2.
+- A copy constructor's source being uninitialized is a use by
+  [profiles.init.use]/(1.5), but a trivial copy of an object with an
+  indeterminate member may not be one in the language. Stage 4 reads
+  [class.copy.ctor] before it decides.
+- `destroy_at` followed by an exception that unwinds past the object
+  destroys it twice, once by the call and once by the scope, and the
+  profile accepts it. Stage 8.
+
+### Risks, recorded so the stages can watch for them
+
+The event log changes `State`, so every `decide` proof that unfolds a
+state literal moves; the proofs by `decide` also pay for the larger
+machine in kernel reduction time, and the fuel in `fuelFor` must count
+destructor bodies and unwinding. Recursion in `construct` and `destruct`
+is structural on a fuel argument for the same reason `exec` is.
+
+Exceptions are not constant-evaluable in C++23, and constexpr exceptions
+(P3068) arrive in GCC and Clang on different schedules, so stage 6 adds a
+mode to the harness that compiles, runs and compares the event log, as
+well as the static one. Only cases with defined behaviour can run; a
+trace the model gives undefined behaviour stays stated, as the
+`start_lifetime_as` cases already do. The sanitizers help for a
+use-after-destroy and not for the rest.
+
+Three things are observable and not the Standard's. Where a parameter is
+destroyed is implementation-defined ([expr.call]/7); the Itanium ABI
+compilers destroy at the end of the full-expression and MSVC in the
+callee, and the differential run sees only the first. Elision of a named
+return value is permitted ([class.copy.elision]/1) and changes the event
+log, so the emitted cases avoid it. And the order of destruction of
+static objects across translation units is not in the fragment, since it
+has one unit.
+
+The relation forms owed by `decisions.md#spec-style` grow with the
+machine: `construct`, `destruct` and `unwind` are case analyses where the
+sentences are, and each stage states the relation for its new clause
+when the clause is a rule and not a definition, rather than leaving the
+debt for the end.
 
 ## Open areas, to be picked up next
 

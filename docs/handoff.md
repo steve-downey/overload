@@ -48,15 +48,27 @@ Recorded in `plan.md`, phase 16, stages 2 to 4, and the status entry:
 - Constructor bodies (P4222R3 §5.1, P4416R0 [profiles.init.class]/1),
   which need the period of construction: stage 4.
 
-The owed items of phase 15 stand as `plan.md` records them.
+The owed items of phase 15 stand as `plan.md` records them. The owed
+items of the period of destruction, delegation, constructor parameters
+and exceptions are phase 17.
 
 ## What comes next
 
-The author's reading of the profile entry and
-the findings' open question about `std::start_lifetime`. The open areas
-list of `plan.md` is unchanged: Applicative and Monad need parameter
-packs and the expression fragment; the object model is now the place a
-typed expression fragment would get its lvalues from.
+Phase 17, planned 13 November 2026, in `plan.md`: the period of
+destruction, delegating constructors, constructors with parameters and
+exceptions, in eight stages. The first built stage is
+[subobject-construction](decisions.md#subobject-construction), which
+needs nothing. The eleven decisions are open entries in `decisions.md`;
+the plan lists which stage settles each. Two of them need the author
+before the stage starts:
+[exception-representation](decisions.md#exception-representation), a
+status in `State` and not a fifth `Behavior` constructor, and
+[observable-events](decisions.md#observable-events), an event log with a
+run mode in the differential harness.
+
+The author's reading of the profile checker's choices
+(`decisions.md#initialization-profile`) and the findings' open question
+about `std::start_lifetime` stand.
 
 ## How the work runs
 

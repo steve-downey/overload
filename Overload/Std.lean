@@ -343,6 +343,15 @@ def inScope : List (String × Nat) :=
   , ("expr.const.core", 2), ("cstring.syn", 3)
   , ("class.base.init", 11), ("class.base.init", 12), ("class.base.init", 15), ("class.base.init", 17)
   , ("class.cdtor", 3)
+  -- Phase 17: the life of an object (docs/plan.md, phase 17).
+  , ("class.base.init", 6), ("class.base.init", 7), ("class.base.init", 14)
+  , ("class.dtor", 13), ("class.cdtor", 1), ("basic.start.term", 1)
+  , ("expr.delete", 5), ("expr.delete", 6), ("expr.call", 7), ("class.copy.elision", 1)
+  , ("expr.new", 27), ("expr.throw", 2), ("stmt.dcl", 2), ("stmt.jump.general", 2)
+  , ("except.ctor", 1), ("except.ctor", 2), ("except.ctor", 3), ("except.ctor", 4), ("except.ctor", 5)
+  , ("except.throw", 2), ("except.throw", 3)
+  , ("except.handle", 7), ("except.handle", 8), ("except.handle", 9)
+  , ("except.terminate", 1), ("except.spec", 8), ("except.spec", 9)
   -- Phase 15: class templates and their members (docs/plan.md, phase 15).
   , ("temp.class.general", 1), ("basic.scope.class", 1)
   , ("temp.dep.type", 1), ("temp.dep.type", 3), ("temp.decls.general", 2), ("temp.local", 1)

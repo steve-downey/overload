@@ -1606,3 +1606,168 @@ constructors even when the body assigned it.
 **Log:**
 
 - 2026-11-12 — Decided; stage object-construction landed.
+
+---
+
+## subobject-construction
+
+**Question:** How are a base or a member of class type, with a constructor of its own, constructed inside `construct`?
+**Status:** OPEN. Proposed 13 November 2026 in the plan for phase 17;
+decided when its stage lands.
+**Decision:** Proposed: `construct` recurses. The element's object is created `constructing`, its own `CtorDef` runs in element order, and its lifetime begins when that constructor returns. A class with no constructor body keeps `ctorInits`. A mem-initializer for such an element is an `Init` for its constructor, so the call is `Init.call` once stage constructor-parameters lands and `Init.default` until then.
+**Why:** Partial construction, destruction order and delegation are statements about subobjects, and the model has only scalar members with constructors. The recursion also makes a base constructor's read of a derived member stateable, which has nothing to read today.
+**Decided by:** open.
+**Log:**
+
+- 2026-11-13 — Opened with the plan for phase 17
+  ([plan.md](plan.md#phase-17-the-life-of-an-object)).
+
+---
+
+## destruction-period
+
+**Question:** How does the model represent an object whose destructor is running, and what does a destructor do?
+**Status:** OPEN. Proposed 13 November 2026 in the plan for phase 17;
+decided when its stage lands.
+**Decision:** Proposed: A destructor is a `DtorDef`, a trace with `this` bound. `Life.destroying` mirrors `Life.constructing`: the object's lifetime has ended ([basic.life]/2) and its members' have not ([class.cdtor]/3). `Machine.destruct` runs the body, destroys the elements in reverse order each through its own destructor, then ends the object; a trivial destructor ends it in one step as now. `Op.destroy`, `Op.delete`, `Op.endBlock` and the end of a run all call it. Static objects are destroyed at the end of a run in reverse order of construction ([basic.start.term]/1).
+**Why:** Destruction is one rule with four callers, and today it is four approximations: `endLifetime` on the object. The reverse order of [class.dtor]/13 is the claim the profile's "destroyed once only" guarantee rests on, and cannot be stated without a body.
+**Decided by:** open.
+**Log:**
+
+- 2026-11-13 — Opened with the plan for phase 17
+  ([plan.md](plan.md#phase-17-the-life-of-an-object)).
+
+---
+
+## constructor-parameters
+
+**Question:** How do constructors take arguments, and how is one selected?
+**Status:** OPEN. Proposed 13 November 2026 in the plan for phase 17;
+decided when its stage lands.
+**Decision:** Proposed: `CtorDef` has typed parameters, by value for scalars and by pointer for references. `Init.call args` selects by exact arity and types, and an ambiguity is ill-formed. `Program.resolveCtor` covers a single converting parameter, and the model's selection is checked against it on that case. `MemInit.fromParam k` initializes an element from parameter `k`. A copy constructor takes a pointer to a source of its own class; a defaulted one reads the source's elements.
+**Why:** `Program` declares only default, copy, move and one-parameter converting constructors, so general selection is not there to reuse. Exact matching is the least that makes a parameter list observable. Full overload resolution of constructors is phase 5 and 11 machinery over declarations the object model does not have.
+**Decided by:** open.
+**Log:**
+
+- 2026-11-13 — Opened with the plan for phase 17
+  ([plan.md](plan.md#phase-17-the-life-of-an-object)).
+
+---
+
+## parameter-lifetime
+
+**Question:** When is a by-value parameter destroyed?
+**Status:** OPEN. Proposed 13 November 2026 in the plan for phase 17;
+decided when its stage lands.
+**Decision:** Proposed: It is implementation-defined ([expr.call]/7): when the function exits or at the end of the full-expression. A switch in `Rules`-style form chooses, the cases run under both, and a theorem says the event log differs. Parameters are always destroyed in reverse order of their construction.
+**Why:** The Standard leaves it open, the Itanium ABI compilers and MSVC choose differently, and the difference is observable in the event log. Modelling one choice would make the model wrong about the other; modelling both makes the difference a theorem.
+**Decided by:** open.
+**Log:**
+
+- 2026-11-13 — Opened with the plan for phase 17
+  ([plan.md](plan.md#phase-17-the-life-of-an-object)).
+
+---
+
+## delegating-constructors
+
+**Question:** What does delegation do to the object's lifetime and to an exception, and what is done about a cycle?
+**Status:** OPEN. Proposed 13 November 2026 in the plan for phase 17;
+decided when its stage lands.
+**Decision:** Proposed: `CtorDef.delegate` names a target by arguments and replaces the mem-initializers. The target runs to completion and the object becomes `alive` when it returns ([class.base.init]/11), so the delegating body runs on a live object; if that body throws, the object's destructor runs ([except.ctor]/4). A delegation cycle is ill-formed, no diagnostic required: it is reported as a verdict over the constructor table before any execution, of the kind phase 9 uses.
+**Why:** The note in /11 says the lifetime can begin before the delegating constructors have completed, which is the one place a constructor body runs on an object that is not under construction. A cycle would not terminate, and the Standard does not require a diagnostic.
+**Decided by:** open.
+**Log:**
+
+- 2026-11-13 — Opened with the plan for phase 17
+  ([plan.md](plan.md#phase-17-the-life-of-an-object)).
+
+---
+
+## exception-representation
+
+**Question:** How does the machine represent a thrown exception and `std::terminate`?
+**Status:** OPEN. Proposed 13 November 2026 in the plan for phase 17;
+decided when its stage lands.
+**Decision:** Proposed: A `State.status` of `running`, `thrown tag` or `terminated`, not a fifth constructor of `Behavior`. A throwing step returns `defined` with the status set, and `exec` stops running operations while it is `thrown`. `Op.tryCatch` unwinds to its entry depth, clears the status and runs the matching handler. A destructor that leaves by an exception during unwinding sets `terminated`.
+**Why:** A fifth `Behavior` constructor would touch every relation and agreement theorem written over it, including the sixteen of phase 16, to add a case none of them is about. A status leaves them as they are and puts the control flow where `exec` already has its loop. The cost is that a step that throws must be followed by a check, which `exec`, `construct` and `destruct` each do once.
+**Decided by:** open.
+**Log:**
+
+- 2026-11-13 — Opened with the plan for phase 17
+  ([plan.md](plan.md#phase-17-the-life-of-an-object)).
+
+---
+
+## exception-fragment
+
+**Question:** What can be thrown and caught?
+**Status:** OPEN. Proposed 13 November 2026 in the plan for phase 17;
+decided when its stage lands.
+**Decision:** Proposed: A tag, matched exactly by a handler or by a catch-all. The exception object is a tag and not an object of the model: its dynamic storage and its destruction ([except.throw]/3, /4) are not modelled, and nor are inheritance, by-reference matching, `rethrow` and `exception_ptr`. Out also: function-try-blocks and a `noexcept` operator.
+**Why:** The phase is about what unwinding destroys and what a throwing constructor leaves, and neither depends on the exception object. Matching by tag is enough to choose between handlers and to let one escape.
+**Decided by:** open.
+**Log:**
+
+- 2026-11-13 — Opened with the plan for phase 17
+  ([plan.md](plan.md#phase-17-the-life-of-an-object)).
+
+---
+
+## observable-events
+
+**Question:** What is the oracle for the order of construction, destruction and unwinding?
+**Status:** OPEN. Proposed 13 November 2026 in the plan for phase 17;
+decided when its stage lands.
+**Decision:** Proposed: An event log. `State.events` records constructor and destructor begin and completion, throw, catch and terminate, each with the class name. The emitter produces a C++ log of the same events. Cases that do not throw compare it in constant evaluation, as a `constexpr` array under a `static_assert`; cases that throw are compiled, run and their log compared, in a new mode of `scripts/differential.sh`. A trace the model gives undefined behaviour is stated, not run.
+**Why:** Constant evaluation, the oracle of phases 16 and the first stages, reports undefined behaviour and not order, and cannot throw before C++26. The event log is the observable behaviour the Standard specifies for order, and a run is the only oracle for a throw. Distinct classes stand for distinct objects, so a log needs no object identity.
+**Decided by:** open.
+**Log:**
+
+- 2026-11-13 — Opened with the plan for phase 17
+  ([plan.md](plan.md#phase-17-the-life-of-an-object)).
+
+---
+
+## trivial-copy-indeterminate
+
+**Question:** Is a trivial copy of an object with an indeterminate or erroneous member a read of that member?
+**Status:** OPEN. Proposed 13 November 2026 in the plan for phase 17;
+decided when its stage lands.
+**Decision:** Proposed: Not decided. The stage reads [class.copy.ctor] and [basic.indet]/2, states what the text says, and runs the traces under the compilers. The profile's [profiles.init.use]/(1.5) and (1.6) treat a copy and an implicit copy operation as uses; if the language does not, the profile rejects a defined program, and if it does, `memcpy` of the same bytes and a trivial copy differ.
+**Why:** The answer decides whether passing a partly initialized aggregate by value is erroneous behaviour, undefined, or fine. P4416R0 assumes the first for an uninitialized object and says nothing about a partly initialized one.
+**Decided by:** open.
+**Log:**
+
+- 2026-11-13 — Opened with the plan for phase 17
+  ([plan.md](plan.md#phase-17-the-life-of-an-object)).
+
+---
+
+## profile-exception-paths
+
+**Question:** Does the profile's analysis include the paths on which a call throws?
+**Status:** OPEN. Proposed 13 November 2026 in the plan for phase 17;
+decided when its stage lands.
+**Decision:** Proposed: The checker takes a `Rules.exceptionPaths` switch. Off is P4416R0 as written: every call returns normally ([profiles.init.analysis]/1). On adds an edge from each call that can throw, by `Program.nothrow*`, to the enclosing handler or the function's exit, with the state at the call, and checks [profiles.init.life]/2 on those edges. Both are run, so what the rule costs is a trace.
+**Why:** The wording requires initialization state at an exit "including by an exception" and defines the analysis so that no such exit exists. Which is meant is for the authors, and the switch lets the theorem say what each reading accepts without choosing for them.
+**Decided by:** open.
+**Log:**
+
+- 2026-11-13 — Opened with the plan for phase 17
+  ([plan.md](plan.md#phase-17-the-life-of-an-object)).
+
+---
+
+## construction-virtual-dispatch
+
+**Question:** Does the object model have virtual dispatch and dynamic type during construction and destruction?
+**Status:** OPEN. Proposed 13 November 2026 in the plan for phase 17;
+decided when its stage lands.
+**Decision:** Proposed: Not in phase 17. [class.cdtor]/4 to /6 make a virtual call during construction resolve to the constructor's class, and `typeid` and `dynamic_cast` see the class under construction. The model has no vtable and an object's dynamic type is its static one. Revisit when the profile papers' claim that "virtual functions are guaranteed to be initialized by language rules" (P4416R0 §8.4) is the question.
+**Why:** It needs a dynamic type on the object and a final-overrider lookup that `Overload/Virtual.lean` has for classes and not for objects. The four areas of the phase do not depend on it, and the base-reads-derived-member trace of stage subobject-construction does not need a virtual call.
+**Decided by:** open.
+**Log:**
+
+- 2026-11-13 — Opened with the plan for phase 17
+  ([plan.md](plan.md#phase-17-the-life-of-an-object)).
