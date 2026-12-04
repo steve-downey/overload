@@ -58,11 +58,16 @@ list of `plan.md` is unchanged: Applicative and Monad need parameter
 packs and the expression fragment; the object model is now the place a
 typed expression fragment would get its lvalues from.
 
-Phase 17, owning and lending, is planned as a draft in `plan.md`, 4
-December 2026, with its seven decisions settled by the author the same day.
-It builds on the object model and takes over what phase 16 owes on the
-period of destruction. Nothing of it is begun. The merge that carries it
-was not built: the container it was written in has no Lean toolchain.
+Phase 17, owning and lending, was planned in `plan.md` on 4 December
+2026, with its seven decisions settled by the author the same day. It
+builds on the object model. Stage destruction-period landed that day,
+on the branch `ccr-2a666569-5tbcud`, which carries the merge of the
+object model branch into `main`: destructor bodies, the period of
+destruction, and the first module of the lending side,
+`Overload/Lending/Owning.lean`. `lake build`, `lake test`,
+`make citations` and `make drift-check` pass there. Next is stage
+pointer-members, which the owning theorems about a handle and about the
+`unique_ptr` shape wait for.
 
 ## How the work runs
 

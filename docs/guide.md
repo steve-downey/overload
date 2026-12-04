@@ -1356,6 +1356,17 @@ charter, and the decisions are `object-model`, `object-fragment`,
   `q_read_outside_rejected` the marked member that stays uninitialized.
   `Syntax` has `MemInit` and `CtorDef`; `Machine.construct` is the two
   phases and `Life.constructing` the state in between.
+- `Destruction`: destructor bodies and the period of destruction. A
+  `DtorDef` is a body as a trace with `this` bound;
+  `Machine.destructWithin` ends the lifetime at invocation
+  (`Life.destructing`), runs the body with the members still alive, then
+  destroys the members in reverse order and the bases
+  ([class.dtor]/13, /18, [class.cdtor]/1). The theorems are the things a
+  body may and may not do: `body_reads_members`,
+  `body_cannot_destroy_again`, `member_destroyed_twice`,
+  `member_recreated_in_body`, `member_after_destructor`.
+  `Machine.destroyedBy` is the set of objects a destruction ends, which
+  the lending side builds owning on.
 - `Functions`: the profile across calls. The model's functions include
   `destroy(C* p)` with a plain parameter, `init(int* p [[must_init]])`,
   `read_fn [[now_init]]`, `alloc [[ref_to_uninit]]()`, and `reset` and

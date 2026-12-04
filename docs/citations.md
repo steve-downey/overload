@@ -53,6 +53,7 @@ Every citation is read against N5054, tag `n5054` of the cplusplus/draft reposit
 | [[basic.life]/2](https://eel.is/c++draft/basic.life#2) | rule | `Overload.Object.Machine.createObject` | `Overload.Object.Machine` |
 | [[basic.life]/2](https://eel.is/c++draft/basic.life#2) | rule | `Overload.Object.Machine.defaultInit` | `Overload.Object.Machine` |
 | [[basic.life]/2](https://eel.is/c++draft/basic.life#2) | rule | `Overload.Object.Machine.destroyThrough` | `Overload.Object.Machine` |
+| [[basic.life]/2](https://eel.is/c++draft/basic.life#2) | rule | `Overload.Object.Machine.destructWithin` | `Overload.Object.Machine` |
 | [[basic.life]/2](https://eel.is/c++draft/basic.life#2) | rule | `Overload.Object.Machine.release` | `Overload.Object.Machine` |
 | [[basic.life]/2](https://eel.is/c++draft/basic.life#2) | rule | `Overload.Object.Machine.reuse` | `Overload.Object.Machine` |
 | [[basic.life]/2](https://eel.is/c++draft/basic.life#2) | rule | `Overload.Object.Machine.reuseKeeps` | `Overload.Object.Machine` |
@@ -61,6 +62,7 @@ Every citation is read against N5054, tag `n5054` of the cplusplus/draft reposit
 | [[basic.life]/2](https://eel.is/c++draft/basic.life#2) | rule | `Overload.Object.Op.placementNew` | `Overload.Object.Syntax` |
 | [[basic.life]/2](https://eel.is/c++draft/basic.life#2) | rule | `Overload.Object.Reuse.reused` | `Overload.Object.Relations` |
 | [[basic.life]/2](https://eel.is/c++draft/basic.life#2) | theorem | `Overload.Object.Construction.alive_after_constructor` | `Overload.Object.Construction` |
+| [[basic.life]/2](https://eel.is/c++draft/basic.life#2) | theorem | `Overload.Object.Destruction.destroyed_by_is_the_object_and_its_subobjects` | `Overload.Object.Destruction` |
 | [[basic.life]/2](https://eel.is/c++draft/basic.life#2) | theorem | `Overload.Object.Profile.vacuous_initialization_begins_lifetime` | `Overload.Object.Profile` |
 | [[basic.life]/7](https://eel.is/c++draft/basic.life#7) | example | `Overload.Object.Launder.basic_life_10_between` | `Overload.Object.Launder` |
 | [[basic.life]/7](https://eel.is/c++draft/basic.life#7) | note | `Overload.Object.Launder.reinterpret_without_lifetime` | `Overload.Object.Launder` |
@@ -93,7 +95,10 @@ Every citation is read against N5054, tag `n5054` of the cplusplus/draft reposit
 | [[basic.life]/10](https://eel.is/c++draft/basic.life#10) | rule | `Overload.Object.Machine.createAfter` | `Overload.Object.Machine` |
 | [[basic.life]/10](https://eel.is/c++draft/basic.life#10) | rule | `Overload.Object.Machine.linkReplacements` | `Overload.Object.Machine` |
 | [[basic.life]/10](https://eel.is/c++draft/basic.life#10) | rule | `Overload.Object.State.resolve` | `Overload.Object.State` |
+| [[basic.life]/10](https://eel.is/c++draft/basic.life#10) | theorem | `Overload.Object.Destruction.member_recreated_in_body` | `Overload.Object.Destruction` |
+| [[basic.life]/11](https://eel.is/c++draft/basic.life#11) | rule | `Overload.Object.Machine.endBlockWith` | `Overload.Object.Machine` |
 | [[basic.life]/11](https://eel.is/c++draft/basic.life#11) | rule | `Overload.Object.Machine.step` | `Overload.Object.Machine` |
+| [[basic.life]/11](https://eel.is/c++draft/basic.life#11) | theorem | `Overload.Object.Destruction.explicit_then_block_exit` | `Overload.Object.Destruction` |
 | [[basic.life]/12](https://eel.is/c++draft/basic.life#12) | rule | `Overload.Object.CreateObject.reuseUndefined` | `Overload.Object.Relations` |
 | [[basic.life]/12](https://eel.is/c++draft/basic.life#12) | rule | `Overload.Object.Machine.reuse` | `Overload.Object.Machine` |
 | [[basic.life]/12](https://eel.is/c++draft/basic.life#12) | rule | `Overload.Object.Machine.reuseConstComplete` | `Overload.Object.Machine` |
@@ -160,9 +165,11 @@ Every citation is read against N5054, tag `n5054` of the cplusplus/draft reposit
 | [[basic.scope.scope]/6 sentence 1](https://eel.is/c++draft/basic.scope.scope#6.sentence-1) | rule | `Overload.potentiallyConflict` | `Overload.Scope` |
 | [[basic.scope.scope]/6 sentence 2](https://eel.is/c++draft/basic.scope.scope#6.sentence-2) | rule | `Overload.Program.conflicts` | `Overload.Scope` |
 | [[basic.start.static]/2](https://eel.is/c++draft/basic.start.static#2) | rule | `Overload.Object.Op.staticVar` | `Overload.Object.Syntax` |
+| [[basic.stc.auto]/1](https://eel.is/c++draft/basic.stc.auto#1) | rule | `Overload.Object.Machine.endBlockWith` | `Overload.Object.Machine` |
 | [[basic.stc.auto]/1](https://eel.is/c++draft/basic.stc.auto#1) | rule | `Overload.Object.Machine.step` | `Overload.Object.Machine` |
 | [[basic.stc.auto]/1](https://eel.is/c++draft/basic.stc.auto#1) | rule | `Overload.Object.Op.endBlock` | `Overload.Object.Syntax` |
 | [[basic.stc.auto]/1](https://eel.is/c++draft/basic.stc.auto#1) | rule | `Overload.Object.Op.var` | `Overload.Object.Syntax` |
+| [[basic.stc.dynamic.deallocation]/5](https://eel.is/c++draft/basic.stc.dynamic.deallocation#5) | rule | `Overload.Object.Machine.deleteWith` | `Overload.Object.Machine` |
 | [[basic.stc.dynamic.deallocation]/5](https://eel.is/c++draft/basic.stc.dynamic.deallocation#5) | rule | `Overload.Object.Machine.release` | `Overload.Object.Machine` |
 | [[basic.stc.dynamic.deallocation]/5](https://eel.is/c++draft/basic.stc.dynamic.deallocation#5) | rule | `Overload.Object.Op.delete` | `Overload.Object.Syntax` |
 | [[basic.stc.dynamic.deallocation]/5](https://eel.is/c++draft/basic.stc.dynamic.deallocation#5) | rule | `Overload.Object.Op.free` | `Overload.Object.Syntax` |
@@ -199,6 +206,10 @@ Every citation is read against N5054, tag `n5054` of the cplusplus/draft reposit
 | [[class.base.init]/15](https://eel.is/c++draft/class.base.init#15) | theorem | `Overload.Object.Construction.mem_init_order_is_declaration_order` | `Overload.Object.Construction` |
 | [[class.base.init]/17](https://eel.is/c++draft/class.base.init#17) | example | `Overload.Object.Construction.w_reads_member_before_init` | `Overload.Object.Construction` |
 | [[class.base.init]/17](https://eel.is/c++draft/class.base.init#17) | rule | `Overload.Object.MemInit.fromMember` | `Overload.Object.Syntax` |
+| [[class.cdtor]/1](https://eel.is/c++draft/class.cdtor#1) | rule | `Overload.Object.Life.destructing` | `Overload.Object.State` |
+| [[class.cdtor]/1](https://eel.is/c++draft/class.cdtor#1) | rule | `Overload.Object.Machine.destructWithin` | `Overload.Object.Machine` |
+| [[class.cdtor]/1](https://eel.is/c++draft/class.cdtor#1) | theorem | `Overload.Object.Destruction.body_reads_members` | `Overload.Object.Destruction` |
+| [[class.cdtor]/1](https://eel.is/c++draft/class.cdtor#1) | theorem | `Overload.Object.Destruction.member_after_destructor` | `Overload.Object.Destruction` |
 | [[class.cdtor]/3](https://eel.is/c++draft/class.cdtor#3) | rule | `Overload.Object.Life.constructing` | `Overload.Object.State` |
 | [[class.conv.ctor]/1](https://eel.is/c++draft/class.conv.ctor#1) | rule | `Overload.UserConv.constructor` | `Overload.Program` |
 | [[class.conv.fct]/2](https://eel.is/c++draft/class.conv.fct#2) | rule | `Overload.UserConv.function` | `Overload.Program` |
@@ -245,15 +256,30 @@ Every citation is read against N5054, tag `n5054` of the cplusplus/draft reposit
 | [[class.dtor]/11](https://eel.is/c++draft/class.dtor#11) | rule | `Overload.Program.virtualDtorWithin` | `Overload.Virtual` |
 | [[class.dtor]/11](https://eel.is/c++draft/class.dtor#11) | rule | `Overload.SmfDecl` | `Overload.Program` |
 | [[class.dtor]/11](https://eel.is/c++draft/class.dtor#11) | theorem | `Overload.virtual_destructor_inherited` | `Overload.Virtual` |
+| [[class.dtor]/13](https://eel.is/c++draft/class.dtor#13) | rule | `Overload.Object.Machine.destructWithin` | `Overload.Object.Machine` |
+| [[class.dtor]/13](https://eel.is/c++draft/class.dtor#13) | theorem | `Overload.Object.Destruction.body_reads_members` | `Overload.Object.Destruction` |
+| [[class.dtor]/13](https://eel.is/c++draft/class.dtor#13) | theorem | `Overload.Object.Destruction.destroyed_by_is_the_object_and_its_subobjects` | `Overload.Object.Destruction` |
+| [[class.dtor]/13](https://eel.is/c++draft/class.dtor#13) | theorem | `Overload.Object.Destruction.member_destroyed_twice` | `Overload.Object.Destruction` |
+| [[class.dtor]/13](https://eel.is/c++draft/class.dtor#13) | theorem | `Overload.Object.Destruction.member_recreated_in_body` | `Overload.Object.Destruction` |
+| [[class.dtor]/13](https://eel.is/c++draft/class.dtor#13) | theorem | `Overload.Object.Destruction.nothing_survives` | `Overload.Object.Destruction` |
+| [[class.dtor]/14](https://eel.is/c++draft/class.dtor#14) | rule | `Overload.Object.Machine.endBlockWith` | `Overload.Object.Machine` |
 | [[class.dtor]/14](https://eel.is/c++draft/class.dtor#14) | rule | `Overload.Object.Machine.step` | `Overload.Object.Machine` |
 | [[class.dtor]/14](https://eel.is/c++draft/class.dtor#14) | rule | `Overload.Object.Op.endBlock` | `Overload.Object.Syntax` |
 | [[class.dtor]/16](https://eel.is/c++draft/class.dtor#16) | rule | `Overload.Object.Destroy.wrongClass` | `Overload.Object.Relations` |
 | [[class.dtor]/16](https://eel.is/c++draft/class.dtor#16) | rule | `Overload.Object.Machine.destroyThrough` | `Overload.Object.Machine` |
+| [[class.dtor]/16](https://eel.is/c++draft/class.dtor#16) | rule | `Overload.Object.Machine.destroyWith` | `Overload.Object.Machine` |
 | [[class.dtor]/16](https://eel.is/c++draft/class.dtor#16) | rule | `Overload.Object.Op.destroy` | `Overload.Object.Syntax` |
 | [[class.dtor]/18](https://eel.is/c++draft/class.dtor#18) | rule | `Overload.Object.Destroy.destroyed` | `Overload.Object.Relations` |
 | [[class.dtor]/18](https://eel.is/c++draft/class.dtor#18) | rule | `Overload.Object.Destroy.ended` | `Overload.Object.Relations` |
+| [[class.dtor]/18](https://eel.is/c++draft/class.dtor#18) | rule | `Overload.Object.Life.destructing` | `Overload.Object.State` |
 | [[class.dtor]/18](https://eel.is/c++draft/class.dtor#18) | rule | `Overload.Object.Machine.destroyThrough` | `Overload.Object.Machine` |
+| [[class.dtor]/18](https://eel.is/c++draft/class.dtor#18) | rule | `Overload.Object.Machine.destroyWith` | `Overload.Object.Machine` |
+| [[class.dtor]/18](https://eel.is/c++draft/class.dtor#18) | rule | `Overload.Object.Machine.destructWithin` | `Overload.Object.Machine` |
 | [[class.dtor]/18](https://eel.is/c++draft/class.dtor#18) | rule | `Overload.Object.Op.destroy` | `Overload.Object.Syntax` |
+| [[class.dtor]/18](https://eel.is/c++draft/class.dtor#18) | theorem | `Overload.Object.Destruction.body_cannot_destroy_again` | `Overload.Object.Destruction` |
+| [[class.dtor]/18](https://eel.is/c++draft/class.dtor#18) | theorem | `Overload.Object.Destruction.delete_runs_body` | `Overload.Object.Destruction` |
+| [[class.dtor]/18](https://eel.is/c++draft/class.dtor#18) | theorem | `Overload.Object.Destruction.member_destroyed_twice` | `Overload.Object.Destruction` |
+| [[class.dtor]/18](https://eel.is/c++draft/class.dtor#18) | theorem | `Overload.Object.Destruction.nothing_survives` | `Overload.Object.Destruction` |
 | [[class.mem.general]/5](https://eel.is/c++draft/class.mem.general#5) | rule | `Overload.Decl.member` | `Overload.Program` |
 | [[class.mem.general]/5](https://eel.is/c++draft/class.mem.general#5) | rule | `Overload.Member` | `Overload.Program` |
 | [[class.mem.general]/15](https://eel.is/c++draft/class.mem.general#15) | rule | `Overload.Member` | `Overload.Program` |
@@ -463,7 +489,9 @@ Every citation is read against N5054, tag `n5054` of the cplusplus/draft reposit
 | [[expr.const.const]/8](https://eel.is/c++draft/expr.const.const#8) | rule | `Overload.ConvertsTo.reference` | `Overload.Arguments` |
 | [[expr.const.const]/8](https://eel.is/c++draft/expr.const.const#8) | rule | `Overload.integralConversion` | `Overload.Arguments` |
 | [[expr.const.core]/2](https://eel.is/c++draft/expr.const.core#2) | rule | `Overload.Object.Emit.constant` | `Overload.Object.Emit` |
+| [[expr.delete]/5](https://eel.is/c++draft/expr.delete#5) | rule | `Overload.Object.Machine.deleteWith` | `Overload.Object.Machine` |
 | [[expr.delete]/5](https://eel.is/c++draft/expr.delete#5) | rule | `Overload.Object.Op.delete` | `Overload.Object.Syntax` |
+| [[expr.delete]/5](https://eel.is/c++draft/expr.delete#5) | theorem | `Overload.Object.Destruction.delete_runs_body` | `Overload.Object.Destruction` |
 | [[expr.prim.req.compound]/1](https://eel.is/c++draft/expr.prim.req.compound#1) | rule | `Overload.Constraint.Requirement.compound` | `Overload.Constraint` |
 | [[expr.prim.req.compound]/1](https://eel.is/c++draft/expr.prim.req.compound#1) | rule | `Overload.Program.requirementHolds` | `Overload.Requires` |
 | [[expr.prim.req.compound]/1](https://eel.is/c++draft/expr.prim.req.compound#1) | theorem | `Overload.compound_eq_simple` | `Overload.Requires` |

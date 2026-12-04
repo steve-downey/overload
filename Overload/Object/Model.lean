@@ -45,10 +45,18 @@ structure Model where
   two phases (`Machine.construct`); a class without one is handled by
   `ctorInits`, as before. -/
   ctors : List CtorDef := []
+  /-- Destructors with bodies. A class with an entry, or with a subobject
+  whose class has one, is destroyed in two phases (`Machine.destruct`);
+  any other is destroyed as before, its lifetime and its subobjects'
+  ending at once. -/
+  dtors : List DtorDef := []
   deriving Inhabited
 
 /-- The constructor with a body of a class, if it has one. -/
 def Model.ctorOf? (m : Model) (t : Ty) : Option CtorDef := m.ctors.find? (·.cls == t.stripConst)
+
+/-- The destructor with a body of a class, if it has one. -/
+def Model.dtorOf? (m : Model) (t : Ty) : Option DtorDef := m.dtors.find? (·.cls == t.stripConst)
 
 /-- The function of the model with a name. -/
 def Model.function? (m : Model) (f : String) : Option FunDef := m.functions.find? (·.name == f)
@@ -200,6 +208,16 @@ def nontrivialDtor (m : Model) (t : Ty) : Bool :=
 /-- Is the class standard-layout? A union of the model is. -/
 def standardLayout (m : Model) (t : Ty) : Bool :=
   m.isUnion t || (m.isClass t && m.program.standardLayoutClass t.stripConst)
+
+/-- Does destroying an object of the type run a destructor body: the
+type's own, or that of a subobject's class, within `fuel` levels? -/
+def runsDtorBodyWithin (m : Model) : Nat → Ty → Bool
+  | 0, _ => false
+  | fuel + 1, t =>
+    m.isClass t && ((m.dtorOf? t).isSome || (m.elements t).any (m.runsDtorBodyWithin fuel))
+
+/-- Does destroying an object of the type run a destructor body? -/
+def runsDtorBody (m : Model) (t : Ty) : Bool := m.runsDtorBodyWithin m.depth t
 
 /-- What a user-provided default constructor of the class initializes. -/
 def ctorInitsOf (m : Model) (t : Ty) : List (Nat × Int) :=

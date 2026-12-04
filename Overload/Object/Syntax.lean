@@ -158,4 +158,13 @@ structure CtorDef where
   body : Trace := []
   deriving Repr, DecidableEq, Inhabited
 
+/-- A user-provided destructor with a body: the body as a trace in which
+the pointer variable `this` points to the object being destroyed. The
+body runs first; then the members are destroyed in reverse order of
+declaration, then the bases ([class.dtor]/13). -/
+structure DtorDef where
+  cls : Ty
+  body : Trace := []
+  deriving Repr, DecidableEq, Inhabited
+
 end Overload.Object

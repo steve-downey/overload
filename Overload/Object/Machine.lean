@@ -635,7 +635,8 @@ def step (m : Model) (s : State) : Op → Behavior State
     | none => .undefined .noObject
     | some ob =>
       if ob.ty.stripConst != p.ty.stripConst then .undefined .typeInaccessible
-      else if ob.life != .alive && ob.life != .constructing then .undefined .outsideLifetime
+      else if ob.life != .alive && ob.life != .constructing && ob.life != .destructing then
+        .undefined .outsideLifetime
       else
         match (childrenOf s o)[i]? with
         | some c =>
@@ -792,6 +793,117 @@ def construct (m : Model) (exec : State → Trace → Behavior State) (s : State
           step m s' .endBlock >>= fun s'' =>
             .defined (activateAlone { s'' with names := s.names, ptrs := s.ptrs, vals := s.vals } o)
 
+/-- The two phases of a destructor ([class.dtor]/13). The object's
+lifetime ends when the destructor is invoked ([class.dtor]/18,
+[basic.life]/2), and invoking it for an object outside its lifetime is
+undefined. The body runs first, in a block of its own with `this` bound
+to the object, whose members are still within their lifetimes
+([class.cdtor]/1). Then the members are destroyed in reverse order of
+declaration and then the bases, each by its own destructor. A member of
+class type with a non-trivial destructor whose lifetime the body ended
+is destroyed a second time, which is undefined unless an object of its
+type was created in its place. A scalar and a union have no destructor
+to run: the lifetime ends, and that of everything nested within. -/
+@[std rule "class.dtor#13" "class.dtor#18" "class.cdtor#1" "basic.life#2"]
+def destructWithin (m : Model) (exec : State → Trace → Behavior State) : Nat → State → ObjId → Behavior State
+  | 0, _, _ => .illFormed .fuel
+  | fuel + 1, s, o =>
+    match s.obj? o with
+    | none => .undefined .noObject
+    | some ob =>
+      if ob.life != .alive then .undefined .destructorOutsideLifetime
+      else if !m.isClass ob.ty then .defined (s.endLifetime o)
+      else
+        let s := s.updateObj o fun ob => { ob with life := .destructing }
+        let afterBody : Behavior State :=
+          match m.dtorOf? ob.ty with
+          | none => .defined s
+          | some dd =>
+            let callee : State :=
+              { s with names := [], ptrs := [("this", { ty := ob.ty, loc := .object o })], vals := [],
+                       blocks := [] :: s.blocks }
+            exec callee dd.body >>= fun s' =>
+              step m s' .endBlock >>= fun s'' =>
+                .defined { s'' with names := s.names, ptrs := s.ptrs, vals := s.vals }
+        afterBody >>= fun s =>
+          (childrenOf s o).reverse.foldl (fun acc c =>
+            acc >>= fun s =>
+              match s.obj? c with
+              | none => .defined s
+              | some cb =>
+                if cb.life == .alive then destructWithin m exec fuel s c
+                else if cb.life == .ended && m.nontrivialDtor cb.ty then
+                  match s.liveObjectAt cb.ty cb.region cb.offset with
+                  | some c' => destructWithin m exec fuel s c'
+                  | none => .undefined .destructorOutsideLifetime
+                else .defined s) (.defined s) >>= fun s =>
+            .defined ((s.endLifetime o).updateObj o fun ob => { ob with life := .ended })
+
+/-- `p->~T()` for a class whose destruction runs a destructor body: the
+checks of `destroyThrough`, then the two phases. -/
+@[std rule "class.dtor#16" "class.dtor#18"]
+def destroyWith (m : Model) (exec : State → Trace → Behavior State) (s : State) (p : Ptr) : Behavior State := do
+  let (s, o) ← deref m s p
+  match s.obj? o with
+  | none => .undefined .noObject
+  | some ob =>
+    if ob.ty.stripConst != p.ty.stripConst then .undefined .wrongDestructor
+    else destructWithin m exec (m.depth + 1) s o
+
+/-- `delete p;` for such a class: the destructor, then the storage is
+released. -/
+@[std rule "expr.delete#5" "basic.stc.dynamic.deallocation#5"]
+def deleteWith (m : Model) (exec : State → Trace → Behavior State) (s : State) (o : ObjId) (ob : Obj) :
+    Behavior State :=
+  if !(ob.offset == 0 && ob.parent.isNone && (s.region? ob.region).any (·.duration == .dynamic)) then
+    .undefined .notDeletable
+  else destructWithin m exec (m.depth + 1) s o >>= fun s => .defined (release s ob.region)
+
+/-- Block exit when some automatic object's destruction runs a
+destructor body: the objects are destroyed in reverse order of creation,
+each by its destructor, and then their storage is released
+([class.dtor]/14, [basic.stc.auto]/1). -/
+@[std rule "class.dtor#14" "basic.life#11" "basic.stc.auto#1"]
+def endBlockWith (m : Model) (exec : State → Trace → Behavior State) (s : State) : Behavior State :=
+  match s.blocks with
+  | [] => .illFormed .noBlock
+  | b :: bs =>
+    let s := { s with blocks := bs }
+    let destroyed : Behavior State := b.reverse.foldl (fun acc o =>
+      acc >>= fun s =>
+        match s.obj? o with
+        | some ob =>
+          if !m.nontrivialDtor ob.ty then .defined s
+          else if ob.life == .alive then destructWithin m exec (m.depth + 1) s o
+          else
+            match s.liveObjectAt ob.ty ob.region ob.offset with
+            | some o' => destructWithin m exec (m.depth + 1) s o'
+            | none => .undefined .implicitDestructor
+        | none => .defined s) (.defined s)
+    destroyed >>= fun s =>
+      .defined (b.foldl (fun s o =>
+        match s.obj? o with
+        | some ob => release s ob.region
+        | none => s) s)
+
+/-- The object an operation is about to destroy, when its destruction
+runs a destructor body: the pointee of an explicit destructor call or of
+a `delete`. -/
+def dtorTarget (m : Model) (s : State) (q : String) : Option (Ptr × ObjId × Obj) :=
+  (s.ptr? q).bind fun p =>
+    match p.loc with
+    | .object o =>
+      let o := s.resolve o
+      (s.obj? o).bind fun ob => if m.runsDtorBody ob.ty then some (p, o, ob) else none
+    | _ => none
+
+/-- Does the innermost block hold an object whose destruction runs a
+destructor body? -/
+def blockRunsDtorBody (m : Model) (s : State) : Bool :=
+  match s.blocks with
+  | b :: _ => b.any fun o => (s.obj? o).any fun ob => m.runsDtorBody ob.ty
+  | [] => false
+
 /-- Run a trace from a state, within `fuel` operations counting the
 operations of every called body. -/
 def exec (m : Model) : Nat → State → Trace → Behavior State
@@ -801,6 +913,15 @@ def exec (m : Model) : Nat → State → Trace → Behavior State
     let s := { s with clock := s.clock + 1 }
     (match op with
      | .call x f args => call m (exec m fuel) s x f args
+     | .destroy q =>
+       match dtorTarget m s q with
+       | some (p, _, _) => destroyWith m (exec m fuel) s p
+       | none => step m s op
+     | .delete q =>
+       match dtorTarget m s q with
+       | some (_, o, ob) => deleteWith m (exec m fuel) s o ob
+       | none => step m s op
+     | .endBlock => if blockRunsDtorBody m s then endBlockWith m (exec m fuel) s else step m s op
      | _ =>
        step m s op >>= fun s' =>
          match ctorTarget m s' op with
@@ -810,13 +931,24 @@ def exec (m : Model) : Nat → State → Trace → Behavior State
 /-- The fuel a trace is given: enough for every operation and for every
 body a call can run, at the model's size. -/
 def fuelFor (m : Model) (t : Trace) : Nat :=
-  (t.length + 2) * (2 + (m.functions.map (·.body.length + 2)).sum + (m.ctors.map (·.body.length + 2)).sum)
+  (t.length + 2) * (2 + (m.functions.map (·.body.length + 2)).sum + (m.ctors.map (·.body.length + 2)).sum +
+    (m.dtors.map (·.body.length + 2)).sum)
 
 /-- Run a trace from a state. -/
 def runFrom (m : Model) (s : State) (t : Trace) : Behavior State := exec m (fuelFor m t) s t
 
 /-- Run a trace from the initial state, inside one block. -/
 def run (m : Model) (t : Trace) : Behavior State := runFrom m {} (.beginBlock :: t)
+
+/-- Destroy an object, as its destructor does, from a state. -/
+def destruct (m : Model) (s : State) (o : ObjId) : Behavior State :=
+  destructWithin m (exec m (fuelFor m [])) (m.depth + 1) s o
+
+/-- The objects whose lifetime the destruction of `o` ends: those within
+their lifetime before it and not after. -/
+def destroyedBy (m : Model) (s : State) (o : ObjId) : Option (List ObjId) :=
+  (destruct m s o).state?.map fun s' =>
+    (List.range s.objects.length).filter fun x => s.alive x && !s'.alive x
 
 end Machine
 
