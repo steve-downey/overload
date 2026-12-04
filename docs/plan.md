@@ -240,7 +240,7 @@ and phase 17, as a draft, on 4 December 2026.
 | 14 Virtual functions, exception specifications, aggregates | Three stages, one each: virtual and pure virtual functions, overriding by correspondence, polymorphic and abstract classes, and their effect on triviality and layout; exception specifications on every function, the implicit ones of the special members, and the `is_nothrow_` traits; aggregates, their elements as the model's class values, brace and parenthesized aggregate initialization, and `is_aggregate` and `is_implicit_lifetime`. See [below](#phase-14-virtual-functions-exception-specifications-and-aggregates). | `is_polymorphic`, `is_abstract`, `has_virtual_destructor`, every `is_nothrow_` trait, `is_aggregate` and `is_implicit_lifetime` are computed from cited rules and agree with GCC and Clang on the emitted cases; the class value is the aggregate's element list; the encoding's instance types are aggregates with non-throwing special members. Settles virtual-fragment, exception-specification-fragment and aggregate-fragment. | 12, 13 |
 | 15 Class templates and their members | Class templates with bases and members declared for the current instantiation; a specialization's members by substitution when it is looked into, the implicit instantiation of declarations; member templates of class templates; member lookup, the call on an object, the special members and the traits over specializations; the member call with its implied object argument; the point of instantiation of a specialization; the encoding's derivation base as the class template it is, and the operation object's constraint as a resolved member call. See [below](#phase-15-class-templates-and-their-members). | The member search of a specialization is computed from the template's declarations by cited rules; `is_invocable` of a specialization callee is computed and the class-callee residue is closed; the traits of specializations agree with GCC and Clang on the emitted cases; the operation object's constraint is resolved, not assumed, and the accurate-members obligation is a theorem for the reduced encoding. Settles class-template-members. | 9, 12 |
 | 16 The object model | Storage, objects and their lifetime, initialization and destruction, as an abstract machine over the type system's classes: storage durations, bytes with indeterminate and erroneous values, storage reuse and transparent replacement, implicit object creation, unions, `std::launder`, `std::start_lifetime_as` and `std::start_lifetime`, block exit. See [below](#phase-16-the-object-model). | The Standard's examples for `std::launder` and transparent replacement run through the machine with their stated outcomes; the access judgement has both forms and they agree; the initialization profile is stated against the hazard it is meant to prevent and shown neither sound nor complete, each direction a trace. Settles object-model, object-fragment, object-representation, implicit-creation, initialization-profile. | 12, 14 |
-| 17 Owning and lending | Open: stages destruction-period, pointer-members, references, temporaries, lending-warrant, lending-proxy and loan-ledger landed 4 December 2026. On the object model: destructors with bodies and the period of destruction, pointers held by objects, references as bindings, temporaries with lifetime extension and its exceptions; then, apart from the Standard side, owning as the destructor's reach, a handle, the three facts a lender warrants, the refusal test as a checker over traces, and a token ledger. See [below](#phase-17-owning-and-lending). | Owning is a definition on runs and separates two classes with the same members; the Standard's examples for lifetime extension run with their stated outcomes; the lending declaration is a semantic requirement that `#owes` reports; the refusal test is shown neither sound nor complete against dangling, each direction a trace. Settles owning-definition, lending-side, pointer-members, reference-representation, reference-special-cases, lending-proxy, loan-ledger. | 16 |
+| 17 Owning and lending | All nine stages landed 4 December 2026. On the object model: destructors with bodies and the period of destruction, pointers held by objects, references as bindings, temporaries with lifetime extension and its exceptions; then, apart from the Standard side, owning as the destructor's reach, a handle, the three facts a lender warrants, the refusal test as a checker over traces, and a token ledger. See [below](#phase-17-owning-and-lending). | Owning is a definition on runs and separates two classes with the same members; the Standard's examples for lifetime extension run with their stated outcomes; the lending declaration is a semantic requirement that `#owes` reports; the refusal test is shown neither sound nor complete against dangling, each direction a trace. Settles owning-definition, lending-side, pointer-members, reference-representation, reference-special-cases, lending-proxy, loan-ledger. | 16 |
 
 Phase 6 can begin as soon as phase 4 closes. Phase 5 is on the critical
 path only for the function-call surface and the by-value explicit-instance
@@ -1201,6 +1201,17 @@ Status, 15 October 2026:
   at the write (`shared_mutable_has_no_entry`). Not planned: a copy is
   issued by the handle it was copied from, so the original cannot go
   back first, and that run is defined too (`ledger_orders_the_returns`).
+- Phase 17, stage lending-docs, landed 4 December 2026, and the phase
+  with it. `Overload.Std.inScope` has the phase's twenty-four
+  paragraphs, all cited. The target theorems have eight rows for the
+  phase. `findings.md` has a section on owning and lending.
+  `make drift-check-current`, against the draft's main at `b43bf1d`,
+  reports twenty-six cited paragraphs that differ. Two are cited first
+  in this phase and both are editorial: [dcl.init.ref]/5 is set out as
+  a list, and [expr.type]/1 has a different cross-reference. What the
+  phase leaves owed is in [the handoff](handoff.md). The answers to
+  [what the phase should tell the model document](#what-the-phase-should-tell-the-model-document)
+  are below that heading.
 
 ## Target theorems
 
@@ -1278,6 +1289,14 @@ its counterexample and is a finding, not a setback.
 | profile-not-sound | A trace the initialization profile's definition rule accepts can read an indeterminate or erroneous value or have other undefined behaviour; under P4222R3's full rule set six traces remain: the [ptr.launder]/6 example with its destructor call, a base subobject recreated as a complete object, an initialized union's inactive member, a cast, a reused byte buffer, `start_lifetime_as` over `malloc` (`P4222.accepted_hazards`, `guarantee_fails`). Added 11 November 2026. | 16 |
 | profile-not-complete | A trace the profile rejects can have no hazard: under the definition rule a scalar assigned before it is read; under P4222R3's rules member assignment into an `[[uninit]]` aggregate or union, `construct_at` over a live object, and `start_lifetime_as` under the `[[ref_to_uninit]]` reading (`P4222.rejected_safe`). Added 11 November 2026. | 16 |
 | lifetime-not-initialization | `int x;` begins the lifetime of `x` with an erroneous value, and an initialized object outside its lifetime holds a determinate value whose read is undefined: the profile's notion, initialized variables, is neither of the object model's two, lifetime and value state ([basic.life]/2, [basic.indet]/1, [basic.life]/8). Added 11 November 2026. | 16 |
+| owning-is-reach | What an object owns is what running its destructor destroys, a definition on runs: itself and its subobjects, what a destructor body deletes through a pointer, and nothing a handle points to. Two classes with the same members differ in it (`Lending.Held.same_members_different_owning`). Added 4 December 2026. | 17 |
+| reference-reads-lvalue | A member of reference type, of either kind, reads as an lvalue through every holder and never gives; a member that is an object gives from an rvalue holder ([expr.ref]/8; `supplied_reference_reads_lvalue`, `supplied_object_gives`). Added 4 December 2026. | 17 |
+| extension-by-site | The same declared reference type extends a temporary at a variable and a braced aggregate, lets it die with the full-expression at a parameter, a parenthesized aggregate and a new-initializer, and is ill-formed at a mem-initializer, a default member initializer and a return ([class.temporary]/6, [class.base.init]/8, [stmt.return]/6; `Reference.fates`). Added 4 December 2026. | 17 |
+| warrant-allocates-fault | The consumer that keeps what it read is one trace: defined with a handle under a true claim, undefined with an owner under a false one, and refused with no claim (`consumer_safe_under_warrant`, `false_warrant_is_the_fault`, `unclaimed_is_refused`). Added 4 December 2026. | 17 |
+| refusal-not-sound | The refusal test, `reference_constructs_from_temporary` on the source's template argument, accepts lends that read outside the referent's lifetime (`Proxy.proxy_not_sound`), and so does the lending declaration, and so do both (`both_not_sound`). Added 4 December 2026. | 17 |
+| refusal-not-complete | It refuses lends whose runs are defined: a loan to a parameter from a temporary and a lent unit (`Proxy.proxy_not_complete`). Added 4 December 2026. | 17 |
+| term-in-no-type | The rvalue owner that dangles and the loan to a parameter that does not are the same lend to any rule on the target, the wrapper, its argument and how it is held (`Proxy.same_types_different_term`). Added 4 December 2026. | 17 |
+| mutable-loan-shared | Two copies of a mutable handle are one loan: a write through one is read through the other, and each meets the warrant (`Warrant.mutable_loan_is_shared`). The quarantined ledger does not balance on that trace (`Ledger.ledger_rejects_copied_mutable_loan`). Added 4 December 2026. | 17 |
 
 Stability is the theorem that says open polymorphism has no surprises. Its
 hypotheses are expected to include soft failure of a missing instance and
@@ -3413,7 +3432,8 @@ December 2026, one at a time.
 1. <a id="record-lending-phase"></a>record-lending-phase, docs only: this
    section made final, the phase row, the decisions settled with the
    author, `Overload.Std.inScope`, the theorem rows. The decisions were
-   settled on 4 December 2026; `inScope` and the theorem rows are owed.
+   settled on 4 December 2026; `inScope` and the theorem rows came with
+   stage lending-docs.
 2. <a id="destruction-period"></a>destruction-period: `DtorDef` with a body as a
    trace, `Life.destructing`, members and bases destroyed in reverse
    order after the body, `State.reach`, `owns`, and the owning theorems.
@@ -3455,7 +3475,9 @@ December 2026, one at a time.
    theorems. Landed 4 December 2026.
 9. <a id="lending-docs"></a>lending-docs: the guide, the obligations, the
    findings, `citations.md`, `make drift-check-current`, the handoff,
-   and the results cited back into the model document.
+   and the results cited back into the model document. Landed 4 December
+   2026. The guide and the obligations row were written with their
+   stages.
 
 Stages 2 to 5 are the Standard side and stand without the rest. Stage 6
 is the first that says "lend".
@@ -3475,6 +3497,43 @@ Stated before the work so that the result can be checked against it.
   the ledger says of the same trace.
 - The list of special cases of literal references, with a citation for
   each and the theorems that rest on it.
+
+What it told, 4 December 2026, in the same order.
+
+- The definition holds up. `Lending.reach` is what the run of the
+  destructor destroys, and it separates a handle from the `unique_ptr`
+  shape, which have the same members
+  (`Held.same_members_different_owning`). It is transitive through
+  owned objects and stops at a handle (`Held.ownership_transitive`,
+  `Held.loan_cuts_ownership`). It is said of objects. Shared owners
+  were not built. The definition is on a run, so of several shared
+  owners it would hold of the last to go, which is a fact about the run
+  and not about the type; that is unexamined.
+- The obligation is the `lending-warrant` row of
+  [obligations.md](obligations.md): a reference read from an object of
+  the type is good after the object is destroyed, moved from or
+  assigned to. `consumer_safe_under_warrant` takes the claim, and
+  `false_warrant_is_the_fault` is the same trace with the claim false.
+  The other two facts need no declaration.
+- The four lends of `proxy_not_sound`. The owner whose block ends first
+  and the owner whose alternative changes are out of reach of a rule on
+  types: the types are those of a safe lend, and what differs is when
+  the owner goes or changes. The `const&` parameter is within reach of
+  the function's author, by a deleted overload for an rvalue argument,
+  and out of reach of the wrapper's, since inside the function the
+  source is an lvalue. The handle returned by value is out of reach of
+  both rules, and the declaration is true of it. The ledger refuses all
+  four, and it is told the term of each loan by hand.
+- `Warrant.mutable_loan_is_shared` is the theorem, with its trace. The
+  ledger does not balance on it
+  (`Ledger.ledger_rejects_copied_mutable_loan`), and booked as
+  read-only it fails at the write.
+- The list is `Reference.Special`, fourteen constructors, each cited.
+  A run records the ones it used in `State.specials`, and the theorems
+  of `Overload/Object/References.lean` and
+  `Overload/Object/Temporaries.lean` state that list where they depend
+  on one. `#rests_on` does not separate them, since every run rests on
+  all of `step`.
 
 ### Risks, recorded so the stages can watch for them
 

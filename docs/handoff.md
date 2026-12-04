@@ -4,7 +4,60 @@ The state of the work at the last session's end, for the next session to
 read after `plan.md`. Rewritten when a phase closes; the dated line says
 which.
 
-## Where things stand, 11 November 2026
+## Where things stand, 4 December 2026
+
+Phase 17, owning and lending, has all nine stages landed. Phase 16, the
+object model, is still open beneath it; its state is the next section.
+
+The work is a stack of branches, each a pull request against the one
+before, at the author's direction: `lending-plan`, on the object model's
+pull request, then `destruction-period`, `pointer-members`,
+`references`, `temporaries`, `lending-warrant`, `lending-proxy`,
+`loan-ledger` and `lending-docs`. `ccr-2a666569-5tbcud` is kept at the
+top of the stack by merge, since the model document in
+steve-downey/expected links into it. Nothing is merged to `main`.
+`lake build`, `lake test`, `make citations` and `make drift-check` pass
+at the top.
+
+On the Standard side the phase added destructor bodies and the period
+of destruction (`Overload/Object/Destruction.lean`), pointer values
+held by objects (`Pointers.lean`), references as bindings of the state
+with their fourteen special cases (`Reference.lean`,
+`References.lean`), temporaries with the eight binding sites
+(`Temporaries.lean`), and the trait
+`Program.referenceConstructsFromTemporary`. On the lending side,
+`Overload/Lending/`: `Owning.lean` for the destructor's reach,
+`Warrant.lean` for the three facts and the `Semantic`, `Proxy.lean` for
+the refusal test and the declaration against a dangling read, and
+`Ledger.lean`, which nothing else imports. `docs/guide.md` has a
+section for each, and `docs/findings.md` a section for the phase.
+
+### What phase 17 leaves owed
+
+- The relation forms of the new operations: pointers held by objects,
+  reference bindings, temporaries (`decisions.md#spec-style`).
+- Differential cases for references, temporaries and the trait. Clang
+  18 has no `__reference_constructs_from_temporary`
+  ([lending-proxy](decisions.md#lending-proxy)).
+- Recursive lifetime extension through a reference member of a
+  temporary aggregate, a prvalue of a class whose constructor has a
+  body, arrays, `initializer_list`, and the contexts of
+  [class.temporary]/7 to /10.
+- The first fact of the warrant as a statement over every run of the
+  model's handle, which needs an induction and not a `decide`.
+- A read checked against a member function's signature, which waits
+  for ref-qualifiers.
+- The trait between two different scalar types.
+- Shared owners.
+
+### What waits on the author
+
+- The reading of a copied immunity in the ledger
+  ([loan-ledger](decisions.md#loan-ledger)): issued by the handle
+  copied, or a second immunity from the owner. One theorem turns on it.
+- The ledger's correspondence as a whole, which is read from slides.
+
+## Phase 16, as it stood on 11 November 2026
 
 Phase 16, the object model, is open with stages 1 to 7 landed on
 the branch `claude/cpp-object-model-lean-gec6xk`. Fifteen phases are closed
@@ -32,7 +85,7 @@ and `differential/known-disagreements.txt`. Three const complete cases
 are kept but not emitted, since libstdc++ 15 rejects `construct_at` on
 a const pointer.
 
-## What is owed
+### What is owed
 
 Recorded in `plan.md`, phase 16, stages 2 to 4, and the status entry:
 
@@ -50,52 +103,13 @@ Recorded in `plan.md`, phase 16, stages 2 to 4, and the status entry:
 
 The owed items of phase 15 stand as `plan.md` records them.
 
-## What comes next
+### What comes next
 
 The author's reading of the profile entry and
 the findings' open question about `std::start_lifetime`. The open areas
 list of `plan.md` is unchanged: Applicative and Monad need parameter
 packs and the expression fragment; the object model is now the place a
 typed expression fragment would get its lvalues from.
-
-Phase 17, owning and lending, was planned in `plan.md` on 4 December
-2026, with its seven decisions settled by the author the same day. It
-builds on the object model. Stage destruction-period landed that day,
-on the branch `ccr-2a666569-5tbcud`, which carries the merge of the
-object model branch into `main`: destructor bodies, the period of
-destruction, and the first module of the lending side,
-`Overload/Lending/Owning.lean`. `lake build`, `lake test`,
-`make citations` and `make drift-check` pass there. Stage
-pointer-members landed the same day: a pointer value held by an object,
-beside its bytes, with `Overload/Object/Pointers.lean` for the handle
-and the `unique_ptr` shape and `Overload.Lending.Held` for what each
-owns. Stage references landed after it: a reference is a binding of the
-state with no object, `Overload/Object/Reference.lean` has the value
-categories and the fourteen special cases, and a run records the ones
-it used in `State.specials`. Stage temporaries landed after that:
-temporaries of a full-expression, the eight binding sites and what each
-does with a temporary (`Site.fate`), reference parameters and results,
-and the Standard's examples under [class.temporary]/6 as theorems. The
-same checks pass. Stage lending-warrant landed after that, the first
-that is all on the lending side: `Read`, the three facts as checks on
-runs, `Lending.warrant` as a `Semantic`, and the consumer that is safe
-under a true claim and reads released storage under a false one. Stage
-lending-proxy landed after that: the trait
-`reference_constructs_from_temporary`, the refusal test and the
-declaration as rules over lends, and the comparison with the hazard in
-both directions, alone and together. Its emitted cases are owed, for
-the reason in [lending-proxy](decisions.md#lending-proxy). Stage
-loan-ledger landed after that: the token checker over booked traces,
-kept apart from everything else. One point in it waits on the author,
-which reading of a copied immunity is right; it is in the log of
-[loan-ledger](decisions.md#loan-ledger) and nothing depends on it. Next
-is stage lending-docs, which closes the phase.
-
-From stage temporaries on, each stage is a branch stacked on the one
-before and a pull request against it, at the author's direction. The
-stack starts at `lending-plan`, on the object model's pull request.
-`ccr-2a666569-5tbcud` is kept at the top of the stack by merge, since
-the model document in steve-downey/expected links into it.
 
 ## How the work runs
 

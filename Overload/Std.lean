@@ -374,6 +374,13 @@ def inScope : List (String × Nat) :=
   , ("except.spec", 6), ("except.spec", 7), ("except.spec", 8), ("except.spec", 9), ("utility.swap", 4)
   , ("dcl.init.aggr", 1), ("dcl.init.aggr", 2), ("dcl.init.aggr", 4), ("dcl.init.aggr", 6)
   , ("dcl.init.list", 3), ("dcl.init.general", 8)
-  , ("class.prop", 8) ]
+  , ("class.prop", 8)
+  -- Phase 17: owning and lending (docs/plan.md, phase 17).
+  , ("basic.life", 3), ("basic.lval", 1), ("basic.stc.dynamic.deallocation", 5), ("basic.stc.general", 4)
+  , ("class.base.init", 8), ("class.base.init", 13), ("class.cdtor", 1), ("class.copy.assign", 12)
+  , ("class.dtor", 13), ("class.temporary", 4), ("class.temporary", 6), ("dcl.init.ref", 2)
+  , ("dcl.init.ref", 4), ("dcl.ref", 4), ("dcl.ref", 5), ("dcl.ref", 6), ("dcl.ref", 7), ("expr.delete", 5)
+  , ("expr.prim.id.unqual", 12), ("expr.prim.id.unqual", 15), ("expr.ref", 8), ("expr.type", 1)
+  , ("stmt.return", 6), ("temp.deduct.call", 3) ]
 
 end Overload.Std

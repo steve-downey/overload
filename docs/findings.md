@@ -1117,6 +1117,60 @@ and described here as they arrive.
   the text means that is a question for the authors of P3074, not a
   claim. Not yet a test: the question is recorded here first.
 
+## About owning and lending
+
+From [phase 17](plan.md#phase-17-owning-and-lending), 4 December 2026.
+None of these is against the Standard: owning, lending and the warrant
+are not its terms.
+
+- **Owning is not visible in a class's members.** `struct Handle { int*
+  p; }` and `struct Owner { ~Owner() { delete p; } int* p; }` have the
+  same members and the same read. What the destructor's run destroys
+  tells them apart (`Lending.Held.same_members_different_owning`), and
+  nothing on the type side does. This is why lending is declared.
+- **A rule on types cannot be right about the term of a loan.** The
+  rvalue owner whose handle outlives it and the loan to a parameter
+  that is read within the call have the same target, wrapper, template
+  argument and value category. One run is undefined and one is defined
+  (`Lending.Proxy.same_types_different_term`). The refusal test refuses
+  both. Any rule on those four things is unsound or incomplete here.
+- **The refusal test is neither sound nor complete against a dangling
+  read.** It accepts four lends that reach it
+  (`Proxy.proxy_not_sound`) and refuses two that are free of it
+  (`Proxy.proxy_not_complete`). The lending declaration is neither
+  (`declaration_not_sound`, `declaration_not_complete`). Each refuses
+  a hazard the other accepts, and both together accept a handle
+  returned by value into storage that is gone (`both_not_sound`). The
+  declaration is true of that handle: it says the referent's lifetime
+  is not the wrapper's, and not that the referent is alive.
+- **The trait has to be asked of the template argument.** Asked of the
+  type the accessor yields, `reference_constructs_from_temporary` is
+  false for an rvalue owner, since the accessor yields an xvalue and an
+  xvalue is no temporary
+  (`Proxy.refusal_on_argument_not_on_accessor`).
+- **The trait reads the declared type of a conversion function.** A
+  class that converts to a reference into itself and a handle that
+  converts to a reference to its referent both declare `operator
+  int&()`. The trait is false for both; one lend dangles and the other
+  does not (`Proxy.trait_cannot_tell_handle_from_self`).
+- **The machine restored stale pointers after a call.** A caller's
+  pointer into storage that a called body released came back valid, so
+  a read through it was reported as outside a lifetime and not as
+  through an invalid pointer. Found by `false_warrant_is_the_fault`;
+  `Machine.afterBody` invalidates them, and `Pointers.owner_deletes`
+  was restated. A defect of the model, fixed.
+- **`#rests_on` does not name the special cases a run used.** Every run
+  rests on all of `Machine.step`. `State.specials` records them
+  instead.
+- **The ledger assumes an exclusivity C++ lenders do not have.** In the
+  reading of `Overload/Lending/Ledger.lean`, which is of slides and
+  unchecked, a copied mutable loan duplicates a right and does not
+  balance; the run is defined
+  (`Ledger.ledger_rejects_copied_mutable_loan`). In the same reading a
+  copy cannot outlast the handle it was copied from
+  (`Ledger.ledger_orders_the_returns`), and that run is defined too.
+  Both are findings about the reading.
+
 ## Design note
 
 - **A variable cannot be overloaded** (17 October 2026). The typeclass
