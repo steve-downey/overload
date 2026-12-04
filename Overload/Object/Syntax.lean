@@ -37,6 +37,27 @@ attribute [std rule "dcl.init.general#8"] Init.value
 attribute [std rule "dcl.init.general#15"] Init.scalar
 attribute [std rule "dcl.init.aggr#4" "dcl.init.aggr#6"] Init.braces
 
+/-- The initializer of a reference: a glvalue, written with the pointers
+and references the trace has named. Its value category is the
+expression's, computed and not declared. -/
+inductive RefInit where
+  /-- `*p`: an lvalue ([expr.unary.op]/1). -/
+  | lvalue (p : String)
+  /-- `std::move(*p)`: an xvalue ([forward]/10). -/
+  | xvalue (p : String)
+  /-- `r`, an id-expression naming a reference: an lvalue whatever `r`
+  was declared ([expr.prim.id.unqual]/12). -/
+  | name (r : String)
+  /-- `(*p).m`, or `std::move(*p).m` with `holder` an xvalue, for a
+  member `m` of reference type: an lvalue either way ([expr.ref]/8). -/
+  | member (p : String) (m : String) (holder : Cat := .lvalue)
+  deriving Repr, DecidableEq, Inhabited
+
+attribute [std rule "expr.unary.op#1"] RefInit.lvalue
+attribute [std rule "forward#10"] RefInit.xvalue
+attribute [std rule "expr.prim.id.unqual#12"] RefInit.name
+attribute [std rule "expr.ref#8"] RefInit.member
+
 /-- One operation of the abstract machine. Pointers and read values are
 named; `x` is the name the operation binds. -/
 inductive Op where
@@ -102,6 +123,21 @@ inductive Op where
   is copied, a class is copied memberwise by its implicitly-defined copy
   assignment operator ([class.copy.assign]/12). -/
   | assign (dst src : String)
+  /-- `T& r = init;` or `T&& r = init;` at block scope: a reference, and
+  no object. -/
+  | ref (r : String) (ty : Ty) (init : RefInit)
+  /-- `T* x = &r;`: the address of what the reference `r` refers to.
+  Every use of a reference is a use of its referent ([expr.type]/1), so
+  this is the one operation a trace needs to use one. -/
+  | useRef (x : String) (r : String)
+  /-- `T x{inits};` for an aggregate with members of reference type:
+  each is bound to its initializer, by name and in declaration order,
+  and every other element is initialized from an empty initializer
+  list. -/
+  | varRefs (x : String) (ty : Ty) (inits : List (String × RefInit))
+  /-- `U* x = &(*p).m;` for a member `m` of reference type: the address
+  of what it refers to. -/
+  | refMember (x : String) (p : String) (m : String) (holder : Cat := .lvalue)
   /-- `x = f(args);`: a call of the function `f` of the model with
   pointer arguments, binding `x` to the pointer it returns, if any. The
   body runs in its own block with its own names, on the caller's
@@ -114,6 +150,10 @@ inductive Op where
   | endBlock
   deriving Repr, DecidableEq, Inhabited
 
+attribute [std rule "dcl.init.ref#1" "dcl.init.ref#2" "dcl.ref#4"] Op.ref
+attribute [std rule "expr.type#1" "dcl.ref#5"] Op.useRef
+attribute [std rule "dcl.init.aggr#5" "dcl.init.aggr#6"] Op.varRefs
+attribute [std rule "expr.ref#8"] Op.refMember
 attribute [std rule "basic.stc.auto#1" "dcl.attr.indet#1" "basic.indet#1"] Op.var
 attribute [std rule "basic.stc.static#1" "basic.start.static#2"] Op.staticVar
 attribute [std rule "intro.object#16" "basic.indet#1"] Op.malloc Op.newObject

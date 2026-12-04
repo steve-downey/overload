@@ -252,3 +252,45 @@ private def hd : Trace :=
 #guard run withPtrs [.var "h" cHd .value, .addr "ph" "h", .member "pp" "ph" 0, .beginBlock,
   .var "x" int (.scalar 3), .addr "px" "x", .storePtr "pp" "px", .endBlock, .loadPtr "q" "pp", .read "v" "q"] ==
   .undefined .invalidPointer
+
+/-! References: bindings of the state, with no object. -/
+private def cRf : Ty := .named "Rf"
+private def cNest : Ty := .named "Nest"
+/-- `struct Rf { int& r; const int& c; }; struct Nest { Rf f; };` -/
+private def withRefs : Model :=
+  { model with program := model.program ++
+      [ .class "Rf", .member cRf { name := "r", ty := .lref int }, .member cRf { name := "c", ty := .lref (.const int) }
+      , .class "Nest", .member cNest { name := "f", ty := cRf } ] }
+private def xr : Trace := [.var "x" int (.scalar 3), .addr "px" "x"]
+#guard withRefs.refMembers cRf == [{ name := "r", ty := .lref int }, { name := "c", ty := .lref (.const int) }]
+#guard withRefs.elements cRf == [] && withRefs.holdsReference cNest && !withRefs.holdsReference int
+-- Reference elements are bound by name, in declaration order, all of them.
+#guard (run withRefs (xr ++ [.varRefs "h" cRf [("r", .lvalue "px"), ("c", .lvalue "px")]])).isDefined
+#guard run withRefs (xr ++ [.varRefs "h" cRf [("c", .lvalue "px"), ("r", .lvalue "px")]]) ==
+  .illFormed .referenceUninitialized
+#guard run withRefs (xr ++ [.varRefs "h" cRf [("r", .lvalue "px")]]) == .illFormed .referenceUninitialized
+-- A reference nested in a member cannot be reached by the initializer, so the aggregate cannot be made.
+#guard run withRefs [.varRefs "n" cNest []] == .illFormed .referenceUninitialized
+#guard run withRefs [.var "n" cNest (.braces [])] == .illFormed .referenceUninitialized
+#guard run withRefs [.newObject "n" cRf (.braces [])] == .illFormed .referenceUninitialized
+-- A member of type `const int&` reads as `const int` and cannot be written through; `int&` can.
+#guard run withRefs (xr ++ [.varRefs "h" cRf [("r", .lvalue "px"), ("c", .lvalue "px")], .addr "ph" "h",
+  .refMember "p" "ph" "c", .write "p" 1]) == .illFormed .constGlvalue
+#guard value (run withRefs (xr ++ [.varRefs "h" cRf [("r", .lvalue "px"), ("c", .lvalue "px")], .addr "ph" "h",
+  .refMember "p" "ph" "r", .write "p" 9, .refMember "q" "ph" "c", .read "v" "q"])) "v" == some (.int 9)
+-- The holder's const is not the referent's ([expr.ref]/8): `const Rf h` still writes through `h.r`.
+#guard value (run withRefs (xr ++ [
+  .varRefs "h" (.const cRf) [("r", .lvalue "px"), ("c", .lvalue "px")], .addr "ph" "h",
+  .refMember "p" "ph" "r", .write "p" 9, .read "v" "px"])) "v" == some (.int 9)
+-- A declaration whose type is no reference is refused.
+#guard run withRefs (xr ++ [.ref "r" int (.lvalue "px")]) == .illFormed .referenceUninitialized
+-- A reference of the wrong type does not bind directly.
+#guard run withRefs (xr ++ [.ref "r" (.lref (.named "long")) (.lvalue "px")]) == .illFormed .cannotBind
+-- An inner reference of the same name hides the outer one until its block ends.
+#guard value (run withRefs (xr ++ [.var "y" int (.scalar 4), .addr "py" "y", .ref "r" (.lref int) (.lvalue "px"),
+  .beginBlock, .ref "r" (.lref int) (.lvalue "py"), .useRef "p" "r", .read "a" "p", .endBlock,
+  .useRef "q" "r", .read "b" "q"])) "b" == some (.int 3)
+-- A reference to an automatic object of an inner block cannot be declared outside it, but a member can be left dangling.
+#guard run withRefs [.var "x" int (.scalar 3), .addr "px" "x", .newObject "y" int (.scalar 1),
+  .varRefs "h" cRf [("r", .lvalue "y"), ("c", .lvalue "px")], .addr "ph" "h", .delete "y",
+  .refMember "p" "ph" "c", .read "v" "p", .refMember "q" "ph" "r", .read "w" "q"] == .undefined .invalidPointer

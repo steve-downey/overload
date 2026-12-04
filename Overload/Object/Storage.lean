@@ -1,6 +1,7 @@
 -- Overload/Object/Storage.lean                                       -*-lean-*-
 -- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 import Overload.Types
+import Overload.Object.Reference
 
 /-!
 # Storage, bytes and behaviour
@@ -127,6 +128,15 @@ inductive Why where
   /-- A deleted pointer that does not point to a complete dynamic object
   ([expr.delete]/2). -/
   | notDeletable
+  /-- A reference that cannot bind directly to its initializer: an lvalue
+  reference to a non-const type and an rvalue, an rvalue reference and
+  an lvalue, or types that are not reference-compatible
+  ([dcl.init.ref]/5). -/
+  | cannotBind
+  /-- A declaration of a reference whose type is not one, or an
+  aggregate whose reference elements are not each initialized
+  ([dcl.init.ref]/1, [dcl.init.aggr]/6). -/
+  | referenceUninitialized
   /-- A name the program never bound. -/
   | unbound (name : String)
   /-- A call of a function the model does not define, with the wrong

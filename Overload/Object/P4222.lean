@@ -467,6 +467,8 @@ def checkOp (m : Model) (a : Annotations) (c : CheckState) : Op → CheckState
   -- no rule for them and passes them by: a trace that uses them is checked
   -- as if these operations were not there.
   | .nullPtr .. | .loadPtr .. | .storePtr .. | .assign .. => c
+  -- Nor for references (phase 17, stage references).
+  | .ref .. | .useRef .. | .varRefs .. | .refMember .. => c
   | .beginBlock => { c with blocks := [] :: c.blocks }
   | .endBlock =>
     match c.blocks with

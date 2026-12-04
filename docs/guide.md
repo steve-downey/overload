@@ -1378,6 +1378,34 @@ charter, and the decisions are `object-model`, `object-fragment`,
   `copy_carries_pointer`, `memcpy_carries_pointer`, `assignment_rebinds`,
   `owner_deletes`, `handle_deletes_nothing`,
   `copied_owner_deletes_twice`, `give_then_both_destroyed`.
+- `Reference`: what the language says of references before any state.
+  `Cat` is the value category. `Reference.memberAccess` is [expr.ref]/8,
+  `Reference.idExpression` and `Reference.moveEligible` are
+  [expr.prim.id.unqual]/12 and /15, and `Reference.bindsDirectly` is the
+  direct bindings of [dcl.init.ref]/5. `Special` lists the rules about
+  references that are cases of their own
+  (`decisions.md#reference-special-cases`), one cited constructor each.
+  The theorems hold for every type: `named_rvalue_reads_lvalue`,
+  `reference_member_reads_lvalue`, `reference_member_ignores_holder`,
+  `object_member_follows_holder`, `named_rvalue_does_not_bind_rvalue`,
+  `return_by_name_gives`, `collapse_table`. The module is imported by
+  `Storage`, below the state.
+- `References`: a reference as a binding
+  (`decisions.md#reference-representation`). `State.refs` and
+  `State.memberRefs` hold them, no `Obj` does, and a member of reference
+  type is in `Model.refMembers` and not in `elements`. `Op.ref`,
+  `Op.useRef`, `Op.varRefs` and `Op.refMember` are the operations; a
+  `RefInit` is the initializer, a glvalue whose category the machine
+  computes. `State.specials` records the special cases a run used. The
+  theorems: `reference_is_no_object`, `use_is_use_of_referent`,
+  `assignment_writes_referent`, `reference_member_has_no_layout`,
+  `reference_ends_with_block`, `dangling_reference`,
+  `dangling_reference_member`, `member_binding_ends_with_holder`,
+  `binds_outside_lifetime`, `null_reference`, `direct_binding`,
+  `const_reference_is_a_view`, `reference_member_must_be_bound`,
+  `reference_member_deletes_assignment`,
+  `named_rvalue_does_not_bind_rvalue`, `named_rvalue_binds_lvalue`,
+  `rvalue_member_of_rvalue_reads_lvalue`, `collapsed_declaration`.
 - `Functions`: the profile across calls. The model's functions include
   `destroy(C* p)` with a plain parameter, `init(int* p [[must_init]])`,
   `read_fn [[now_init]]`, `alloc [[ref_to_uninit]]()`, and `reset` and
@@ -1877,6 +1905,12 @@ owning is not read off a layout. Owning passes through an owned `Owner`
 which is the double delete of `copied_owner_deletes_twice`. Each is a
 `decide` on one trace: `reach` is computed in one state, and "always
 destroys" is a statement over every state that no theorem here makes.
+Namespace `Referred` has the reference member: `Ref { int& r; }` does
+not own its referent and its reach is itself alone
+(`reference_member_does_not_own`), the referent outlives it
+(`referent_outlives_holder`), and it differs from `Handle` in
+assignment, deleted for the one and rebinding for the other
+(`reference_and_handle_differ_in_assignment`).
 
 ## From theorems to obligations
 

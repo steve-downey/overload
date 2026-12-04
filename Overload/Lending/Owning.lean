@@ -1,6 +1,6 @@
 -- Overload/Lending/Owning.lean                                       -*-lean-*-
 -- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
-import Overload.Object.Pointers
+import Overload.Object.References
 
 /-!
 # Owning
@@ -149,5 +149,45 @@ theorem copy_makes_two_owners :
           | _ => none) = some true := by decide
 
 end Held
+
+/-! ## A reference an object holds -/
+
+namespace Referred
+
+open References
+
+/-- The state after `int* x = new int(7); Ref w{*x};`, with the object
+`w` and the `int`. -/
+def refers : Option (State × ObjId × ObjId) :=
+  (run model (heap ++ [.varRefs "w" cRef [("r", .lvalue "x")]])).state?.bind fun s =>
+    (s.name? "w").bind fun w =>
+      (s.ptr? "x").bind fun p => match p.loc with | .object x => some (s, w, x) | _ => none
+
+/-- A class with a reference member does not own what the member refers
+to. Its reach is itself alone: the reference is no object, so there is
+not even a member there to own. -/
+theorem reference_member_does_not_own :
+    (refers.map fun (s, w, x) => (owns model s w x, reach model s w == [w])) = some (false, true) := by decide
+
+/-- The referent outlives the holder: after the holder's block ends the
+`int` is still read. -/
+theorem referent_outlives_holder :
+    ((run model (heap ++ [.beginBlock, .varRefs "w" cRef [("r", .lvalue "x")], .endBlock,
+      .read "v" "x"])).state?.bind (·.val? "v")) = some (.int 7) := by decide
+
+/-- The literal reference and the rebinding one. `Ref { int& r; }` and
+`Handle { int* p; }` both refer and neither owns. They differ in
+assignment: the handle's is defined and rebinds it, and the reference's
+is deleted. That is why a type that lends and can be assigned holds a
+pointer. -/
+theorem reference_and_handle_differ_in_assignment :
+    (refers.map fun (s, w, x) => owns model s w x) = (Held.holds Pointers.cHandle).map (fun (s, w, x) =>
+      owns Pointers.model s w x) ∧
+    run model (heap ++ [.varRefs "a" cRef [("r", .lvalue "x")], .varRefs "b" cRef [("r", .lvalue "x")],
+      .addr "pa" "a", .addr "pb" "b", .assign "pa" "pb"]) = .illFormed .notAssignable ∧
+    (run Pointers.model (Pointers.fresh "x" 7 ++ Pointers.holding Pointers.cHandle "a" "x" ++
+      Pointers.holding Pointers.cHandle "b" "x" ++ [.assign "a_" "b_"])).isDefined = true := by decide
+
+end Referred
 
 end Overload.Lending

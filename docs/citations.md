@@ -26,6 +26,8 @@ Every citation is read against N5054, tag `n5054` of the cplusplus/draft reposit
 | [[basic.compound]/6](https://eel.is/c++draft/basic.compound#6) | rule | `Overload.Object.Deref.unallocated` | `Overload.Object.Relations` |
 | [[basic.compound]/6](https://eel.is/c++draft/basic.compound#6) | rule | `Overload.Object.Machine.deref` | `Overload.Object.Machine` |
 | [[basic.compound]/6](https://eel.is/c++draft/basic.compound#6) | rule | `Overload.Object.Machine.release` | `Overload.Object.Machine` |
+| [[basic.compound]/6](https://eel.is/c++draft/basic.compound#6) | theorem | `Overload.Object.References.dangling_reference` | `Overload.Object.References` |
+| [[basic.compound]/6](https://eel.is/c++draft/basic.compound#6) | theorem | `Overload.Object.References.dangling_reference_member` | `Overload.Object.References` |
 | [[basic.compound]/7](https://eel.is/c++draft/basic.compound#7) | rule | `Overload.Object.State.pointerInterconvertible` | `Overload.Object.State` |
 | [[basic.def]/5](https://eel.is/c++draft/basic.def#5) | rule | `Overload.Program.braceInitWithin` | `Overload.Aggregate` |
 | [[basic.def]/5](https://eel.is/c++draft/basic.def#5) | rule | `Overload.Program.constructible` | `Overload.Traits` |
@@ -73,6 +75,9 @@ Every citation is read against N5054, tag `n5054` of the cplusplus/draft reposit
 | [[basic.life]/2](https://eel.is/c++draft/basic.life#2) | theorem | `Overload.Object.Construction.alive_after_constructor` | `Overload.Object.Construction` |
 | [[basic.life]/2](https://eel.is/c++draft/basic.life#2) | theorem | `Overload.Object.Destruction.destroyed_by_is_the_object_and_its_subobjects` | `Overload.Object.Destruction` |
 | [[basic.life]/2](https://eel.is/c++draft/basic.life#2) | theorem | `Overload.Object.Profile.vacuous_initialization_begins_lifetime` | `Overload.Object.Profile` |
+| [[basic.life]/3](https://eel.is/c++draft/basic.life#3) | rule | `Overload.Object.NamedRef` | `Overload.Object.State` |
+| [[basic.life]/3](https://eel.is/c++draft/basic.life#3) | rule | `Overload.Object.State.endRefs` | `Overload.Object.State` |
+| [[basic.life]/3](https://eel.is/c++draft/basic.life#3) | theorem | `Overload.Object.References.reference_ends_with_block` | `Overload.Object.References` |
 | [[basic.life]/7](https://eel.is/c++draft/basic.life#7) | example | `Overload.Object.Launder.basic_life_10_between` | `Overload.Object.Launder` |
 | [[basic.life]/7](https://eel.is/c++draft/basic.life#7) | note | `Overload.Object.Launder.reinterpret_without_lifetime` | `Overload.Object.Launder` |
 | [[basic.life]/7](https://eel.is/c++draft/basic.life#7) | rule | `Overload.Object.Access.noObject` | `Overload.Object.Access` |
@@ -81,9 +86,11 @@ Every citation is read against N5054, tag `n5054` of the cplusplus/draft reposit
 | [[basic.life]/7](https://eel.is/c++draft/basic.life#7) | rule | `Overload.Object.Destroy.derefUndefined` | `Overload.Object.Relations` |
 | [[basic.life]/7](https://eel.is/c++draft/basic.life#7) | rule | `Overload.Object.Destroy.noObject` | `Overload.Object.Relations` |
 | [[basic.life]/7](https://eel.is/c++draft/basic.life#7) | rule | `Overload.Object.Machine.deref` | `Overload.Object.Machine` |
+| [[basic.life]/7](https://eel.is/c++draft/basic.life#7) | rule | `Overload.Object.Machine.refMemberThrough` | `Overload.Object.Machine` |
 | [[basic.life]/7](https://eel.is/c++draft/basic.life#7) | rule | `Overload.Object.Op.member` | `Overload.Object.Syntax` |
 | [[basic.life]/7](https://eel.is/c++draft/basic.life#7) | rule | `Overload.Object.Write.derefUndefined` | `Overload.Object.Relations` |
 | [[basic.life]/7](https://eel.is/c++draft/basic.life#7) | rule | `Overload.Object.Write.noObject` | `Overload.Object.Relations` |
+| [[basic.life]/7](https://eel.is/c++draft/basic.life#7) | theorem | `Overload.Object.References.member_binding_ends_with_holder` | `Overload.Object.References` |
 | [[basic.life]/8](https://eel.is/c++draft/basic.life#8) | rule | `Overload.Object.Access.inactiveMember` | `Overload.Object.Access` |
 | [[basic.life]/8](https://eel.is/c++draft/basic.life#8) | rule | `Overload.Object.Access.outsideLifetime` | `Overload.Object.Access` |
 | [[basic.life]/8](https://eel.is/c++draft/basic.life#8) | rule | `Overload.Object.Machine.access` | `Overload.Object.Access` |
@@ -97,6 +104,7 @@ Every citation is read against N5054, tag `n5054` of the cplusplus/draft reposit
 | [[basic.life]/8](https://eel.is/c++draft/basic.life#8) | rule | `Overload.Object.Write.inactive` | `Overload.Object.Relations` |
 | [[basic.life]/8](https://eel.is/c++draft/basic.life#8) | rule | `Overload.Object.Write.outside` | `Overload.Object.Relations` |
 | [[basic.life]/8](https://eel.is/c++draft/basic.life#8) | theorem | `Overload.Object.Profile.determinate_outside_lifetime` | `Overload.Object.Profile` |
+| [[basic.life]/8](https://eel.is/c++draft/basic.life#8) | theorem | `Overload.Object.References.binds_outside_lifetime` | `Overload.Object.References` |
 | [[basic.life]/9](https://eel.is/c++draft/basic.life#9) | example | `Overload.Object.Launder.ptr_launder_6_b` | `Overload.Object.Launder` |
 | [[basic.life]/9](https://eel.is/c++draft/basic.life#9) | rule | `Overload.Object.State.transparentlyReplaceable` | `Overload.Object.State` |
 | [[basic.life]/10](https://eel.is/c++draft/basic.life#10) | example | `Overload.Object.Launder.basic_life_10_between` | `Overload.Object.Launder` |
@@ -152,11 +160,15 @@ Every citation is read against N5054, tag `n5054` of the cplusplus/draft reposit
 | [[basic.lookup.unqual]/2 sentence 2](https://eel.is/c++draft/basic.lookup.unqual#2.sentence-2) | rule | `Overload.UnqualifiedSearch.global` | `Overload.Names` |
 | [[basic.lookup.unqual]/2 sentence 2](https://eel.is/c++draft/basic.lookup.unqual#2.sentence-2) | rule | `Overload.UnqualifiedSearch.parent` | `Overload.Names` |
 | [[basic.lookup.unqual]/3](https://eel.is/c++draft/basic.lookup.unqual#3) | rule | `Overload.unqualifiedLookup` | `Overload.Names` |
+| [[basic.lval]/1](https://eel.is/c++draft/basic.lval#1) | rule | `Overload.Object.Cat.lvalue` | `Overload.Object.Reference` |
+| [[basic.lval]/1](https://eel.is/c++draft/basic.lval#1) | rule | `Overload.Object.Cat.prvalue` | `Overload.Object.Reference` |
+| [[basic.lval]/1](https://eel.is/c++draft/basic.lval#1) | rule | `Overload.Object.Cat.xvalue` | `Overload.Object.Reference` |
 | [[basic.lval]/10](https://eel.is/c++draft/basic.lval#10) | rule | `Overload.Object.Machine.storeThrough` | `Overload.Object.Machine` |
 | [[basic.lval]/10](https://eel.is/c++draft/basic.lval#10) | rule | `Overload.Object.Machine.writeThrough` | `Overload.Object.Machine` |
 | [[basic.lval]/10](https://eel.is/c++draft/basic.lval#10) | rule | `Overload.Object.Op.storePtr` | `Overload.Object.Syntax` |
 | [[basic.lval]/10](https://eel.is/c++draft/basic.lval#10) | rule | `Overload.Object.Op.write` | `Overload.Object.Syntax` |
 | [[basic.lval]/10](https://eel.is/c++draft/basic.lval#10) | rule | `Overload.Object.Write.constGlvalue` | `Overload.Object.Relations` |
+| [[basic.lval]/10](https://eel.is/c++draft/basic.lval#10) | theorem | `Overload.Object.References.const_reference_is_a_view` | `Overload.Object.References` |
 | [[basic.lval]/11](https://eel.is/c++draft/basic.lval#11) | note | `Overload.Object.Launder.reinterpret_without_lifetime` | `Overload.Object.Launder` |
 | [[basic.lval]/11](https://eel.is/c++draft/basic.lval#11) | rule | `Overload.Object.Access.notScalar` | `Overload.Object.Access` |
 | [[basic.lval]/11](https://eel.is/c++draft/basic.lval#11) | rule | `Overload.Object.Access.typeInaccessible` | `Overload.Object.Access` |
@@ -192,6 +204,10 @@ Every citation is read against N5054, tag `n5054` of the cplusplus/draft reposit
 | [[basic.stc.general]/1](https://eel.is/c++draft/basic.stc.general#1) | rule | `Overload.Object.Duration.dynamic` | `Overload.Object.Storage` |
 | [[basic.stc.general]/1](https://eel.is/c++draft/basic.stc.general#1) | rule | `Overload.Object.Duration.static` | `Overload.Object.Storage` |
 | [[basic.stc.general]/1](https://eel.is/c++draft/basic.stc.general#1) | rule | `Overload.Object.Duration.thread` | `Overload.Object.Storage` |
+| [[basic.stc.general]/4](https://eel.is/c++draft/basic.stc.general#4) | rule | `Overload.Object.MemberRef` | `Overload.Object.State` |
+| [[basic.stc.general]/4](https://eel.is/c++draft/basic.stc.general#4) | theorem | `Overload.Object.References.dangling_reference` | `Overload.Object.References` |
+| [[basic.stc.general]/4](https://eel.is/c++draft/basic.stc.general#4) | theorem | `Overload.Object.References.dangling_reference_member` | `Overload.Object.References` |
+| [[basic.stc.general]/4](https://eel.is/c++draft/basic.stc.general#4) | theorem | `Overload.Object.References.member_binding_ends_with_holder` | `Overload.Object.References` |
 | [[basic.stc.static]/1](https://eel.is/c++draft/basic.stc.static#1) | rule | `Overload.Object.Op.staticVar` | `Overload.Object.Syntax` |
 | [[basic.types.general]/1](https://eel.is/c++draft/basic.types.general#1) | rule | `Overload.Ty.isReference` | `Overload.Types` |
 | [[basic.types.general]/2 sentence 1](https://eel.is/c++draft/basic.types.general#2.sentence-1) | rule | `Overload.Object.Byte.byte` | `Overload.Object.Storage` |
@@ -210,12 +226,14 @@ Every citation is read against N5054, tag `n5054` of the cplusplus/draft reposit
 | [[class.abstract]/3](https://eel.is/c++draft/class.abstract#3) | theorem | `Overload.abstract_by_value_ill_formed` | `Overload.Access` |
 | [[class.abstract]/4](https://eel.is/c++draft/class.abstract#4) | rule | `Overload.Program.abstract` | `Overload.Virtual` |
 | [[class.access.base]/4](https://eel.is/c++draft/class.access.base#4) | rule | `Overload.Program.accessibleBase` | `Overload.Access` |
+| [[class.base.init]/8](https://eel.is/c++draft/class.base.init#8) | rule | `Overload.Object.Special.memInitializerTemporary` | `Overload.Object.Reference` |
 | [[class.base.init]/11](https://eel.is/c++draft/class.base.init#11) | rule | `Overload.Object.CreateAfter.underConstruction` | `Overload.Object.Relations` |
 | [[class.base.init]/11](https://eel.is/c++draft/class.base.init#11) | rule | `Overload.Object.Life.constructing` | `Overload.Object.State` |
 | [[class.base.init]/11](https://eel.is/c++draft/class.base.init#11) | rule | `Overload.Object.Machine.construct` | `Overload.Object.Machine` |
 | [[class.base.init]/11](https://eel.is/c++draft/class.base.init#11) | theorem | `Overload.Object.Construction.alive_after_constructor` | `Overload.Object.Construction` |
 | [[class.base.init]/12](https://eel.is/c++draft/class.base.init#12) | rule | `Overload.Object.Machine.construct` | `Overload.Object.Machine` |
 | [[class.base.init]/12](https://eel.is/c++draft/class.base.init#12) | rule | `Overload.Object.MemInit.value` | `Overload.Object.Syntax` |
+| [[class.base.init]/13](https://eel.is/c++draft/class.base.init#13) | rule | `Overload.Object.Special.defaultMemberInitializerTemporary` | `Overload.Object.Reference` |
 | [[class.base.init]/15](https://eel.is/c++draft/class.base.init#15) | example | `Overload.Object.Construction.r_body_reads_unset_member` | `Overload.Object.Construction` |
 | [[class.base.init]/15](https://eel.is/c++draft/class.base.init#15) | example | `Overload.Object.Construction.w_reads_member_before_init` | `Overload.Object.Construction` |
 | [[class.base.init]/15](https://eel.is/c++draft/class.base.init#15) | rule | `Overload.Object.Machine.construct` | `Overload.Object.Machine` |
@@ -224,6 +242,7 @@ Every citation is read against N5054, tag `n5054` of the cplusplus/draft reposit
 | [[class.base.init]/17](https://eel.is/c++draft/class.base.init#17) | rule | `Overload.Object.MemInit.fromMember` | `Overload.Object.Syntax` |
 | [[class.cdtor]/1](https://eel.is/c++draft/class.cdtor#1) | rule | `Overload.Object.Life.destructing` | `Overload.Object.State` |
 | [[class.cdtor]/1](https://eel.is/c++draft/class.cdtor#1) | rule | `Overload.Object.Machine.destructWithin` | `Overload.Object.Machine` |
+| [[class.cdtor]/1](https://eel.is/c++draft/class.cdtor#1) | rule | `Overload.Object.Machine.refMemberThrough` | `Overload.Object.Machine` |
 | [[class.cdtor]/1](https://eel.is/c++draft/class.cdtor#1) | theorem | `Overload.Object.Destruction.body_reads_members` | `Overload.Object.Destruction` |
 | [[class.cdtor]/1](https://eel.is/c++draft/class.cdtor#1) | theorem | `Overload.Object.Destruction.member_after_destructor` | `Overload.Object.Destruction` |
 | [[class.cdtor]/3](https://eel.is/c++draft/class.cdtor#3) | rule | `Overload.Object.Life.constructing` | `Overload.Object.State` |
@@ -238,8 +257,10 @@ Every citation is read against N5054, tag `n5054` of the cplusplus/draft reposit
 | [[class.copy.assign]/3](https://eel.is/c++draft/class.copy.assign#3) | rule | `Overload.Smf.params` | `Overload.Special` |
 | [[class.copy.assign]/4](https://eel.is/c++draft/class.copy.assign#4) | rule | `Overload.Program.specialWithin` | `Overload.Special` |
 | [[class.copy.assign]/7](https://eel.is/c++draft/class.copy.assign#7) | rule | `Overload.Object.Machine.assignThrough` | `Overload.Object.Machine` |
+| [[class.copy.assign]/7](https://eel.is/c++draft/class.copy.assign#7) | rule | `Overload.Object.Special.referenceMemberDeletesAssignment` | `Overload.Object.Reference` |
 | [[class.copy.assign]/7](https://eel.is/c++draft/class.copy.assign#7) | rule | `Overload.Program.assignCandidates` | `Overload.Special` |
 | [[class.copy.assign]/7](https://eel.is/c++draft/class.copy.assign#7) | rule | `Overload.Program.deletedWithin` | `Overload.Special` |
+| [[class.copy.assign]/7](https://eel.is/c++draft/class.copy.assign#7) | theorem | `Overload.Object.References.reference_member_deletes_assignment` | `Overload.Object.References` |
 | [[class.copy.assign]/7](https://eel.is/c++draft/class.copy.assign#7) | theorem | `Overload.argument_reference_deletes` | `Overload.ClassTemplates` |
 | [[class.copy.assign]/9](https://eel.is/c++draft/class.copy.assign#9) | rule | `Overload.Program.trivialWithin` | `Overload.Special` |
 | [[class.copy.assign]/9](https://eel.is/c++draft/class.copy.assign#9) | theorem | `Overload.polymorphic_not_trivial` | `Overload.Traits` |
@@ -262,6 +283,7 @@ Every citation is read against N5054, tag `n5054` of the cplusplus/draft reposit
 | [[class.default.ctor]/1](https://eel.is/c++draft/class.default.ctor#1) | rule | `Overload.Program.specialWithin` | `Overload.Special` |
 | [[class.default.ctor]/1](https://eel.is/c++draft/class.default.ctor#1) | rule | `Overload.Program.userDeclaredCtor` | `Overload.Special` |
 | [[class.default.ctor]/2](https://eel.is/c++draft/class.default.ctor#2) | rule | `Overload.Program.deletedWithin` | `Overload.Special` |
+| [[class.default.ctor]/2](https://eel.is/c++draft/class.default.ctor#2) | theorem | `Overload.Object.References.reference_member_must_be_bound` | `Overload.Object.References` |
 | [[class.default.ctor]/2](https://eel.is/c++draft/class.default.ctor#2) | theorem | `Overload.argument_reference_deletes` | `Overload.ClassTemplates` |
 | [[class.default.ctor]/2](https://eel.is/c++draft/class.default.ctor#2) | theorem | `Overload.brace_init_differs_from_default_init` | `Overload.Traits` |
 | [[class.default.ctor]/3](https://eel.is/c++draft/class.default.ctor#3) | rule | `Overload.Program.trivialWithin` | `Overload.Special` |
@@ -324,6 +346,10 @@ Every citation is read against N5054, tag `n5054` of the cplusplus/draft reposit
 | [[class.prop]/2](https://eel.is/c++draft/class.prop#2) | rule | `Overload.Program.zeroOffsetWithin` | `Overload.Traits` |
 | [[class.prop]/2](https://eel.is/c++draft/class.prop#2) | theorem | `Overload.polymorphic_not_trivial` | `Overload.Traits` |
 | [[class.prop]/8](https://eel.is/c++draft/class.prop#8) | rule | `Overload.Program.implicitLifetimeClass` | `Overload.Aggregate` |
+| [[class.temporary]/6](https://eel.is/c++draft/class.temporary#6) | rule | `Overload.Object.Special.lifetimeExtension` | `Overload.Object.Reference` |
+| [[class.temporary]/6](https://eel.is/c++draft/class.temporary#6) | rule | `Overload.Object.Special.newInitializerException` | `Overload.Object.Reference` |
+| [[class.temporary]/6](https://eel.is/c++draft/class.temporary#6) | rule | `Overload.Object.Special.parameterException` | `Overload.Object.Reference` |
+| [[class.temporary]/6](https://eel.is/c++draft/class.temporary#6) | rule | `Overload.Object.Special.parenthesizedAggregateException` | `Overload.Object.Reference` |
 | [[class.union.general]/1](https://eel.is/c++draft/class.union.general#1) | rule | `Overload.Object.Model.isUnion` | `Overload.Object.Model` |
 | [[class.union.general]/2](https://eel.is/c++draft/class.union.general#2) | rule | `Overload.Object.Access.inactiveMember` | `Overload.Object.Access` |
 | [[class.union.general]/2](https://eel.is/c++draft/class.union.general#2) | rule | `Overload.Object.Life.notStarted` | `Overload.Object.State` |
@@ -440,9 +466,13 @@ Every citation is read against N5054, tag `n5054` of the cplusplus/draft reposit
 | [[dcl.init.aggr]/4](https://eel.is/c++draft/dcl.init.aggr#4) | rule | `Overload.Object.Machine.applyInit` | `Overload.Object.Machine` |
 | [[dcl.init.aggr]/4](https://eel.is/c++draft/dcl.init.aggr#4) | rule | `Overload.Program.braceInitWithin` | `Overload.Aggregate` |
 | [[dcl.init.aggr]/4](https://eel.is/c++draft/dcl.init.aggr#4) | rule | `Overload.Program.elementInit` | `Overload.Aggregate` |
+| [[dcl.init.aggr]/5](https://eel.is/c++draft/dcl.init.aggr#5) | rule | `Overload.Object.Op.varRefs` | `Overload.Object.Syntax` |
 | [[dcl.init.aggr]/6](https://eel.is/c++draft/dcl.init.aggr#6) | rule | `Overload.Object.Init.braces` | `Overload.Object.Syntax` |
 | [[dcl.init.aggr]/6](https://eel.is/c++draft/dcl.init.aggr#6) | rule | `Overload.Object.Machine.applyInit` | `Overload.Object.Machine` |
+| [[dcl.init.aggr]/6](https://eel.is/c++draft/dcl.init.aggr#6) | rule | `Overload.Object.Model.leavesReference` | `Overload.Object.Model` |
+| [[dcl.init.aggr]/6](https://eel.is/c++draft/dcl.init.aggr#6) | rule | `Overload.Object.Op.varRefs` | `Overload.Object.Syntax` |
 | [[dcl.init.aggr]/6](https://eel.is/c++draft/dcl.init.aggr#6) | rule | `Overload.Program.braceInitWithin` | `Overload.Aggregate` |
+| [[dcl.init.aggr]/6](https://eel.is/c++draft/dcl.init.aggr#6) | theorem | `Overload.Object.References.reference_member_must_be_bound` | `Overload.Object.References` |
 | [[dcl.init.aggr]/6](https://eel.is/c++draft/dcl.init.aggr#6) | theorem | `Overload.brace_init_differs_from_default_init` | `Overload.Traits` |
 | [[dcl.init.general]/5](https://eel.is/c++draft/dcl.init.general#5) | rule | `Overload.Object.Machine.zeroInit` | `Overload.Object.Machine` |
 | [[dcl.init.general]/5](https://eel.is/c++draft/dcl.init.general#5) | theorem | `Overload.Object.Pointers.value_initialized_is_null` | `Overload.Object.Pointers` |
@@ -472,11 +502,39 @@ Every citation is read against N5054, tag `n5054` of the cplusplus/draft reposit
 | [[dcl.init.general]/15](https://eel.is/c++draft/dcl.init.general#15) | theorem | `Overload.paren_aggregate_constructible` | `Overload.Traits` |
 | [[dcl.init.list]/3](https://eel.is/c++draft/dcl.init.list#3) | rule | `Overload.Program.braceInitWithin` | `Overload.Aggregate` |
 | [[dcl.init.list]/7](https://eel.is/c++draft/dcl.init.list#7) | rule | `Overload.Narrowing.integer` | `Overload.Arguments` |
+| [[dcl.init.ref]/1](https://eel.is/c++draft/dcl.init.ref#1) | rule | `Overload.Object.Op.ref` | `Overload.Object.Syntax` |
+| [[dcl.init.ref]/2](https://eel.is/c++draft/dcl.init.ref#2) | rule | `Overload.Object.Op.ref` | `Overload.Object.Syntax` |
+| [[dcl.init.ref]/2](https://eel.is/c++draft/dcl.init.ref#2) | theorem | `Overload.Object.References.assignment_writes_referent` | `Overload.Object.References` |
+| [[dcl.init.ref]/4](https://eel.is/c++draft/dcl.init.ref#4) | rule | `Overload.Object.Reference.bindsDirectly` | `Overload.Object.Reference` |
 | [[dcl.init.ref]/4 sentence 2](https://eel.is/c++draft/dcl.init.ref#4.sentence-2) | rule | `Overload.Program.referenceCompatible` | `Overload.Ranking` |
 | [[dcl.init.ref]/4 sentence 3](https://eel.is/c++draft/dcl.init.ref#4.sentence-3) | rule | `Overload.Program.call` | `Overload.Access` |
+| [[dcl.init.ref]/5](https://eel.is/c++draft/dcl.init.ref#5) | rule | `Overload.Object.Machine.bindRef` | `Overload.Object.Machine` |
+| [[dcl.init.ref]/5](https://eel.is/c++draft/dcl.init.ref#5) | rule | `Overload.Object.Reference.bindsDirectly` | `Overload.Object.Reference` |
+| [[dcl.init.ref]/5](https://eel.is/c++draft/dcl.init.ref#5) | rule | `Overload.Object.Special.convertedTemporary` | `Overload.Object.Reference` |
 | [[dcl.init.ref]/5](https://eel.is/c++draft/dcl.init.ref#5) | rule | `Overload.Program.ics` | `Overload.Ranking` |
+| [[dcl.init.ref]/5](https://eel.is/c++draft/dcl.init.ref#5) | theorem | `Overload.Object.Reference.named_rvalue_does_not_bind_rvalue` | `Overload.Object.Reference` |
+| [[dcl.init.ref]/5](https://eel.is/c++draft/dcl.init.ref#5) | theorem | `Overload.Object.References.const_reference_is_a_view` | `Overload.Object.References` |
+| [[dcl.init.ref]/5](https://eel.is/c++draft/dcl.init.ref#5) | theorem | `Overload.Object.References.direct_binding` | `Overload.Object.References` |
+| [[dcl.init.ref]/5](https://eel.is/c++draft/dcl.init.ref#5) | theorem | `Overload.Object.References.named_rvalue_does_not_bind_rvalue` | `Overload.Object.References` |
 | [[dcl.ref]/1 sentence 3](https://eel.is/c++draft/dcl.ref#1.sentence-3) | rule | `Overload.formConst` | `Overload.Steps` |
+| [[dcl.ref]/4](https://eel.is/c++draft/dcl.ref#4) | rule | `Overload.Object.MemberRef` | `Overload.Object.State` |
+| [[dcl.ref]/4](https://eel.is/c++draft/dcl.ref#4) | rule | `Overload.Object.Model.refMembers` | `Overload.Object.Model` |
+| [[dcl.ref]/4](https://eel.is/c++draft/dcl.ref#4) | rule | `Overload.Object.NamedRef` | `Overload.Object.State` |
+| [[dcl.ref]/4](https://eel.is/c++draft/dcl.ref#4) | rule | `Overload.Object.Op.ref` | `Overload.Object.Syntax` |
+| [[dcl.ref]/4](https://eel.is/c++draft/dcl.ref#4) | theorem | `Overload.Object.References.reference_is_no_object` | `Overload.Object.References` |
+| [[dcl.ref]/4](https://eel.is/c++draft/dcl.ref#4) | theorem | `Overload.Object.References.reference_member_has_no_layout` | `Overload.Object.References` |
+| [[dcl.ref]/5](https://eel.is/c++draft/dcl.ref#5) | rule | `Overload.Object.Op.useRef` | `Overload.Object.Syntax` |
+| [[dcl.ref]/5](https://eel.is/c++draft/dcl.ref#5) | theorem | `Overload.Object.References.reference_is_no_object` | `Overload.Object.References` |
 | [[dcl.ref]/5 sentence 1](https://eel.is/c++draft/dcl.ref#5.sentence-1) | rule | `Overload.formPtr` | `Overload.Steps` |
+| [[dcl.ref]/6](https://eel.is/c++draft/dcl.ref#6) | rule | `Overload.Object.Machine.bindRef` | `Overload.Object.Machine` |
+| [[dcl.ref]/6](https://eel.is/c++draft/dcl.ref#6) | theorem | `Overload.Object.References.binds_outside_lifetime` | `Overload.Object.References` |
+| [[dcl.ref]/6](https://eel.is/c++draft/dcl.ref#6) | theorem | `Overload.Object.References.null_reference` | `Overload.Object.References` |
+| [[dcl.ref]/7](https://eel.is/c++draft/dcl.ref#7) | rule | `Overload.Object.Machine.bindRef` | `Overload.Object.Machine` |
+| [[dcl.ref]/7](https://eel.is/c++draft/dcl.ref#7) | rule | `Overload.Object.Special.collapsing` | `Overload.Object.Reference` |
+| [[dcl.ref]/7](https://eel.is/c++draft/dcl.ref#7) | rule | `Overload.Object.Special.forwardingReference` | `Overload.Object.Reference` |
+| [[dcl.ref]/7](https://eel.is/c++draft/dcl.ref#7) | theorem | `Overload.Object.Reference.collapse_table` | `Overload.Object.Reference` |
+| [[dcl.ref]/7](https://eel.is/c++draft/dcl.ref#7) | theorem | `Overload.Object.References.collapsed_declaration` | `Overload.Object.References` |
+| [[dcl.ref]/7](https://eel.is/c++draft/dcl.ref#7) | theorem | `Overload.forwarding_reference_is_not_rvalue` | `Overload.Steps` |
 | [[dcl.type.cv]/4](https://eel.is/c++draft/dcl.type.cv#4) | rule | `Overload.Object.Machine.assignThrough` | `Overload.Object.Machine` |
 | [[dcl.type.cv]/4](https://eel.is/c++draft/dcl.type.cv#4) | rule | `Overload.Object.Machine.storeThrough` | `Overload.Object.Machine` |
 | [[dcl.type.cv]/4](https://eel.is/c++draft/dcl.type.cv#4) | rule | `Overload.Object.Machine.writeTail` | `Overload.Object.Machine` |
@@ -524,6 +582,17 @@ Every citation is read against N5054, tag `n5054` of the cplusplus/draft reposit
 | [[expr.delete]/5](https://eel.is/c++draft/expr.delete#5) | rule | `Overload.Object.Op.delete` | `Overload.Object.Syntax` |
 | [[expr.delete]/5](https://eel.is/c++draft/expr.delete#5) | theorem | `Overload.Object.Destruction.delete_runs_body` | `Overload.Object.Destruction` |
 | [[expr.delete]/5](https://eel.is/c++draft/expr.delete#5) | theorem | `Overload.Object.Pointers.owner_deletes` | `Overload.Object.Pointers` |
+| [[expr.prim.id.unqual]/12](https://eel.is/c++draft/expr.prim.id.unqual#12) | rule | `Overload.Object.Machine.glvalue` | `Overload.Object.Machine` |
+| [[expr.prim.id.unqual]/12](https://eel.is/c++draft/expr.prim.id.unqual#12) | rule | `Overload.Object.RefInit.name` | `Overload.Object.Syntax` |
+| [[expr.prim.id.unqual]/12](https://eel.is/c++draft/expr.prim.id.unqual#12) | rule | `Overload.Object.Reference.idExpression` | `Overload.Object.Reference` |
+| [[expr.prim.id.unqual]/12](https://eel.is/c++draft/expr.prim.id.unqual#12) | rule | `Overload.Object.Special.implicitMove` | `Overload.Object.Reference` |
+| [[expr.prim.id.unqual]/12](https://eel.is/c++draft/expr.prim.id.unqual#12) | rule | `Overload.Object.Special.namedRvalueIsLvalue` | `Overload.Object.Reference` |
+| [[expr.prim.id.unqual]/12](https://eel.is/c++draft/expr.prim.id.unqual#12) | theorem | `Overload.Object.Reference.named_rvalue_does_not_bind_rvalue` | `Overload.Object.Reference` |
+| [[expr.prim.id.unqual]/12](https://eel.is/c++draft/expr.prim.id.unqual#12) | theorem | `Overload.Object.References.named_rvalue_binds_lvalue` | `Overload.Object.References` |
+| [[expr.prim.id.unqual]/12](https://eel.is/c++draft/expr.prim.id.unqual#12) | theorem | `Overload.Object.References.named_rvalue_does_not_bind_rvalue` | `Overload.Object.References` |
+| [[expr.prim.id.unqual]/15](https://eel.is/c++draft/expr.prim.id.unqual#15) | rule | `Overload.Object.Reference.moveEligible` | `Overload.Object.Reference` |
+| [[expr.prim.id.unqual]/15](https://eel.is/c++draft/expr.prim.id.unqual#15) | rule | `Overload.Object.Special.implicitMove` | `Overload.Object.Reference` |
+| [[expr.prim.id.unqual]/15](https://eel.is/c++draft/expr.prim.id.unqual#15) | theorem | `Overload.Object.Reference.return_by_name_gives` | `Overload.Object.Reference` |
 | [[expr.prim.req.compound]/1](https://eel.is/c++draft/expr.prim.req.compound#1) | rule | `Overload.Constraint.Requirement.compound` | `Overload.Constraint` |
 | [[expr.prim.req.compound]/1](https://eel.is/c++draft/expr.prim.req.compound#1) | rule | `Overload.Program.requirementHolds` | `Overload.Requires` |
 | [[expr.prim.req.compound]/1](https://eel.is/c++draft/expr.prim.req.compound#1) | theorem | `Overload.compound_eq_simple` | `Overload.Requires` |
@@ -556,11 +625,30 @@ Every citation is read against N5054, tag `n5054` of the cplusplus/draft reposit
 | [[expr.prim.req.type]/1](https://eel.is/c++draft/expr.prim.req.type#1) | rule | `Overload.Constraint.Requirement.type` | `Overload.Constraint` |
 | [[expr.prim.req.type]/1](https://eel.is/c++draft/expr.prim.req.type#1) | rule | `Overload.Program.requirementHolds` | `Overload.Requires` |
 | [[expr.prim.req.type]/1](https://eel.is/c++draft/expr.prim.req.type#1) | rule | `Overload.Program.validType` | `Overload.Requires` |
+| [[expr.ref]/8](https://eel.is/c++draft/expr.ref#8) | rule | `Overload.Object.Machine.refMemberThrough` | `Overload.Object.Machine` |
+| [[expr.ref]/8](https://eel.is/c++draft/expr.ref#8) | rule | `Overload.Object.Op.refMember` | `Overload.Object.Syntax` |
+| [[expr.ref]/8](https://eel.is/c++draft/expr.ref#8) | rule | `Overload.Object.RefInit.member` | `Overload.Object.Syntax` |
+| [[expr.ref]/8](https://eel.is/c++draft/expr.ref#8) | rule | `Overload.Object.Reference.memberAccess` | `Overload.Object.Reference` |
+| [[expr.ref]/8](https://eel.is/c++draft/expr.ref#8) | rule | `Overload.Object.Reference.memberAccessType` | `Overload.Object.Reference` |
+| [[expr.ref]/8](https://eel.is/c++draft/expr.ref#8) | rule | `Overload.Object.Special.referenceMemberIsLvalue` | `Overload.Object.Reference` |
+| [[expr.ref]/8](https://eel.is/c++draft/expr.ref#8) | theorem | `Overload.Object.Reference.named_rvalue_reads_lvalue` | `Overload.Object.Reference` |
+| [[expr.ref]/8](https://eel.is/c++draft/expr.ref#8) | theorem | `Overload.Object.Reference.object_member_follows_holder` | `Overload.Object.Reference` |
+| [[expr.ref]/8](https://eel.is/c++draft/expr.ref#8) | theorem | `Overload.Object.Reference.reference_member_ignores_holder` | `Overload.Object.Reference` |
+| [[expr.ref]/8](https://eel.is/c++draft/expr.ref#8) | theorem | `Overload.Object.Reference.reference_member_reads_lvalue` | `Overload.Object.Reference` |
+| [[expr.ref]/8](https://eel.is/c++draft/expr.ref#8) | theorem | `Overload.Object.References.rvalue_member_of_rvalue_reads_lvalue` | `Overload.Object.References` |
 | [[expr.reinterpret.cast]/7](https://eel.is/c++draft/expr.reinterpret.cast#7) | rule | `Overload.Object.Op.cast` | `Overload.Object.Syntax` |
 | [[expr.static.cast]/12](https://eel.is/c++draft/expr.static.cast#12) | rule | `Overload.Object.Op.cast` | `Overload.Object.Syntax` |
+| [[expr.type]/1](https://eel.is/c++draft/expr.type#1) | rule | `Overload.Object.Machine.glvalue` | `Overload.Object.Machine` |
+| [[expr.type]/1](https://eel.is/c++draft/expr.type#1) | rule | `Overload.Object.Op.useRef` | `Overload.Object.Syntax` |
+| [[expr.type]/1](https://eel.is/c++draft/expr.type#1) | theorem | `Overload.Object.References.reference_is_no_object` | `Overload.Object.References` |
+| [[expr.type]/1](https://eel.is/c++draft/expr.type#1) | theorem | `Overload.Object.References.use_is_use_of_referent` | `Overload.Object.References` |
 | [[expr.unary.op]/1](https://eel.is/c++draft/expr.unary.op#1) | rule | `Overload.Object.Deref.null` | `Overload.Object.Relations` |
 | [[expr.unary.op]/1](https://eel.is/c++draft/expr.unary.op#1) | rule | `Overload.Object.Deref.object` | `Overload.Object.Relations` |
 | [[expr.unary.op]/1](https://eel.is/c++draft/expr.unary.op#1) | rule | `Overload.Object.Machine.deref` | `Overload.Object.Machine` |
+| [[expr.unary.op]/1](https://eel.is/c++draft/expr.unary.op#1) | rule | `Overload.Object.RefInit.lvalue` | `Overload.Object.Syntax` |
+| [[expr.unary.op]/1](https://eel.is/c++draft/expr.unary.op#1) | theorem | `Overload.Object.References.null_reference` | `Overload.Object.References` |
+| [[forward]/10](https://eel.is/c++draft/forward#10) | rule | `Overload.Object.Machine.glvalue` | `Overload.Object.Machine` |
+| [[forward]/10](https://eel.is/c++draft/forward#10) | rule | `Overload.Object.RefInit.xvalue` | `Overload.Object.Syntax` |
 | [[func.require]/1](https://eel.is/c++draft/func.require#1) | rule | `Overload.Program.objectInvoke` | `Overload.Requires` |
 | [[func.require]/1](https://eel.is/c++draft/func.require#1) | theorem | `Overload.specialization_callee_invocable` | `Overload.ClassTemplates` |
 | [[intro.abstract]/1](https://eel.is/c++draft/intro.abstract#1) | rule | `Overload.Object.Behavior.defined` | `Overload.Object.Storage` |
@@ -805,6 +893,7 @@ Every citation is read against N5054, tag `n5054` of the cplusplus/draft reposit
 | [[special]/6](https://eel.is/c++draft/special#6) | rule | `Overload.Program.eligible` | `Overload.Special` |
 | [[special]/7](https://eel.is/c++draft/special#7) | rule | `Overload.Program.subobjectsOf` | `Overload.Special` |
 | [[stmt.if]/2 sentence 2](https://eel.is/c++draft/stmt.if#2.sentence-2) | rule | `Overload.ifConstexpr` | `Overload.Dispatch` |
+| [[stmt.return]/6](https://eel.is/c++draft/stmt.return#6) | rule | `Overload.Object.Special.returnedTemporary` | `Overload.Object.Reference` |
 | [[structure.requirements]/8](https://eel.is/c++draft/structure.requirements#8) | rule | `Overload.Semantic` | `Overload.Program` |
 | [[structure.specifications]/3](https://eel.is/c++draft/structure.specifications#3) | rule | `Overload.mandateCheck` | `Overload.Mandates` |
 | [[temp.arg.general]/1 sentence 1](https://eel.is/c++draft/temp.arg.general#1.sentence-1) | rule | `Overload.ConvertsTo.type` | `Overload.Arguments` |
@@ -846,6 +935,8 @@ Every citation is read against N5054, tag `n5054` of the cplusplus/draft reposit
 | [[temp.decls.general]/2 sentence 2](https://eel.is/c++draft/temp.decls.general#2.sentence-2) | rule | `Overload.currentInstantiation` | `Overload.Program` |
 | [[temp.deduct.call]/1 sentence 1](https://eel.is/c++draft/temp.deduct.call#1.sentence-1) | rule | `Overload.deduceCall` | `Overload.Deduction` |
 | [[temp.deduct.call]/2](https://eel.is/c++draft/temp.deduct.call#2) | rule | `Overload.adjustA` | `Overload.Deduction` |
+| [[temp.deduct.call]/3](https://eel.is/c++draft/temp.deduct.call#3) | rule | `Overload.Object.Special.forwardingReference` | `Overload.Object.Reference` |
+| [[temp.deduct.call]/3](https://eel.is/c++draft/temp.deduct.call#3) | theorem | `Overload.forwarding_reference_is_not_rvalue` | `Overload.Steps` |
 | [[temp.deduct.call]/3 sentence 1](https://eel.is/c++draft/temp.deduct.call#3.sentence-1) | rule | `Overload.adjustP` | `Overload.Deduction` |
 | [[temp.deduct.call]/3 sentence 3](https://eel.is/c++draft/temp.deduct.call#3.sentence-3) | rule | `Overload.isForwardingRef` | `Overload.Deduction` |
 | [[temp.deduct.call]/4](https://eel.is/c++draft/temp.deduct.call#4) | rule | `Overload.deduceFromBase` | `Overload.Deduction` |

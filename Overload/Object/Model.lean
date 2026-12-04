@@ -88,11 +88,20 @@ def membersOf (m : Model) (t : Ty) : List Member :=
 
 /-- The elements of a class type: its direct bases in declaration order
 then its direct non-static data members in declaration order; a union's
-are its members. -/
+are its members. A member of reference type is left out: these are the
+elements that are objects, and `refMembers` has the rest. -/
 @[std rule "dcl.init.aggr#2"]
 def elements (m : Model) (t : Ty) : List Ty :=
   if m.isUnion t then (m.membersOf t).map (·.ty)
-  else m.program.elements t.stripConst
+  else (m.program.elements t.stripConst).filter (!·.isRef)
+
+/-- The members of reference type of a class, in declaration order. They
+are not among its `elements`: a reference is no object, has no layout
+entry, and is a binding of the state
+(`decisions.md#reference-representation`). -/
+@[std rule "dcl.ref#4"]
+def refMembers (m : Model) (t : Ty) : List Member :=
+  if m.isUnion t then [] else (m.program.membersOf t.stripConst).filter (·.ty.isRef)
 
 /-- How many of the elements are bases: the leading ones. -/
 def baseCount (m : Model) (t : Ty) : Nat :=
@@ -140,6 +149,25 @@ def depth (m : Model) : Nat := m.program.length + m.unions.length + 2
 
 /-- The size of a type in bytes. -/
 def sizeOf (m : Model) (t : Ty) : Nat := m.sizeOfWithin m.depth t
+
+/-- Has the type a member of reference type, its own or a subobject's,
+within `fuel` levels? -/
+def holdsReferenceWithin (m : Model) : Nat → Ty → Bool
+  | 0, _ => false
+  | fuel + 1, t => !(m.refMembers t).isEmpty || (m.elements t).any (m.holdsReferenceWithin fuel)
+
+/-- Has the type a member of reference type anywhere within it? -/
+def holdsReference (m : Model) (t : Ty) : Bool := m.holdsReferenceWithin m.depth t
+
+/-- Does a braced initializer of values leave a reference element of the
+aggregate uninitialized? It always does when there is one: the model's
+braces carry integers, and a reference element with no initializer is
+ill-formed ([dcl.init.aggr]/6). `Op.varRefs` is the initializer that
+binds them. -/
+@[std rule "dcl.init.aggr#6"]
+def leavesReference (m : Model) (t : Ty) : Init → Bool
+  | .braces _ => m.holdsReference t
+  | _ => false
 
 /-- The elements of a type with their offsets: sequential for a class,
 all zero for a union, since each member is allocated as if it were the

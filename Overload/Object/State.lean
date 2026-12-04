@@ -144,6 +144,33 @@ structure Ptr where
   loc : Loc
   deriving Repr, DecidableEq, Inhabited
 
+/-- A reference declared at block scope: a name bound to what a pointer
+value points to, and no object ([dcl.ref]/4). Its lifetime is its
+block's ([basic.life]/3): `depth` is the number of blocks open where it
+was declared. `hidden` counts the calls in progress above the function
+that declared it, whose bodies cannot name it. -/
+@[std rule "dcl.ref#4" "basic.life#3"]
+structure NamedRef where
+  name : String
+  /-- The declared type, a reference type, collapsed. -/
+  ty : Ty
+  loc : Loc
+  depth : Nat
+  hidden : Nat := 0
+  deriving Repr, DecidableEq, Inhabited
+
+/-- A reference member of an object: the holder and the member's name
+bound to what a pointer value points to. It has the storage duration of
+its holder ([basic.stc.general]/4), so its lifetime is read off the
+holder and not kept here. -/
+@[std rule "dcl.ref#4" "basic.stc.general#4"]
+structure MemberRef where
+  holder : ObjId
+  name : String
+  ty : Ty
+  loc : Loc
+  deriving Repr, DecidableEq, Inhabited
+
 /-- The state of the abstract machine. -/
 structure State where
   regions : List Region := []
@@ -157,6 +184,13 @@ structure State where
   /-- The open blocks, innermost first, each with the complete objects of
   automatic storage duration created in it, in order of creation. -/
   blocks : List (List ObjId) := []
+  /-- The references declared at block scope, innermost first. -/
+  refs : List NamedRef := []
+  /-- The reference members of the objects created so far. -/
+  memberRefs : List MemberRef := []
+  /-- The special cases about references this run has used, in order of
+  first use (`decisions.md#reference-special-cases`). -/
+  specials : List Special := []
   /-- The erroneous behaviour so far: an execution continues past it. -/
   errors : List Why := []
   /-- The number of operations run so far. -/
@@ -174,6 +208,23 @@ def ptr? (s : State) (x : String) : Option Ptr := (s.ptrs.find? (·.1 == x)).map
 def val? (s : State) (x : String) : Option Value := (s.vals.find? (·.1 == x)).map (·.2)
 
 def name? (s : State) (x : String) : Option ObjId := (s.names.find? (·.1 == x)).map (·.2)
+
+/-- The reference a name denotes: the innermost one declared in the
+function now running. -/
+def ref? (s : State) (r : String) : Option NamedRef := s.refs.find? fun b => b.name == r && b.hidden == 0
+
+/-- The binding of a reference member of an object. -/
+def memberRef? (s : State) (o : ObjId) (name : String) : Option MemberRef :=
+  s.memberRefs.find? fun b => b.holder == o && b.name == name
+
+/-- Record that the run used a special case. -/
+def note (s : State) (sp : Special) : State :=
+  if s.specials.contains sp then s else { s with specials := s.specials ++ [sp] }
+
+/-- The references of the innermost block end with it ([basic.life]/3,
+[basic.stc.auto]/1). -/
+@[std rule "basic.life#3"]
+def endRefs (s : State) : State := { s with refs := s.refs.filter (·.depth < s.blocks.length) }
 
 def setPtr (s : State) (x : String) (p : Ptr) : State :=
   { s with ptrs := (x, p) :: s.ptrs.filter (·.1 != x) }

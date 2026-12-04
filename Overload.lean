@@ -325,6 +325,34 @@ is the map.
 #audit Overload.Object.Pointers.handle_deletes_nothing
 #audit Overload.Object.Pointers.copied_owner_deletes_twice
 #audit Overload.Object.Pointers.give_then_both_destroyed
+#audit Overload.forwarding_reference_is_not_rvalue
+#audit Overload.Object.Reference.named_rvalue_reads_lvalue
+#audit Overload.Object.Reference.reference_member_reads_lvalue
+#audit Overload.Object.Reference.reference_member_ignores_holder
+#audit Overload.Object.Reference.object_member_follows_holder
+#audit Overload.Object.Reference.named_rvalue_does_not_bind_rvalue
+#audit Overload.Object.Reference.return_by_name_gives
+#audit Overload.Object.Reference.collapse_table
+#audit Overload.Object.References.reference_is_no_object
+#audit Overload.Object.References.use_is_use_of_referent
+#audit Overload.Object.References.assignment_writes_referent
+#audit Overload.Object.References.reference_member_has_no_layout
+#audit Overload.Object.References.reference_ends_with_block
+#audit Overload.Object.References.dangling_reference
+#audit Overload.Object.References.dangling_reference_member
+#audit Overload.Object.References.member_binding_ends_with_holder
+#audit Overload.Object.References.binds_outside_lifetime
+#audit Overload.Object.References.null_reference
+#audit Overload.Object.References.callee_cannot_name_callers_reference
+#audit Overload.Object.References.direct_binding
+#audit Overload.Object.References.const_reference_is_a_view
+#audit Overload.Object.References.reference_member_must_be_bound
+#audit Overload.Object.References.reference_member_deletes_assignment
+#audit Overload.Object.References.named_rvalue_does_not_bind_rvalue
+#audit Overload.Object.References.named_rvalue_binds_lvalue
+#audit Overload.Object.References.rvalue_member_of_rvalue_reads_lvalue
+#audit Overload.Object.References.collapsed_declaration
+#audit Overload.Object.References.plain_reference_uses_no_special_case
 #audit Overload.Lending.Owning.owns_self
 #audit Overload.Lending.Owning.owns_subobjects
 #audit Overload.Lending.Owning.does_not_own_sibling
@@ -337,6 +365,9 @@ is the map.
 #audit Overload.Lending.Held.loan_cuts_ownership
 #audit Overload.Lending.Held.give_keeps_owner
 #audit Overload.Lending.Held.copy_makes_two_owners
+#audit Overload.Lending.Referred.reference_member_does_not_own
+#audit Overload.Lending.Referred.referent_outlives_holder
+#audit Overload.Lending.Referred.reference_and_handle_differ_in_assignment
 
 -- Erasing derivation, Mandates, SFINAE, dispatch, access.
 #audit Overload.inheritance_erasure

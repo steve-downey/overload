@@ -121,6 +121,10 @@ transcription.
   listed above.
 - 2026-12-04 — `loadThrough`, `storeThrough` and `assignThrough` are
   executable only; their relation forms are owed.
+- 2026-12-04 — `glvalue`, `bindRef` and `refMemberThrough` are
+  executable only. `Reference.memberAccess`, `idExpression` and
+  `bindsDirectly` are functions with no relation beside them: each is a
+  case split on a category and a type, and a relation would restate it.
 
 ---
 
@@ -1410,6 +1414,11 @@ constructor, which is a stage of its own.
   object ([pointer-members](#pointer-members)). Still out: pointer
   arithmetic and comparison, pointers to members and to functions, and
   copy and move constructors with bodies.
+- 2026-12-04 — References join the fragment as bindings
+  ([reference-representation](#reference-representation)): declared at
+  block scope or as members of an aggregate, bound directly. Still out:
+  reference parameters and results, references of static storage
+  duration, and binding to a base subobject or through a conversion.
 
 ---
 
@@ -1575,6 +1584,8 @@ and the paper the author supplied.
   `Op.storePtr` and `Op.assign` by. The profile has no rule for them in
   the model: a pointer loaded from an object is not tracked as
   initialized or not, and no profile theorem runs a trace that has one.
+- 2026-12-04 — `P4222.checkOp` passes the four reference operations by
+  as well.
 
 ---
 
@@ -1677,6 +1688,10 @@ definition on objects, and shared owners out.
   theorems. `Handle` and `Owner` have the same members and differ in
   what they own, by the destructor body alone. A give leaves one owner
   and a copy two.
+- 2026-12-04 — Stage references landed: `Lending.Referred`. A reference
+  member is not in its holder's reach, and is not an object that could
+  be. Owning is asked of objects, so it is not asked of a reference at
+  all until a reference extends a temporary.
 
 ---
 
@@ -1784,6 +1799,20 @@ that should not have been one.
   [phase 17](plan.md#phase-17-owning-and-lending).
 - 2026-12-04 — Decided, in an interview with the author, one entry at a
   time. Nothing is built.
+- 2026-12-04 — Stage references landed. Two tables, `State.refs` and
+  `State.memberRefs`, and a reference member filtered out of
+  `Model.elements`. What the choice cost, as the decision expected:
+  `sizeOf` of a class with a reference member is the size of its other
+  members (`reference_member_has_no_layout`), and `memcpy` over one
+  carries no binding. What it gave: `reference_is_no_object` is a count
+  of objects and regions, and there is no operation to refuse for
+  taking a reference's address. A named reference is found by name
+  among those the running function declared; a call hides the caller's
+  and restores them. Bound only directly so far, and only to an object
+  of the reference's own type: no base subobject, no conversion. A
+  reference member is bound by `Op.varRefs`, aggregate initialization,
+  alone; a mem-initializer is owed to stage temporaries, which needs
+  one for [class.base.init]/8.
 
 ---
 
@@ -1825,6 +1854,20 @@ the proposed list.
   [phase 17](plan.md#phase-17-owning-and-lending).
 - 2026-12-04 — Decided, in an interview with the author, one entry at a
   time. Nothing is built.
+- 2026-12-04 — Stage references landed: `Object.Special`, fourteen
+  constructors, each cited. The four of [class.temporary]/6 share the
+  paragraph, since citations go no finer than a sentence and the
+  exceptions are bullets. "`#rests_on` names the ones a theorem used"
+  does not hold as written for a theorem about a run: every run rests
+  on all of `Machine.step`. So the machine records them instead.
+  `State.specials` is the list a run used, in order of first use, and a
+  theorem states it (`named_rvalue_binds_lvalue`,
+  `plain_reference_uses_no_special_case`). For the theorems that are
+  not runs, those of `Object.Reference`, `#rests_on` does name the
+  sentence. Recorded by runs so far: collapsing, the named rvalue, and
+  a reference member read through an rvalue holder. A reference member
+  deleting assignment is ill-formed before there is a state to record
+  it in.
 
 ---
 

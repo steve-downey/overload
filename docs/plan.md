@@ -240,7 +240,7 @@ and phase 17, as a draft, on 4 December 2026.
 | 14 Virtual functions, exception specifications, aggregates | Three stages, one each: virtual and pure virtual functions, overriding by correspondence, polymorphic and abstract classes, and their effect on triviality and layout; exception specifications on every function, the implicit ones of the special members, and the `is_nothrow_` traits; aggregates, their elements as the model's class values, brace and parenthesized aggregate initialization, and `is_aggregate` and `is_implicit_lifetime`. See [below](#phase-14-virtual-functions-exception-specifications-and-aggregates). | `is_polymorphic`, `is_abstract`, `has_virtual_destructor`, every `is_nothrow_` trait, `is_aggregate` and `is_implicit_lifetime` are computed from cited rules and agree with GCC and Clang on the emitted cases; the class value is the aggregate's element list; the encoding's instance types are aggregates with non-throwing special members. Settles virtual-fragment, exception-specification-fragment and aggregate-fragment. | 12, 13 |
 | 15 Class templates and their members | Class templates with bases and members declared for the current instantiation; a specialization's members by substitution when it is looked into, the implicit instantiation of declarations; member templates of class templates; member lookup, the call on an object, the special members and the traits over specializations; the member call with its implied object argument; the point of instantiation of a specialization; the encoding's derivation base as the class template it is, and the operation object's constraint as a resolved member call. See [below](#phase-15-class-templates-and-their-members). | The member search of a specialization is computed from the template's declarations by cited rules; `is_invocable` of a specialization callee is computed and the class-callee residue is closed; the traits of specializations agree with GCC and Clang on the emitted cases; the operation object's constraint is resolved, not assumed, and the accurate-members obligation is a theorem for the reduced encoding. Settles class-template-members. | 9, 12 |
 | 16 The object model | Storage, objects and their lifetime, initialization and destruction, as an abstract machine over the type system's classes: storage durations, bytes with indeterminate and erroneous values, storage reuse and transparent replacement, implicit object creation, unions, `std::launder`, `std::start_lifetime_as` and `std::start_lifetime`, block exit. See [below](#phase-16-the-object-model). | The Standard's examples for `std::launder` and transparent replacement run through the machine with their stated outcomes; the access judgement has both forms and they agree; the initialization profile is stated against the hazard it is meant to prevent and shown neither sound nor complete, each direction a trace. Settles object-model, object-fragment, object-representation, implicit-creation, initialization-profile. | 12, 14 |
-| 17 Owning and lending | Open: stages destruction-period and pointer-members landed 4 December 2026. On the object model: destructors with bodies and the period of destruction, pointers held by objects, references as bindings, temporaries with lifetime extension and its exceptions; then, apart from the Standard side, owning as the destructor's reach, a handle, the three facts a lender warrants, the refusal test as a checker over traces, and a token ledger. See [below](#phase-17-owning-and-lending). | Owning is a definition on runs and separates two classes with the same members; the Standard's examples for lifetime extension run with their stated outcomes; the lending declaration is a semantic requirement that `#owes` reports; the refusal test is shown neither sound nor complete against dangling, each direction a trace. Settles owning-definition, lending-side, pointer-members, reference-representation, reference-special-cases, lending-proxy, loan-ledger. | 16 |
+| 17 Owning and lending | Open: stages destruction-period, pointer-members and references landed 4 December 2026. On the object model: destructors with bodies and the period of destruction, pointers held by objects, references as bindings, temporaries with lifetime extension and its exceptions; then, apart from the Standard side, owning as the destructor's reach, a handle, the three facts a lender warrants, the refusal test as a checker over traces, and a token ledger. See [below](#phase-17-owning-and-lending). | Owning is a definition on runs and separates two classes with the same members; the Standard's examples for lifetime extension run with their stated outcomes; the lending declaration is a semantic requirement that `#owes` reports; the refusal test is shown neither sound nor complete against dangling, each direction a trace. Settles owning-definition, lending-side, pointer-members, reference-representation, reference-special-cases, lending-proxy, loan-ledger. | 16 |
 
 Phase 6 can begin as soon as phase 4 closes. Phase 5 is on the critical
 path only for the function-call surface and the by-value explicit-instance
@@ -1064,6 +1064,43 @@ Status, 15 October 2026:
   has no rule for them. Owed: relation forms of `loadThrough`,
   `storeThrough` and `assignThrough`; a constructor that initializes a
   pointer member from another member; pointer arithmetic and comparison;
+  differential cases.
+
+- Phase 17, stage references, landed 4 December 2026. A reference is a
+  binding of the state and no object: `State.refs` for one declared at
+  block scope, `State.memberRefs` for a member, keyed by holder and
+  name. A member of reference type is not among a class's `elements`, so
+  it has no subobject and no layout entry. `Op.ref` declares one,
+  `Op.useRef` takes the address of its referent, `Op.varRefs` is the
+  aggregate initialization that binds reference elements, and
+  `Op.refMember` reads one. Nothing rebinds. A named reference ends with
+  its block and a member's lifetime is its holder's; releasing storage
+  leaves a reference into it referring to nothing.
+  `Overload/Object/Reference.lean` has the value categories, with the
+  theorems that hold for every type: a reference member reads as an
+  lvalue through any holder (`named_rvalue_reads_lvalue`,
+  `reference_member_ignores_holder`), a member that is an object follows
+  its holder (`object_member_follows_holder`), and a name gives only as
+  the operand of a return (`return_by_name_gives`). These are the first
+  theorems of the object model that are not a `decide` on one trace.
+  `Special` is the list of special cases, fourteen constructors each
+  cited, and `State.specials` records the ones a run used.
+  `Overload/Object/References.lean` has the traces:
+  `reference_is_no_object`, `assignment_writes_referent`,
+  `dangling_reference`, `dangling_reference_member`,
+  `member_binding_ends_with_holder`, `direct_binding`,
+  `const_reference_is_a_view`, `reference_member_deletes_assignment`,
+  `named_rvalue_does_not_bind_rvalue`,
+  `rvalue_member_of_rvalue_reads_lvalue`. On the type side
+  `forwarding_reference_is_not_rvalue` is proved from deduction and
+  collapsing. `Overload.Lending.Referred` has
+  `reference_member_does_not_own` and
+  `reference_and_handle_differ_in_assignment`. Of the fourteen special
+  cases, three are recorded by runs now, collapsing, the named rvalue
+  and the reference member; assignment's deletion is the Standard
+  side's `isDeleted`; the rest wait for stage temporaries. Owed: a
+  reference bound by a constructor's mem-initializer, reference
+  parameters, a binding to a base subobject, relation forms, and
   differential cases.
 
 ## Target theorems
@@ -3296,7 +3333,9 @@ December 2026, one at a time.
 4. <a id="references"></a>references: bindings, reference members, the supplied
    read, collapsing, `reference_is_no_object`,
    `named_rvalue_reads_lvalue`, and the special cases as a cited
-   inductive.
+   inductive. Landed 4 December 2026. A run records the special cases it
+   used in `State.specials`, which is finer than `#rests_on`: every run
+   of the machine rests on all of `step`.
 5. <a id="temporaries"></a>temporaries: `Op.temporary`, `Op.endFullExpression`,
    extension and its three exceptions, the ill-formed bindings, the
    Standard's examples under [class.temporary]/6 as theorems,

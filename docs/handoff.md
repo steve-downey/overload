@@ -69,8 +69,13 @@ destruction, and the first module of the lending side,
 pointer-members landed the same day: a pointer value held by an object,
 beside its bytes, with `Overload/Object/Pointers.lean` for the handle
 and the `unique_ptr` shape and `Overload.Lending.Held` for what each
-owns. The same checks pass. Next is stage references: bindings with no
-object, reference members, and the special cases as a cited inductive.
+owns. Stage references landed after it: a reference is a binding of the
+state with no object, `Overload/Object/Reference.lean` has the value
+categories and the fourteen special cases, and a run records the ones
+it used in `State.specials`. The same checks pass. Next is stage
+temporaries: `Op.temporary`, `Op.endFullExpression`, lifetime extension
+and its exceptions, the binding that converts, reference parameters,
+and a reference bound in a mem-initializer.
 
 ## How the work runs
 
