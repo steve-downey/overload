@@ -65,9 +65,12 @@ on the branch `ccr-2a666569-5tbcud`, which carries the merge of the
 object model branch into `main`: destructor bodies, the period of
 destruction, and the first module of the lending side,
 `Overload/Lending/Owning.lean`. `lake build`, `lake test`,
-`make citations` and `make drift-check` pass there. Next is stage
-pointer-members, which the owning theorems about a handle and about the
-`unique_ptr` shape wait for.
+`make citations` and `make drift-check` pass there. Stage
+pointer-members landed the same day: a pointer value held by an object,
+beside its bytes, with `Overload/Object/Pointers.lean` for the handle
+and the `unique_ptr` shape and `Overload.Lending.Held` for what each
+owns. The same checks pass. Next is stage references: bindings with no
+object, reference members, and the special cases as a cited inductive.
 
 ## How the work runs
 

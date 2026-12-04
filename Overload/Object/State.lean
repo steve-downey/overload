@@ -46,14 +46,33 @@ structure ImplicitRange where
   epochClock : Nat
   deriving Repr, DecidableEq, Inhabited
 
+/-- What a pointer value designates ([basic.compound]/3). -/
+inductive Loc where
+  /-- A pointer to an object. -/
+  | object (o : ObjId)
+  /-- A pointer that represents an address in a region of storage and
+  points to no object. -/
+  | storage (r : RegionId) (off : Nat)
+  /-- The null pointer value. -/
+  | null
+  /-- An invalid pointer value. -/
+  | invalid
+  deriving Repr, DecidableEq, Inhabited
+
+attribute [std rule "basic.compound#3"] Loc.object Loc.storage Loc.null Loc.invalid
+
 /-- A region of storage: its duration, its bytes, whether its duration
-has ended, and the ranges within it that an operation implicitly created
-objects in. -/
+has ended, the ranges within it that an operation implicitly created
+objects in, and the pointer values objects in it hold. -/
 structure Region where
   duration : Duration
   bytes : List Byte
   released : Bool := false
   implicit : List ImplicitRange := []
+  /-- The pointer values held by objects of pointer type in the region,
+  by offset. A pointer's value is kept beside the bytes and not encoded
+  in them (`decisions.md#pointer-members`). -/
+  held : List (Nat × Loc) := []
   deriving Repr, DecidableEq, Inhabited
 
 /-- Where an object stands in its lifetime ([basic.life]/2): created but
@@ -117,21 +136,6 @@ def Obj.isByteArray (o : Obj) : Bool :=
 
 /-- Is the object const: its type is const-qualified? -/
 def Obj.isConst (o : Obj) : Bool := o.ty.isConst
-
-/-- What a pointer value designates ([basic.compound]/3). -/
-inductive Loc where
-  /-- A pointer to an object. -/
-  | object (o : ObjId)
-  /-- A pointer that represents an address in a region of storage and
-  points to no object. -/
-  | storage (r : RegionId) (off : Nat)
-  /-- The null pointer value. -/
-  | null
-  /-- An invalid pointer value. -/
-  | invalid
-  deriving Repr, DecidableEq, Inhabited
-
-attribute [std rule "basic.compound#3"] Loc.object Loc.storage Loc.null Loc.invalid
 
 /-- A pointer: its pointee type and its value. `ty` is `void` for a
 `void*`. -/

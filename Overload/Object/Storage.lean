@@ -118,6 +118,9 @@ inductive Why where
   /-- A read or a write of a value of class type, which the fragment does
   not have: it copies bytes with `memcpy` instead. -/
   | notScalar
+  /-- Assignment of a class whose copy assignment operator is deleted
+  ([class.copy.assign]/7). -/
+  | notAssignable
   /-- A destructor invoked through a glvalue whose type is not the
   object's class ([class.dtor]/16). -/
   | wrongDestructor

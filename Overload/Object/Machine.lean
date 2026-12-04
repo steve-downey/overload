@@ -105,11 +105,35 @@ def bytesAt (s : State) (r : RegionId) (off n : Nat) : List Byte :=
   | some rg => (rg.bytes.drop off).take n
   | none => []
 
-/-- Replace the bytes of a region from an offset. -/
+/-- Replace the bytes of a region from an offset. A pointer value held
+at an address the bytes overlap is lost: its object now has the bytes
+written and no value beside them. -/
 def writeBytes (s : State) (r : RegionId) (off : Nat) (bs : List Byte) : State :=
   s.updateRegion r fun rg =>
     { rg with bytes := rg.bytes.zipIdx.map fun (b, i) =>
-        if off ≤ i && i < off + bs.length then bs[i - off]?.getD b else b }
+        if off ≤ i && i < off + bs.length then bs[i - off]?.getD b else b
+              held := rg.held.filter fun (h, _) => !State.overlaps h Model.pointerSize off bs.length }
+
+/-- The pointer value held at an address, if one is. -/
+def heldAt (s : State) (r : RegionId) (off : Nat) : Option Loc :=
+  (s.region? r).bind fun rg => (rg.held.find? (·.1 == off)).map (·.2)
+
+/-- Hold a pointer value at an address. The bytes there become
+indeterminate: the value is not in them
+(`decisions.md#pointer-members`). -/
+def hold (s : State) (r : RegionId) (off : Nat) (l : Loc) : State :=
+  let s := writeBytes s r off (List.replicate Model.pointerSize Byte.indeterminate)
+  s.updateRegion r fun rg => { rg with held := (off, l) :: rg.held }
+
+/-- Copy `n` bytes from one address to another, and with them every
+pointer value held wholly within the source range. -/
+def copyRange (s : State) (rs : RegionId) (offs : Nat) (rd : RegionId) (offd n : Nat) : State :=
+  let carried : List (Nat × Loc) :=
+    match s.region? rs with
+    | some rg => rg.held.filter fun (h, _) => State.contains offs n h Model.pointerSize
+    | none => []
+  let s := writeBytes s rd offd (bytesAt s rs offs n)
+  s.updateRegion rd fun rg => { rg with held := carried.map (fun (h, l) => (h - offs + offd, l)) ++ rg.held }
 
 /-- Does the range lie within allocated storage of the region? -/
 def allocated (s : State) (r : RegionId) (off n : Nat) : Bool :=
@@ -356,6 +380,72 @@ def writeThrough (m : Model) (s : State) (p : Ptr) (v : Int) : Behavior State :=
           | none => .undefined (if ob.unionMember then .inactiveMember else .outsideLifetime)
       writeTail m s p o ob v
 
+/-- The lvalue-to-rvalue conversion of an object of pointer type
+([conv.lval]). The glvalue must denote an object within its lifetime
+([basic.life]/8) of the glvalue's type. The value is the one held beside
+the bytes; with none held, the bytes decide: zero-initialized bytes are
+the null pointer value, an indeterminate one is undefined and an
+erroneous one erroneous behaviour ([basic.indet]/2), and bytes written
+any other way are not a pointer the model can read. -/
+@[std rule "conv.lval#3" "basic.life#8" "basic.indet#2" "basic.compound#3"]
+def loadThrough (m : Model) (s : State) (p : Ptr) : Behavior (State × Loc) := do
+  let (s, o) ← deref m s p
+  match s.obj? o with
+  | none => .undefined .noObject
+  | some ob =>
+    if ob.life != .alive then .undefined (if ob.unionMember then .inactiveMember else .outsideLifetime)
+    else if !(Model.isPointer ob.ty && p.ty.stripConst == ob.ty.stripConst) then .undefined .typeInaccessible
+    else
+      match heldAt s ob.region ob.offset with
+      | some l => .defined (s, l)
+      | none =>
+        let bs := bytesAt s ob.region ob.offset Model.pointerSize
+        if bs.all (· == Byte.zero) then .defined (s, .null)
+        else if bs.any (· == Byte.indeterminate) then .undefined .indeterminateValue
+        else if bs.any (· == Byte.erroneous) then
+          .erroneous ({ s with errors := s.errors ++ [.erroneousValue] }, .invalid) .erroneousValue
+        else .undefined .invalidRepresentation
+
+/-- Assignment to an object of pointer type through a pointer to it
+([expr.assign]): not through a const glvalue ([basic.lval]/10), to an
+object within its lifetime ([basic.life]/8) that is not const
+([dcl.type.cv]/4). -/
+@[std rule "basic.lval#10" "basic.life#8" "dcl.type.cv#4"]
+def storeThrough (m : Model) (s : State) (p : Ptr) (l : Loc) : Behavior State := do
+  if p.ty.isConst then .illFormed .constGlvalue
+  else
+    let (s, o) ← deref m s p
+    match s.obj? o with
+    | none => .undefined .noObject
+    | some ob =>
+      if ob.life != .alive then .undefined (if ob.unionMember then .inactiveMember else .outsideLifetime)
+      else if !(Model.isPointer ob.ty && p.ty.stripConst == ob.ty.stripConst) then .undefined .typeInaccessible
+      else if ob.isConst || (s.obj? (s.completeObject o)).any Obj.isConst then .undefined .modifiesConst
+      else .defined (hold s ob.region ob.offset l)
+
+/-- `*dst = *src;` for two objects of one type. A scalar or a pointer is
+copied. A class is copied by its copy assignment operator, which when
+implicitly defined copies its subobjects memberwise
+([class.copy.assign]/12): the bytes, and the pointer values held within
+them. A class whose copy assignment operator is deleted cannot be
+assigned ([class.copy.assign]/7). Both objects must be within their
+lifetimes, and the destination not const. -/
+@[std rule "class.copy.assign#12" "class.copy.assign#7" "basic.life#8" "dcl.type.cv#4"]
+def assignThrough (m : Model) (s : State) (pd ps : Ptr) : Behavior State := do
+  if pd.ty.isConst then .illFormed .constGlvalue
+  else
+    let (s, od) ← deref m s pd
+    let (s, os) ← deref m s ps
+    match s.obj? od, s.obj? os with
+    | some d, some c =>
+      if d.life != .alive || c.life != .alive then .undefined .outsideLifetime
+      else if d.ty.stripConst != c.ty.stripConst || pd.ty.stripConst != d.ty.stripConst then
+        .undefined .typeInaccessible
+      else if m.isClass d.ty && m.program.isDeleted d.ty.stripConst .copyAssign then .illFormed .notAssignable
+      else if d.isConst || (s.obj? (s.completeObject od)).any Obj.isConst then .undefined .modifiesConst
+      else .defined (copyRange s c.region c.offset d.region d.offset d.size)
+    | _, _ => .undefined .noObject
+
 /-- Link every ended object the new object transparently replaces to it
 ([basic.life]/10). -/
 @[std rule "basic.life#10"]
@@ -381,7 +471,7 @@ gives its member zero; a scalar is not initialized. A class whose default
 constructor is deleted or absent cannot be default-initialized. -/
 @[std rule "dcl.init.general#6" "basic.life#2"]
 def defaultInit (m : Model) (s : State) (o : ObjId) (ty : Ty) (r : RegionId) (off : Nat) : Behavior State :=
-  if Model.isScalar ty || m.isUnion ty then .defined s
+  if Model.isScalar ty || Model.isPointer ty || m.isUnion ty then .defined s
   else if !m.hasDefaultCtor ty then .illFormed .noDefaultConstructor
   else
     let lay := m.layout ty
@@ -487,7 +577,14 @@ def release (s : State) (r : RegionId) : State :=
     match s.locAddress xp.2.loc with
     | some (r', _) => if r' == r then (xp.1, { xp.2 with loc := .invalid }) else xp
     | none => xp
-  { s with ptrs := s.ptrs.map invalidate }
+  let s := { s with ptrs := s.ptrs.map invalidate }
+  -- The pointer values objects hold are invalidated the same way.
+  { s with regions := s.regions.map fun (rg : Region) =>
+      if rg.held.isEmpty then rg
+      else { rg with held := rg.held.map fun (h, l) =>
+        match s.locAddress l with
+        | some (r', _) => if r' == r then (h, Loc.invalid) else (h, l)
+        | none => (h, l) } }
 
 /-- The region and offset of a pointer's address, or the undefined
 behaviour of using a pointer that represents none. -/
@@ -665,7 +762,7 @@ def step (m : Model) (s : State) : Op → Behavior State
     else
       let s := match ps.loc with | .object o => s.touch (s.resolve o) | _ => s
       let s := match pd.loc with | .object o => s.touch (s.resolve o) | _ => s
-      let s := writeBytes s rd offd (bytesAt s rs offs n)
+      let s := copyRange s rs offs rd offd n
       .defined (s.updateRegion rd fun rg =>
         { rg with implicit := rg.implicit ++ [{ offset := offd, size := n, epochObjects := s.objects.length, epochClock := s.clock + 1 }] })
   | .storeBytes q bs => do
@@ -679,6 +776,21 @@ def step (m : Model) (s : State) : Op → Behavior State
   | .nowInit x q => do
     let p ← ptr s q
     .defined (s.setPtr x p)
+  | .nullPtr x ty => .defined (s.setPtr x { ty, loc := .null })
+  | .loadPtr x q => do
+    let p ← ptr s q
+    let (s, l) ← loadThrough m s p
+    match p.ty.stripConst with
+    | .ptr t => .defined (s.setPtr x { ty := t, loc := l })
+    | _ => .illFormed .notScalar
+  | .storePtr q x => do
+    let p ← ptr s q
+    let v ← ptr s x
+    storeThrough m s p v.loc
+  | .assign dst src => do
+    let pd ← ptr s dst
+    let ps ← ptr s src
+    assignThrough m s pd ps
   | .call _ f _ => .illFormed (.badCall f)
   | .beginBlock => .defined { s with blocks := [] :: s.blocks }
   | .endBlock =>

@@ -14,6 +14,7 @@ import Overload.Object.P4416
 import Overload.Object.Functions
 import Overload.Object.Construction
 import Overload.Object.Destruction
+import Overload.Object.Pointers
 import Overload.Object.Emit
 
 /-!

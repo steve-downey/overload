@@ -119,6 +119,8 @@ transcription.
 - 2026-12-04 — `Machine.destructWithin` is executable only. Its relation
   form and agreement theorem are owed, with the other clauses of `step`
   listed above.
+- 2026-12-04 — `loadThrough`, `storeThrough` and `assignThrough` are
+  executable only; their relation forms are owed.
 
 ---
 
@@ -1403,6 +1405,11 @@ constructor, which is a stage of its own.
   objects.
 - 2026-12-04 — Destructor bodies and the period of destruction join the
   fragment (phase 17, stage destruction-period).
+- 2026-12-04 — Objects of pointer type join the fragment, with load,
+  store, a null pointer value and assignment of a trivially copyable
+  object ([pointer-members](#pointer-members)). Still out: pointer
+  arithmetic and comparison, pointers to members and to functions, and
+  copy and move constructors with bodies.
 
 ---
 
@@ -1564,6 +1571,10 @@ and the paper the author supplied.
   ([profiles.init.ref]/5, /6), and an unannotated function is plain
   throughout ([profiles.init.general]/5). Constructor bodies are not
   functions of the model yet; they need the period of construction.
+- 2026-12-04 — `P4222.checkOp` passes `Op.nullPtr`, `Op.loadPtr`,
+  `Op.storePtr` and `Op.assign` by. The profile has no rule for them in
+  the model: a pointer loaded from an object is not tracked as
+  initialized or not, and no profile theorem runs a trace that has one.
 
 ---
 
@@ -1662,6 +1673,10 @@ definition on objects, and shared owners out.
   the concrete theorems do not make.
 - 2026-12-04 — Stage destruction-period landed: `Machine.destroyedBy`, and
   `Lending.reach` and `Lending.owns` with five theorems on one trace.
+- 2026-12-04 — Stage pointer-members landed: `Lending.Held`, seven
+  theorems. `Handle` and `Owner` have the same members and differ in
+  what they own, by the destructor body alone. A give leaves one owner
+  and a copy two.
 
 ---
 
@@ -1722,6 +1737,23 @@ lands.
   [phase 17](plan.md#phase-17-owning-and-lending).
 - 2026-12-04 — Decided, in an interview with the author, one entry at a
   time. Nothing is built.
+- 2026-12-04 — Stage pointer-members landed. The value is in
+  `Region.held`, keyed by offset, and the eight bytes under it are
+  indeterminate. The clauses that look at bytes, checked against it:
+  `writeBytes` drops any held value it overlaps, so every write and
+  `storeBytes` destroys one; `copyRange` carries the values wholly inside
+  the range, for `memcpy` and `Op.assign`; `release` invalidates values
+  held into the released region, as it does named pointers
+  ([basic.stc.general]/4); `readThrough` refuses a pointer as not
+  scalar, so only `Op.loadPtr` reads one; zero bytes load as the null
+  pointer value, which is how value-initialization gives one. Three
+  things are the model's and not the Standard's. One byte written over a
+  pointer leaves the rest indeterminate, so the load is undefined for
+  that reason and not for an invalid representation. An object of
+  pointer type created over a held value without initialization keeps
+  the value, as an `int` keeps its bytes. A constructor's `fromMember`
+  initializer reads through `readThrough` and so cannot copy a pointer
+  member.
 
 ---
 

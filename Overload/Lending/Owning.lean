@@ -1,6 +1,6 @@
 -- Overload/Lending/Owning.lean                                       -*-lean-*-
 -- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
-import Overload.Object.Destruction
+import Overload.Object.Pointers
 
 /-!
 # Owning
@@ -20,11 +20,13 @@ Nothing here is a rule of the Standard, so nothing carries an
 `@[std rule]`. The theorems are computations on the traces of
 `Overload/Object/Destruction.lean`.
 
-What this stage can say: an object owns itself and its subobjects, and
-does not own an object beside it. That an object owns what its
-destructor body destroys through a pointer it holds, and that a handle
-does not own its referent, wait for pointers held by objects
-(`decisions.md#pointer-members`).
+`Owning` has the facts about subobjects: an object owns itself and its
+subobjects, and does not own an object beside it. `Held` has the facts
+about a pointer an object holds, which are the ones the definition was
+wanted for. A class whose destructor deletes through its pointer member
+owns the pointee, and a class with the same member and no such
+destructor does not. Nothing about the two types' members or reads
+tells them apart.
 -/
 
 namespace Overload.Lending
@@ -72,5 +74,80 @@ theorem ended_owns_nothing :
   decide
 
 end Owning
+
+/-! ## A pointer an object holds -/
+
+namespace Held
+
+open Pointers
+
+/-- The state after `int* x = new int(7);` and an object `w` of class `c`
+holding `x`, with the object `w` and the `int`. -/
+def holds (c : Ty) : Option (State × ObjId × ObjId) :=
+  (run model (fresh "x" 7 ++ holding c "w" "x")).state?.bind fun s =>
+    (s.name? "w").bind fun w =>
+      (s.ptr? "x").bind fun p => match p.loc with | .object x => some (s, w, x) | _ => none
+
+/-- The same, with the holder a member of an enclosing object: `c` is
+`Outer` or `Holder`, whose first member's first member is the pointer. -/
+def holdsWithin (c : Ty) : Option (State × ObjId × ObjId) :=
+  (run model (fresh "x" 7 ++
+    [.var "w" c .value, .addr "w_" "w", .member "w_m" "w_" 0, .member "w_p" "w_m" 0, .storePtr "w_p" "x"])).state?.bind
+    fun s => (s.name? "w").bind fun w =>
+      (s.ptr? "x").bind fun p => match p.loc with | .object x => some (s, w, x) | _ => none
+
+/-- A class whose destructor deletes through its pointer member owns the
+pointee: the `unique_ptr` shape. -/
+theorem owns_through_pointer : ((holds cOwner).map fun (s, w, x) => owns model s w x) = some true := by decide
+
+/-- A class with a pointer member and no destructor of its own does not
+own the pointee: the handle. -/
+theorem handle_does_not_own : ((holds cHandle).map fun (s, w, x) => owns model s w x) = some false := by decide
+
+/-- The two classes have the same members, name for name and type for
+type, and the same size. They differ in owning, and so owning is not a
+function of what a type holds or of how it is read. It is in the
+destructor's body. -/
+theorem same_members_different_owning :
+    model.membersOf cOwner = model.membersOf cHandle ∧ model.sizeOf cOwner = model.sizeOf cHandle ∧
+    ((holds cOwner).map fun (s, w, x) => owns model s w x) ≠
+      ((holds cHandle).map fun (s, w, x) => owns model s w x) := by decide
+
+/-- Owning is transitive through a member that owns: `Outer`, which
+declares no destructor, owns what its `Owner` member owns. -/
+theorem ownership_transitive : ((holdsWithin cWrap).map fun (s, w, x) => owns model s w x) = some true := by decide
+
+/-- A handle cuts the chain: `Holder` owns its `Handle` member and not
+what the handle points to. -/
+theorem loan_cuts_ownership :
+    ((holdsWithin cHolder).map fun (s, w, x) =>
+      (s.subobjectsOf w).all (owns model s w) && !owns model s w x) = some true := by decide
+
+/-- The state after `Owner a` holding `x`, `Owner b`, and `give(&b, &a)`,
+with `a`, `b` and the `int`. -/
+def given : Option (State × ObjId × ObjId × ObjId) :=
+  (run model (fresh "x" 7 ++ holding cOwner "a" "x" ++
+    [.var "b" cOwner .value, .addr "b_" "b", .call none "give" ["b_", "a_"]])).state?.bind fun s =>
+    (s.name? "a").bind fun a => (s.name? "b").bind fun b =>
+      (s.ptr? "x").bind fun p => match p.loc with | .object x => some (s, a, b, x) | _ => none
+
+/-- After a give the giver is still within its lifetime, still owns
+itself, and will still be destroyed by whatever owned it. What it gave
+is the receiver's: the receiver owns the pointee and the giver does not. -/
+theorem give_keeps_owner :
+    (given.map fun (s, a, b, x) =>
+      s.alive a && owns model s a a && !owns model s a x && owns model s b x) = some true := by decide
+
+/-- A copy is not a give: after the implicit copy of an `Owner`, both
+objects own the pointee, which is one owner too many. -/
+theorem copy_makes_two_owners :
+    ((run model (fresh "x" 7 ++ holding cOwner "a" "x" ++
+      [.var "b" cOwner .value, .addr "b_" "b", .assign "b_" "a_"])).state?.bind fun s =>
+      (s.name? "a").bind fun a => (s.name? "b").bind fun b =>
+        (s.ptr? "x").bind fun p => match p.loc with
+          | .object x => some (owns model s a x && owns model s b x)
+          | _ => none) = some true := by decide
+
+end Held
 
 end Overload.Lending
