@@ -2040,3 +2040,37 @@ Saying it costs nothing and turns the ledger's disagreement into a result.
   defined. If a copy is instead a second immunity from the owner, the
   order is free and the theorem goes; nothing else depends on the
   choice.
+- 2026-12-04 — The author, thinking aloud on that question. Not a
+  ruling; the status and the theorems stand. His points. Copy is the
+  strange operation. The value 5 is never created or destroyed: an
+  `int` that has the value 5 is in a sense a reference to a member of
+  the class of ints, spelled in the machine as `0x5`. Destruction
+  matters when a resource is involved, memory most often, and an object
+  with no resource is what "trivial" names. Asked how many 5s there are,
+  the reasonable answers are one or uncountably many, and one may be
+  the more tractable. The model sits between objects of classes that
+  always exist and the abstract machine of C++, which models a physical
+  one. The model is lowered to code, the lowering is not an isomorphism,
+  and code may be incorrect: in correct code a destructor models what
+  the type owns, and reading ownership back from a destructor assumes
+  the code is correct.
+- 2026-12-04 — What was drawn from that in the session, by the
+  assistant, and not confirmed by the author. With one 5, an object is
+  a place that denotes a value; values are immortal and places are
+  not. A handle is then a value type whose values are places, and a
+  dangling handle is a value that outlived the place it denotes. On the
+  ledger: an immunity reads as a fact, that a place keeps denoting its
+  value, and a fact has any number of holders, in no order; a right
+  reads as a capability to change what a place denotes, which is a
+  resource and cannot be duplicated. That is a third reading of the
+  copy, beside the two above: one immunity for the loan, any number of
+  handles that name it, and the term ends when the last goes. Under it
+  a copied read-only handle is no entry in the books and
+  `ledger_orders_the_returns` is an artefact of counting names, while
+  `ledger_rejects_copied_mutable_loan` stays a disagreement, since C++
+  duplicates a capability there. The term still has no home: the fact
+  holds for an interval and nothing in the value says which. If the
+  author takes this reading, `Entry.copy` posts nothing for an
+  immunity and the one theorem goes. The fuller account is in the
+  model document,
+  [Values and places](https://github.com/steve-downey/expected/blob/own-lend-give-warrant/docs/own-lend-give.md#values-and-places).
