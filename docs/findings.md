@@ -177,7 +177,7 @@ and described here as they arrive.
   [basic.life]/2). The model has both undefined, since the pointer
   refers to the dead base subobject ([basic.life]/9, /10), and expects
   the `static_assert` to fail. GCC 13, Clang 18, GCC 15 and Clang 24 all
-  accept. The laundered twin, `object_launder_base_subobject`, agrees on
+  accept, and so does Clang 21 on the CI image (4 December 2026). The laundered twin, `object_launder_base_subobject`, agrees on
   all four. The evaluators track storage where [basic.life]/10 tracks
   objects; the Standard's text is the model's. The profile's
   implementations, which P4222R3 says live in these compilers, have no
