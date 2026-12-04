@@ -52,9 +52,6 @@ section for each, and `docs/findings.md` a section for the phase.
 
 ### What waits on the author
 
-- The reading of a copied immunity in the ledger
-  ([loan-ledger](decisions.md#loan-ledger)): issued by the handle
-  copied, or a second immunity from the owner. One theorem turns on it.
 - The ledger's correspondence as a whole, which is read from slides.
 
 ## Phase 16, as it stood on 11 November 2026

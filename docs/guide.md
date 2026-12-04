@@ -2000,7 +2000,7 @@ the `Proxy` lends.
 `ledger_refuses_destruction_under_loan`, `ledger_states_the_term`,
 `ledger_accepts_one_mutable_loan`,
 `ledger_rejects_copied_mutable_loan`, `shared_mutable_has_no_entry`,
-`ledger_orders_the_returns`. Read each as a statement about this reading
+`copied_immunity_is_one_loan`, `loan_is_out_until_the_last_name`. Read each as a statement about this reading
 of the ledger.
 
 ## From theorems to obligations

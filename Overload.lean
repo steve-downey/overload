@@ -424,7 +424,8 @@ is the map.
 #audit Overload.Lending.Ledger.ledger_accepts_one_mutable_loan
 #audit Overload.Lending.Ledger.ledger_rejects_copied_mutable_loan
 #audit Overload.Lending.Ledger.shared_mutable_has_no_entry
-#audit Overload.Lending.Ledger.ledger_orders_the_returns
+#audit Overload.Lending.Ledger.copied_immunity_is_one_loan
+#audit Overload.Lending.Ledger.loan_is_out_until_the_last_name
 #owes Overload.Lending.Warrant.consumer_safe_under_warrant
 #owes Overload.Lending.Warrant.false_warrant_is_the_fault
 #owes Overload.Lending.Warrant.handle_keeps_the_warrant

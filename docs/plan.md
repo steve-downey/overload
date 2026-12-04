@@ -1198,9 +1198,12 @@ Status, 15 October 2026:
   loan balances and a copied one does not, on the trace of
   `mutable_loan_is_shared`, whose run is defined
   (`ledger_rejects_copied_mutable_loan`); booked as read-only it fails
-  at the write (`shared_mutable_has_no_entry`). Not planned: a copy is
-  issued by the handle it was copied from, so the original cannot go
-  back first, and that run is defined too (`ledger_orders_the_returns`).
+  at the write (`shared_mutable_has_no_entry`). A copied immunity is one loan
+  under two names: the names go back in any order
+  (`copied_immunity_is_one_loan`) and the loan is out until the last
+  one does (`loan_is_out_until_the_last_name`). An earlier reading had
+  the copy issued by the handle copied, which ordered the returns; the
+  author dropped it on 4 December 2026.
 - Phase 17, stage lending-docs, landed 4 December 2026, and the phase
   with it. `Overload.Std.inScope` has the phase's twenty-four
   paragraphs, all cited. The target theorems have eight rows for the

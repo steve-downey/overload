@@ -1166,10 +1166,10 @@ are not its terms.
   reading of `Overload/Lending/Ledger.lean`, which is of slides and
   unchecked, a copied mutable loan duplicates a right and does not
   balance; the run is defined
-  (`Ledger.ledger_rejects_copied_mutable_loan`). In the same reading a
-  copy cannot outlast the handle it was copied from
-  (`Ledger.ledger_orders_the_returns`), and that run is defined too.
-  Both are findings about the reading.
+  (`Ledger.ledger_rejects_copied_mutable_loan`). A finding about the
+  reading. A copied read-only loan is not one: an immunity is a fact,
+  a copy of the handle is a second name for it, and the names go back
+  in any order (`Ledger.copied_immunity_is_one_loan`).
 
 ## Design note
 
