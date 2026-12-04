@@ -58,8 +58,8 @@ structure Region where
 
 /-- Where an object stands in its lifetime ([basic.life]/2): created but
 its lifetime not begun, as a union member that is not active; within its
-lifetime; or its lifetime ended. The periods of construction and
-destruction ([class.cdtor]) are out of the fragment. -/
+lifetime; or its lifetime ended; or in the period of its construction or
+of its destruction ([class.cdtor]). -/
 inductive Life where
   | notStarted | alive | ended
   /-- Construction has started and the lifetime has not begun: the
@@ -67,11 +67,17 @@ inductive Life where
   [class.base.init]/11). Its members' lifetimes begin one by one as
   each is initialized. -/
   | constructing
+  /-- The destructor has been invoked and has not finished. The
+  object's lifetime has ended ([class.dtor]/18, [basic.life]/2); its
+  members' have not, and they may be referred to until the destructor
+  finishes ([class.cdtor]/1). -/
+  | destructing
   deriving Repr, DecidableEq, Inhabited
 
 attribute [std rule "class.union.general#2"] Life.notStarted
 attribute [std rule "basic.life#2"] Life.alive Life.ended
 attribute [std rule "class.cdtor#3" "class.base.init#11"] Life.constructing
+attribute [std rule "class.dtor#18" "class.cdtor#1"] Life.destructing
 
 /-- An object: it occupies a region of storage, has a type, and has a
 storage duration through its region ([intro.object]/1). -/

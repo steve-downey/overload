@@ -41,6 +41,7 @@ import Overload.ClassTemplates
 import Overload.DependentCandidate
 import Overload.Emit
 import Overload.Object
+import Overload.Lending
 import Overload.Typeclass
 import Overload.Lint
 
@@ -304,6 +305,20 @@ is the map.
 #audit Overload.Object.Construction.q_read_outside_rejected
 #audit Overload.Object.Construction.marked_member_named
 #audit Overload.Object.Construction.accepted_hazards
+#audit Overload.Object.Destruction.body_reads_members
+#audit Overload.Object.Destruction.nothing_survives
+#audit Overload.Object.Destruction.body_cannot_destroy_again
+#audit Overload.Object.Destruction.member_destroyed_twice
+#audit Overload.Object.Destruction.member_recreated_in_body
+#audit Overload.Object.Destruction.delete_runs_body
+#audit Overload.Object.Destruction.member_after_destructor
+#audit Overload.Object.Destruction.explicit_then_block_exit
+#audit Overload.Object.Destruction.destroyed_by_is_the_object_and_its_subobjects
+#audit Overload.Lending.Owning.owns_self
+#audit Overload.Lending.Owning.owns_subobjects
+#audit Overload.Lending.Owning.does_not_own_sibling
+#audit Overload.Lending.Owning.member_does_not_own_holder
+#audit Overload.Lending.Owning.ended_owns_nothing
 
 -- Erasing derivation, Mandates, SFINAE, dispatch, access.
 #audit Overload.inheritance_erasure

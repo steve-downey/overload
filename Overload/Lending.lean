@@ -1,0 +1,13 @@
+-- Overload/Lending.lean                                              -*-lean-*-
+-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+import Overload.Lending.Owning
+
+/-!
+# The lending side
+
+Owning, lending and what a lender warrants: `Overload.Lending.*`. None of
+it is the Standard's. It imports the Standard side and nothing on the
+Standard side imports it; `#check_layering` fails the build otherwise
+(`docs/decisions.md#lending-side`). `docs/plan.md` phase 17 is the
+charter.
+-/

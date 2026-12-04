@@ -116,6 +116,9 @@ transcription.
   agreement proofs cost about 330 lines in all, most of it case analysis
   on the monadic bind, and came without a surprise: no relation found a
   case the function lacked.
+- 2026-12-04 — `Machine.destructWithin` is executable only. Its relation
+  form and agreement theorem are owed, with the other clauses of `step`
+  listed above.
 
 ---
 
@@ -1398,6 +1401,8 @@ constructor, which is a stage of its own.
   a block of its own with its own names. Still out: constructor bodies,
   by-value parameters, recursion beyond the fuel, and functions as
   objects.
+- 2026-12-04 — Destructor bodies and the period of destruction join the
+  fragment (phase 17, stage destruction-period).
 
 ---
 
@@ -1606,6 +1611,12 @@ constructors even when the body assigned it.
 **Log:**
 
 - 2026-11-12 — Decided; stage object-construction landed.
+- 2026-12-04 — The period of destruction landed with phase 17's stage
+  destruction-period: `DtorDef`, `Life.destructing`,
+  `Machine.destructWithin`. A class with a body, or with a subobject whose
+  class has one, is destroyed in two phases; any other as before. Still
+  out: virtual destructors, exceptions thrown by a destructor, and
+  destruction of static objects.
 
 ---
 
@@ -1641,6 +1652,16 @@ definition on objects, and shared owners out.
   [phase 17](plan.md#phase-17-owning-and-lending).
 - 2026-12-04 — Decided, in an interview with the author, one entry at a
   time. Nothing is built.
+- 2026-12-04 — The author, refining it: a type owns the things its
+  destructor always destroys, which is a good as-if rule. Real code has
+  conditional destruction, and for the cases that are not broken an object
+  can be invented that does own, as for `shared_ptr`: the count is the
+  owner and each `shared_ptr` a handle onto it. So shared owners have an
+  account and are still out of the fragment. In the model `reach` is
+  computed in one state; "always" is the statement over every state, which
+  the concrete theorems do not make.
+- 2026-12-04 — Stage destruction-period landed: `Machine.destroyedBy`, and
+  `Lending.reach` and `Lending.owns` with five theorems on one trace.
 
 ---
 
@@ -1667,6 +1688,10 @@ is one consumer of it and `optional<T&>` is not a typeclass question.
   [phase 17](plan.md#phase-17-owning-and-lending).
 - 2026-12-04 — Decided, in an interview with the author, one entry at a
   time. Nothing is built.
+- 2026-12-04 — `Overload/Lending/Owning.lean` is the first module, landed
+  with stage destruction-period. `layeringBreaches` refuses an import of
+  `Overload.Lending` from the Standard side and of `Overload.Typeclass`
+  from the lending side.
 
 ---
 

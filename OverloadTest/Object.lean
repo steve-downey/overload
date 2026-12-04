@@ -175,3 +175,37 @@ private def withFns : Model :=
 #guard value (run withFns [.var "x" int (.scalar 1), .addr "p" "x", .call none "shadow" ["p"], .addr "p2" "x",
   .read "v" "p2"]) "v" == some (.int 2)
 #guard (run withFns [.call none "nothing" []]) == .illFormed (.badCall "nothing")
+
+/-! Destructor bodies and the period of destruction: the body runs with
+`this` bound and the members alive, the members are destroyed after it,
+and a class without a body is destroyed as before. -/
+private def cK : Ty := .named "K"
+private def cJ : Ty := .named "J"
+/-- `struct K { ~K() { n = 4; } int n; }; struct J { K k; };` -/
+private def withDtors : Model :=
+  { model with
+      program := model.program ++
+        [ .class "K", .special cK { kind := .dtor }, .member cK { name := "n", ty := int }
+        , .class "J", .member cJ { name := "k", ty := cK } ]
+      dtors := [ { cls := cK, body := [.member "pn" "this" 0, .write "pn" 4] } ] }
+#guard withDtors.runsDtorBody cK && withDtors.runsDtorBody cJ && !withDtors.runsDtorBody cX
+-- The body's write lands before the member's lifetime ends: the bytes hold 4 afterwards.
+#guard ((run withDtors [.var "k" cK .value, .addr "p" "k", .member "pn" "p" 0, .destroy "p"]).state?.map fun s =>
+  Machine.bytesAt s 0 0 1) == some [Byte.byte 4]
+-- The read after it is outside the lifetime.
+#guard run withDtors [.var "k" cK .value, .addr "p" "k", .member "pn" "p" 0, .destroy "p", .read "v" "pn"] ==
+  .undefined .outsideLifetime
+-- A class with no body of its own runs its member's: `J`'s implicit destructor destroys `k`.
+#guard ((run withDtors [.var "j" cJ .value, .addr "p" "j", .destroy "p"]).state?.map fun s =>
+  Machine.bytesAt s 0 0 1) == some [Byte.byte 4]
+-- Block exit and `delete` run it too.
+#guard (run withDtors [.beginBlock, .var "j" cJ .value, .endBlock]).isDefined
+#guard (run withDtors [.newObject "p" cJ .value, .delete "p"]).isDefined
+-- Destroying twice is undefined, with a body as without.
+#guard run withDtors [.var "k" cK .value, .addr "p" "k", .destroy "p", .destroy "p"] ==
+  .undefined .destructorOutsideLifetime
+-- The wrong class is undefined before any body runs.
+#guard run withDtors [.var "k" cK .value, .addr "p" "k", .cast "q" cJ "p", .destroy "q"] == .undefined .wrongDestructor
+-- A class without a body is untouched by the new path: `B` as before.
+#guard (run withDtors [.var "b" cB .value, .addr "p" "b", .destroy "p"]) ==
+  (run model [.var "b" cB .value, .addr "p" "b", .destroy "p"])

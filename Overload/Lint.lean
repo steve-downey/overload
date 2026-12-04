@@ -16,8 +16,10 @@ assumptions. A `sorry` is an axiom too, so a theorem that is not finished
 fails its audit.
 
 `#check_layering` fails the build when a module of the Standard side,
-`Overload.*` outside `Overload.Typeclass`, imports a module of the
-typeclass side. The Standard side is meant to stand alone.
+`Overload.*` outside `Overload.Typeclass` and `Overload.Lending`, imports
+a module of either. The Standard side is meant to stand alone. The
+lending side may import the Standard side and the typeclass side may
+import both.
 
 `#rests_on decl` lists the sentences of the Standard a declaration rests
 on: every citation carried by a declaration of this development in its
@@ -81,14 +83,21 @@ elab "#check_citations" : command => do
 /-- Is the module on the typeclass side of the model? -/
 def isTypeclassModule (m : Name) : Bool := Name.isPrefixOf `Overload.Typeclass m
 
-/-- Modules of the Standard side that import the typeclass side. -/
+/-- Is the module on the lending side of the model? -/
+def isLendingModule (m : Name) : Bool := Name.isPrefixOf `Overload.Lending m
+
+/-- Modules of the Standard side that import the typeclass side or the
+lending side, and modules of the lending side that import the typeclass
+side. The root module `Overload` imports all three and is exempt. -/
 def layeringBreaches (env : Environment) : Array String := Id.run do
   let mut out := #[]
   for i in [:env.header.moduleNames.size] do
     let m := env.header.moduleNames[i]!
-    if Name.isPrefixOf `Overload m && !isTypeclassModule m then
+    if Name.isPrefixOf `Overload m && m != `Overload && !isTypeclassModule m then
       for imp in env.header.moduleData[i]!.imports do
         if isTypeclassModule imp.module then
+          out := out.push s!"{m} imports {imp.module}"
+        else if !isLendingModule m && isLendingModule imp.module then
           out := out.push s!"{m} imports {imp.module}"
   return out
 
@@ -97,7 +106,7 @@ elab "#check_layering" : command => do
   let env ← getEnv
   let breaches := layeringBreaches env
   if breaches.isEmpty then
-    logInfo m!"layering: no module of the Standard side imports Overload.Typeclass"
+    logInfo m!"layering: no module of the Standard side imports Overload.Typeclass or Overload.Lending"
   else
     throwError m!"layering check failed:\n{String.intercalate "\n" breaches.toList}"
 
