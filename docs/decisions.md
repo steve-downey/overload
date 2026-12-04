@@ -1962,6 +1962,31 @@ P4416R0 as two rule sets.
   [phase 17](plan.md#phase-17-owning-and-lending).
 - 2026-12-04 — Decided, in an interview with the author, one entry at a
   time. Nothing is built.
+- 2026-12-04 — Built, as [stage lending-proxy](plan.md#lending-proxy-stage).
+  The checker is over lends and not bare traces: a rule on types has to
+  be told the target, the source wrapper, its template argument and how
+  it is held, and a trace does not carry them. A handle in the traces is
+  a pointer name of the run. The hazard counts a read of a union member
+  that is not active, which is how a change of alternative shows. The
+  answer to the question about the pair: together the rules refuse what
+  either refuses and no more, by definition of asking both, and the
+  value result that is itself a handle is out of reach of both. The
+  declaration is true of it. What goes wrong there is that the referent
+  is gone, which the warrant never covered.
+- 2026-12-04 — Two results that were not planned. The rvalue owner that
+  dangles and the loan to a parameter that does not are the same lend to
+  any rule on these types, so no such rule is right about both. And the
+  trait reads the declared type of a conversion function, so a class
+  that converts to a reference into itself and a handle that converts to
+  its referent are one case to it.
+- 2026-12-04 — Owed. Emitted cases for the trait: Clang 18 has no
+  `__reference_constructs_from_temporary`, so a case would fail there
+  for want of the builtin and not as a finding, and the default
+  compilers of `make differential` include it. The trait between two
+  different scalar types is left to the oracle, as `is_convertible` is.
+  A trace with a class that converts, where the machine would run the
+  conversion: the lend that converts spells the conversion as the
+  temporary it makes.
 
 ---
 

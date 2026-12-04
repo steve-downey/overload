@@ -1962,6 +1962,29 @@ is a claim of it, in the `Claims` of `Overload/Models.lean`.
 `unclaimed_is_refused` are the allocation of fault: the consumer's
 trace is the same in the first two, and the claim is what differs.
 
+### Proxy
+
+Two rules on types against a dangling read
+(`Overload/Lending/Proxy.lean`). The trait is on the Standard side:
+`Program.referenceConstructsFromTemporary` in `Overload/Traits.lean`,
+with `reference_constructs_from_temporary_cases`.
+
+`tested a h` is the type the refusal test asks about for a template
+argument `a` held as `h`, and `refuses` is the trait on it.
+`refusesOnAccessor` asks the same of what a `Read` yields. A `Lend` is
+the four things a rule sees and a trace. `Rule.accepts` is the refusal
+test, the declaration, or both. `hazard` is the run reading outside a
+lifetime or through released storage.
+
+The lends are in `Proxy`: `ownerBlockEnds`, `alternativeChanges`,
+`constRefParameter`, `valueResultHandle` are accepted and reach the
+hazard; `loanToParameter` and `lentUnit` are refused and do not;
+`rvalueOwner` is the case for testing the argument; `convertsIntoItself`
+and `convertsToReferent` are the blind spot; `convertsToTemporary` is
+what only the refusal test sees. The table in `OverloadTest/Lending.lean`
+has each lend under each rule. To add a case, write the `Lend` and add
+it to that table first.
+
 ## From theorems to obligations
 
 An obligation is a hypothesis a theorem needs that the language does not

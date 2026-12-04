@@ -348,6 +348,67 @@ def nothrowSwappable (p : Program) (t : Ty) : Subst Bool := do
     let ma ← p.nothrowAssignable (Ty.collapse (.lref obj)) (rref obj)
     return mc && ma
 
+/-! ## A reference bound to a temporary -/
+
+/-- `reference_constructs_from_temporary<T, U>`: `T` is a reference type,
+and `T t(VAL<U>);` is well-formed and binds `t` to a temporary object
+whose lifetime is extended. `VAL<U>` is `declval<U>()` for a reference
+type `U` and otherwise a prvalue of type `U` ([meta.unary.prop]/5).
+
+A prvalue that the reference binds without a user-defined conversion is
+materialized, and the reference binds that temporary. A glvalue it binds
+directly is no temporary. Through a converting constructor the result is
+a prvalue of the constructor's class, and a temporary; through a
+conversion function it is one unless the function's type is a reference,
+when the reference binds what the function returns
+([dcl.init.ref]/5). The trait reads the declared type of the conversion
+function and nothing of what it returns a reference to. A conversion
+between two different non-class types is outside the fragment's
+sequences and is left to the oracle. -/
+@[std rule "meta.unary.prop#5" "dcl.init.ref#5" "class.temporary#6"]
+def referenceConstructsFromTemporary (p : Program) (t u : Ty) : Subst Bool :=
+  if !t.isRef || u.isVoid || u.isFunction then .ok false
+  else
+    let a := declval u
+    let src := a.ty.stripConst
+    let dst := t.referred.stripConst
+    if !src.isClass && !dst.isClass && src != dst then
+      .soft s!"conversion between {repr src} and {repr dst} is outside the fragment"
+    else
+      match p.ics .direct a t with
+      | none | some .ambiguous => .ok false
+      | some (.standard _) => .ok (!u.isRef)
+      | some (.userDefined _ (_, .constructor ..) _) => .ok true
+      | some (.userDefined _ (_, .function target ..) _) => .ok (!target.isRef)
+
+/-- `struct T {}; struct S { S(const T&); };`
+`struct Into { operator int&(); }; struct Makes { operator int() const; };` -/
+def temporaryProgram : Program :=
+  [ .class "T", .class "S", .converting (.named "S") (.constructor (.lref (.const (.named "T"))))
+  , .class "Into", .converting (.named "Into") (.function (.lref (.named "int")))
+  , .class "Makes", .converting (.named "Makes") (.function (.named "int")) ]
+
+/-- The trait on the cases that matter to a handle. `const int&` binds a
+temporary from a prvalue `int` and none from an lvalue or an xvalue;
+`int&` binds no prvalue at all, and `int&&` binds one. A converting
+constructor makes a temporary whatever the argument's category. A
+conversion function to a reference type makes none, even from a prvalue
+of its class; one to an object type makes one, even from an lvalue. -/
+@[std theorem "meta.unary.prop#5" "dcl.init.ref#5"]
+theorem reference_constructs_from_temporary_cases :
+    let int : Ty := .named "int"
+    let p := temporaryProgram
+    p.referenceConstructsFromTemporary (.lref (.const int)) int = .ok true ∧
+    p.referenceConstructsFromTemporary (.lref (.const int)) (.lref int) = .ok false ∧
+    p.referenceConstructsFromTemporary (.lref (.const int)) (.rref int) = .ok false ∧
+    p.referenceConstructsFromTemporary (.lref int) int = .ok false ∧
+    p.referenceConstructsFromTemporary (.rref int) int = .ok true ∧
+    p.referenceConstructsFromTemporary int int = .ok false ∧
+    p.referenceConstructsFromTemporary (.lref (.const (.named "S"))) (.lref (.named "T")) = .ok true ∧
+    p.referenceConstructsFromTemporary (.lref (.const (.named "S"))) (.named "T") = .ok true ∧
+    p.referenceConstructsFromTemporary (.lref int) (.named "Into") = .ok false ∧
+    p.referenceConstructsFromTemporary (.lref (.const int)) (.lref (.named "Makes")) = .ok true := by decide
+
 /-! ## The program's answer -/
 
 /-- The program's answer to a trait on its arguments, once substituted:

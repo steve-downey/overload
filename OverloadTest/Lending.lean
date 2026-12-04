@@ -25,4 +25,26 @@ private def int : Ty := .named "int"
 -- A claim is for one type.
 #guard declared [(warrant, [Pointers.cHandle])] Pointers.cHandle && !declared [(warrant, [Pointers.cHandle])] cBox
 
+-- The type the refusal test asks about, for an owned and a lent argument.
+#guard [Held.lvalue, .constLvalue, .rvalue, .constRvalue].map (tested int) ==
+  [.lref int, .lref (.const int), int, .const int]
+#guard [Held.lvalue, .constLvalue, .rvalue, .constRvalue].map (tested (.lref int)) ==
+  [.lref int, .lref int, .lref int, .lref int]
+-- An owner is refused on its way out and not otherwise; a handle never.
+#guard [Held.lvalue, .constLvalue, .rvalue, .constRvalue].map (refuses Proxy.model.program (.lref (.const int)) int) ==
+  [false, false, true, true]
+#guard [Held.lvalue, .constLvalue, .rvalue, .constRvalue].map
+  (refuses Proxy.model.program (.lref (.const int)) (.lref int)) == [false, false, false, false]
+-- Asked of the accessor's type, the trait refuses nothing.
+#guard [Held.lvalue, .constLvalue, .rvalue, .constRvalue].map
+  (refusesOnAccessor Proxy.model.program (.lref (.const int)) (Read.supplied int)) == [false, false, false, false]
+-- Each lend under each rule, and whether it reaches the hazard.
+#guard [Proxy.ownerBlockEnds, Proxy.alternativeChanges, Proxy.constRefParameter, Proxy.valueResultHandle,
+    Proxy.loanToParameter, Proxy.lentUnit, Proxy.rvalueOwner, Proxy.convertsIntoItself, Proxy.convertsToReferent,
+    Proxy.convertsToTemporary].map (fun l => (Proxy.accepts .refusal l, Proxy.accepts .declaration l, Proxy.reaches l)) ==
+  [(true, true, true), (true, true, true), (true, true, true), (true, true, true), (false, false, false),
+   (false, false, false), (false, false, true), (true, false, true), (true, false, false), (false, true, true)]
+-- The handle's referent is read after the temporary handle is gone.
+#guard Pointers.value (Object.Machine.run Proxy.model Proxy.convertsToReferent.trace) "v" == some (.int 7)
+
 end OverloadTest.Lending

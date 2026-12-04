@@ -79,9 +79,13 @@ and the Standard's examples under [class.temporary]/6 as theorems. The
 same checks pass. Stage lending-warrant landed after that, the first
 that is all on the lending side: `Read`, the three facts as checks on
 runs, `Lending.warrant` as a `Semantic`, and the consumer that is safe
-under a true claim and reads released storage under a false one. Next
-is stage lending-proxy: the refusal test as a rule on types, compared
-with the hazard the machine reports and with the declaration.
+under a true claim and reads released storage under a false one. Stage
+lending-proxy landed after that: the trait
+`reference_constructs_from_temporary`, the refusal test and the
+declaration as rules over lends, and the comparison with the hazard in
+both directions, alone and together. Its emitted cases are owed, for
+the reason in [lending-proxy](decisions.md#lending-proxy). Next is stage
+loan-ledger: the token checker, kept apart from everything else.
 
 From stage temporaries on, each stage is a branch stacked on the one
 before and a pull request against it, at the author's direction. The

@@ -2,6 +2,7 @@
 -- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 import Overload.Lending.Owning
 import Overload.Lending.Warrant
+import Overload.Lending.Proxy
 
 /-!
 # The lending side
