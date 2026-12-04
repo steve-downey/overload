@@ -189,6 +189,10 @@ object_base_subobject_not_replaced.cpp g++-15
 object_base_subobject_not_replaced.cpp clang++-24
 object_base_destroyed_replaced_complete.cpp g++-15
 object_base_destroyed_replaced_complete.cpp clang++-24
+# Clang 21, which CI pins, accepts both as Clang 18 and Clang 24 do
+# (4 December 2026).
+object_base_subobject_not_replaced.cpp clang++-21
+object_base_destroyed_replaced_complete.cpp clang++-21
 # libstdc++ 15 has no std::is_implicit_lifetime (findings.md).
 trait_implicit_lifetime_aggregate.cpp g++-15
 trait_implicit_lifetime_reference.cpp g++-15
