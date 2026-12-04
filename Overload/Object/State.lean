@@ -188,6 +188,9 @@ structure State where
   refs : List NamedRef := []
   /-- The reference members of the objects created so far. -/
   memberRefs : List MemberRef := []
+  /-- The temporary objects of the full-expression being evaluated that
+  no reference has extended, in order of creation. -/
+  temps : List ObjId := []
   /-- The special cases about references this run has used, in order of
   first use (`decisions.md#reference-special-cases`). -/
   specials : List Special := []

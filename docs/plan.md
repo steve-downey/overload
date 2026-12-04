@@ -240,7 +240,7 @@ and phase 17, as a draft, on 4 December 2026.
 | 14 Virtual functions, exception specifications, aggregates | Three stages, one each: virtual and pure virtual functions, overriding by correspondence, polymorphic and abstract classes, and their effect on triviality and layout; exception specifications on every function, the implicit ones of the special members, and the `is_nothrow_` traits; aggregates, their elements as the model's class values, brace and parenthesized aggregate initialization, and `is_aggregate` and `is_implicit_lifetime`. See [below](#phase-14-virtual-functions-exception-specifications-and-aggregates). | `is_polymorphic`, `is_abstract`, `has_virtual_destructor`, every `is_nothrow_` trait, `is_aggregate` and `is_implicit_lifetime` are computed from cited rules and agree with GCC and Clang on the emitted cases; the class value is the aggregate's element list; the encoding's instance types are aggregates with non-throwing special members. Settles virtual-fragment, exception-specification-fragment and aggregate-fragment. | 12, 13 |
 | 15 Class templates and their members | Class templates with bases and members declared for the current instantiation; a specialization's members by substitution when it is looked into, the implicit instantiation of declarations; member templates of class templates; member lookup, the call on an object, the special members and the traits over specializations; the member call with its implied object argument; the point of instantiation of a specialization; the encoding's derivation base as the class template it is, and the operation object's constraint as a resolved member call. See [below](#phase-15-class-templates-and-their-members). | The member search of a specialization is computed from the template's declarations by cited rules; `is_invocable` of a specialization callee is computed and the class-callee residue is closed; the traits of specializations agree with GCC and Clang on the emitted cases; the operation object's constraint is resolved, not assumed, and the accurate-members obligation is a theorem for the reduced encoding. Settles class-template-members. | 9, 12 |
 | 16 The object model | Storage, objects and their lifetime, initialization and destruction, as an abstract machine over the type system's classes: storage durations, bytes with indeterminate and erroneous values, storage reuse and transparent replacement, implicit object creation, unions, `std::launder`, `std::start_lifetime_as` and `std::start_lifetime`, block exit. See [below](#phase-16-the-object-model). | The Standard's examples for `std::launder` and transparent replacement run through the machine with their stated outcomes; the access judgement has both forms and they agree; the initialization profile is stated against the hazard it is meant to prevent and shown neither sound nor complete, each direction a trace. Settles object-model, object-fragment, object-representation, implicit-creation, initialization-profile. | 12, 14 |
-| 17 Owning and lending | Open: stages destruction-period, pointer-members and references landed 4 December 2026. On the object model: destructors with bodies and the period of destruction, pointers held by objects, references as bindings, temporaries with lifetime extension and its exceptions; then, apart from the Standard side, owning as the destructor's reach, a handle, the three facts a lender warrants, the refusal test as a checker over traces, and a token ledger. See [below](#phase-17-owning-and-lending). | Owning is a definition on runs and separates two classes with the same members; the Standard's examples for lifetime extension run with their stated outcomes; the lending declaration is a semantic requirement that `#owes` reports; the refusal test is shown neither sound nor complete against dangling, each direction a trace. Settles owning-definition, lending-side, pointer-members, reference-representation, reference-special-cases, lending-proxy, loan-ledger. | 16 |
+| 17 Owning and lending | Open: stages destruction-period, pointer-members, references and temporaries landed 4 December 2026. On the object model: destructors with bodies and the period of destruction, pointers held by objects, references as bindings, temporaries with lifetime extension and its exceptions; then, apart from the Standard side, owning as the destructor's reach, a handle, the three facts a lender warrants, the refusal test as a checker over traces, and a token ledger. See [below](#phase-17-owning-and-lending). | Owning is a definition on runs and separates two classes with the same members; the Standard's examples for lifetime extension run with their stated outcomes; the lending declaration is a semantic requirement that `#owes` reports; the refusal test is shown neither sound nor complete against dangling, each direction a trace. Settles owning-definition, lending-side, pointer-members, reference-representation, reference-special-cases, lending-proxy, loan-ledger. | 16 |
 
 Phase 6 can begin as soon as phase 4 closes. Phase 5 is on the critical
 path only for the function-call surface and the by-value explicit-instance
@@ -1102,6 +1102,35 @@ Status, 15 October 2026:
   reference bound by a constructor's mem-initializer, reference
   parameters, a binding to a base subobject, relation forms, and
   differential cases.
+
+- Phase 17, stage temporaries, landed 4 December 2026. A temporary
+  object is in `State.temps` until `Op.endFullExpression`, which
+  destroys those left in reverse order, as a block of their own. A
+  reference initializer can now be a prvalue, materialized when bound; a
+  scalar of another type, converted and materialized; and a member of
+  either. `Site` is where a reference is bound and `Site.fate` is what
+  becomes of a temporary bound there: two sites extend, three leave it
+  to the full-expression, three make the binding ill-formed
+  (`Reference.fates`). Extension moves the temporary to the innermost
+  block. Functions gain reference parameters and reference results,
+  constructors gain mem-initializers for reference members, and the
+  model default member initializers for them.
+  `Overload/Object/Temporaries.lean` has the theorems, the Standard's
+  examples among them: `extended_temporary_persists`,
+  `member_of_temporary_extends_whole`, `converted_binding_is_a_copy`,
+  `moved_temporary_dangles`, `parameter_binding_does_not_extend`,
+  `passed_through_dangles`, `braced_aggregate_extends`,
+  `new_initializer_dangles`, `parenthesized_aggregate_dangles`,
+  `mem_initializer_temporary`, `default_member_initializer_temporary`,
+  `returned_temporary`. `Overload.Lending.Extended` has
+  `extended_reference_owns` and `lvalue_reference_does_not_own`: two
+  references of one declared type, of which the end of one destroys an
+  object and the end of the other destroys nothing. Every special case
+  of the list is now used by some run or refused by one, except implicit
+  move and the forwarding reference, which are on the type side. Owed:
+  emitted cases with constant evaluation as the oracle; the recursive
+  extension through a reference member of a temporary aggregate; a
+  prvalue of a class whose constructor has a body; relation forms.
 
 ## Target theorems
 
@@ -3340,7 +3369,9 @@ December 2026, one at a time.
    extension and its three exceptions, the ill-formed bindings, the
    Standard's examples under [class.temporary]/6 as theorems,
    `extended_reference_owns`; emitted cases with constant evaluation as
-   the oracle.
+   the oracle. Landed 4 December 2026, without the emitted cases, which
+   are owed. The ill-formed bindings are reported by the run that
+   reaches them, as every ill-formed program of the object model is.
 6. <a id="lending-warrant"></a>lending-warrant: `Overload/Lending/`: `Read`,
    the three predicates, `Lending.warrant` as a `Semantic`, the warrant
    theorems, the layering rule, the obligations row.

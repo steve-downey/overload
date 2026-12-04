@@ -41,6 +41,9 @@ structure Model where
   ctorInits : List (Ty × List (Nat × Int)) := []
   /-- The functions a trace may call. -/
   functions : List FunDef := []
+  /-- The default member initializers of members of reference type: the
+  class, the member's name, the initializer. -/
+  refDefaults : List (Ty × String × RefInit) := []
   /-- Constructors with bodies. A class with an entry is constructed in
   two phases (`Machine.construct`); a class without one is handled by
   `ctorInits`, as before. -/

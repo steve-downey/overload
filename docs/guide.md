@@ -1406,6 +1406,25 @@ charter, and the decisions are `object-model`, `object-fragment`,
   `reference_member_deletes_assignment`,
   `named_rvalue_does_not_bind_rvalue`, `named_rvalue_binds_lvalue`,
   `rvalue_member_of_rvalue_reads_lvalue`, `collapsed_declaration`.
+- `Temporaries`: temporary objects and the references bound to them.
+  `State.temps` holds the temporaries of the full-expression;
+  `Op.endFullExpression` destroys them, and `Op.temporary` makes one
+  with no reference declared here to bind it. A `RefInit` may be a
+  prvalue, a converted scalar, or a member of another initializer, and
+  `Machine.glvalue` returns the temporary a glvalue was obtained
+  through. `Site` and `Site.fate`, in `Reference`, are the rule of
+  [class.temporary]/6 with its exceptions and the three ill-formed
+  bindings; `Machine.bindRef` applies it. A function has `refParams` and
+  `retRef`, a constructor `refInits`, the model `refDefaults`. The
+  theorems: `temporary_ends_with_full_expression`,
+  `extended_temporary_persists`,
+  `extended_temporary_ends_with_reference`, `rvalue_reference_extends`,
+  `member_of_temporary_extends_whole`, `converted_binding_is_a_copy`,
+  `moved_temporary_dangles`, `parameter_binding_does_not_extend`,
+  `passed_through_dangles`, `braced_aggregate_extends`,
+  `new_initializer_dangles`, `parenthesized_aggregate_dangles`,
+  `mem_initializer_temporary`, `default_member_initializer_temporary`,
+  `mem_initializer_to_member`, `returned_temporary`.
 - `Functions`: the profile across calls. The model's functions include
   `destroy(C* p)` with a plain parameter, `init(int* p [[must_init]])`,
   `read_fn [[now_init]]`, `alloc [[ref_to_uninit]]()`, and `reset` and
@@ -1910,7 +1929,13 @@ not own its referent and its reach is itself alone
 (`reference_member_does_not_own`), the referent outlives it
 (`referent_outlives_holder`), and it differs from `Handle` in
 assignment, deleted for the one and rebinding for the other
-(`reference_and_handle_differ_in_assignment`).
+(`reference_and_handle_differ_in_assignment`). Namespace `Extended` has
+the reference that owns. A reference is no object and has no `reach`,
+so `endedBy` reads what an operation destroys off two runs. The end of
+`const int& r = 1;` destroys the temporary (`extended_reference_owns`),
+the end of `const int& r = x;` destroys nothing
+(`lvalue_reference_does_not_own`), and a reference parameter bound to a
+temporary does not own it (`parameter_reference_does_not_own`).
 
 ## From theorems to obligations
 

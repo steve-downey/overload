@@ -435,7 +435,7 @@ def checkOp (m : Model) (a : Annotations) (c : CheckState) : Op → CheckState
     | some (ref, _) =>
       if !a.rules.byteStoresAllowed && markOf m a c ref == .uninit then c.violate (.memberAssignment q) else c
     | none => c.violate (.unbound q)
-  | .call x f args =>
+  | .call x f args _ =>
     -- The call affects the arguments only through the callee's
     -- attributes ([profiles.init.analysis]/1 note): a plain parameter
     -- wants an initialized argument, a `[[ref_to_uninit]]` or
@@ -468,7 +468,7 @@ def checkOp (m : Model) (a : Annotations) (c : CheckState) : Op → CheckState
   -- as if these operations were not there.
   | .nullPtr .. | .loadPtr .. | .storePtr .. | .assign .. => c
   -- Nor for references (phase 17, stage references).
-  | .ref .. | .useRef .. | .varRefs .. | .refMember .. => c
+  | .ref .. | .useRef .. | .varRefs .. | .refMember .. | .newRefs .. | .temporary .. | .endFullExpression => c
   | .beginBlock => { c with blocks := [] :: c.blocks }
   | .endBlock =>
     match c.blocks with

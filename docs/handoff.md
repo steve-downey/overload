@@ -72,10 +72,19 @@ and the `unique_ptr` shape and `Overload.Lending.Held` for what each
 owns. Stage references landed after it: a reference is a binding of the
 state with no object, `Overload/Object/Reference.lean` has the value
 categories and the fourteen special cases, and a run records the ones
-it used in `State.specials`. The same checks pass. Next is stage
-temporaries: `Op.temporary`, `Op.endFullExpression`, lifetime extension
-and its exceptions, the binding that converts, reference parameters,
-and a reference bound in a mem-initializer.
+it used in `State.specials`. Stage temporaries landed after that:
+temporaries of a full-expression, the eight binding sites and what each
+does with a temporary (`Site.fate`), reference parameters and results,
+and the Standard's examples under [class.temporary]/6 as theorems. The
+same checks pass. Next is stage lending-warrant, the first that is all
+on the lending side: `Read`, the three predicates, and
+`Lending.warrant` as a `Semantic`.
+
+From stage temporaries on, each stage is a branch stacked on the one
+before and a pull request against it, at the author's direction. The
+stack starts at `lending-plan`, on the object model's pull request.
+`ccr-2a666569-5tbcud` is kept at the top of the stack by merge, since
+the model document in steve-downey/expected links into it.
 
 ## How the work runs
 

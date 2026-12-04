@@ -137,6 +137,14 @@ inductive Why where
   aggregate whose reference elements are not each initialized
   ([dcl.init.ref]/1, [dcl.init.aggr]/6). -/
   | referenceUninitialized
+  /-- A reference bound to a temporary expression where the Standard
+  makes that ill-formed: in a mem-initializer, from a default member
+  initializer, or in a return statement ([class.base.init]/8, /13,
+  [stmt.return]/6). -/
+  | bindsTemporary (rule : Special)
+  /-- A program the fragment cannot run, though the Standard can: a
+  prvalue of a class whose constructor has a body. -/
+  | outsideFragment
   /-- A name the program never bound. -/
   | unbound (name : String)
   /-- A call of a function the model does not define, with the wrong

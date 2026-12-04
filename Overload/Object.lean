@@ -16,6 +16,7 @@ import Overload.Object.Construction
 import Overload.Object.Destruction
 import Overload.Object.Pointers
 import Overload.Object.References
+import Overload.Object.Temporaries
 import Overload.Object.Emit
 
 /-!

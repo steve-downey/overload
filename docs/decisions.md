@@ -125,6 +125,9 @@ transcription.
   executable only. `Reference.memberAccess`, `idExpression` and
   `bindsDirectly` are functions with no relation beside them: each is a
   case split on a category and a type, and a relation would restate it.
+- 2026-12-04 — `materialize`, `bindMembers` and the reference clauses
+  of `call` and `construct` are executable only. `Site.fate` is a
+  function with no relation beside it.
 
 ---
 
@@ -1419,6 +1422,12 @@ constructor, which is a stage of its own.
   block scope or as members of an aggregate, bound directly. Still out:
   reference parameters and results, references of static storage
   duration, and binding to a base subobject or through a conversion.
+- 2026-12-04 — Temporary objects join the fragment, with the
+  full-expression as an operation, reference parameters and results of
+  functions, and mem-initializers for reference members. Still out: a
+  prvalue of a class with a constructor body, arrays, by-value
+  parameters and results, and what leaves a full-expression by an
+  exception.
 
 ---
 
@@ -1692,6 +1701,12 @@ definition on objects, and shared owners out.
   member is not in its holder's reach, and is not an object that could
   be. Owning is asked of objects, so it is not asked of a reference at
   all until a reference extends a temporary.
+- 2026-12-04 — Stage temporaries landed: `Lending.Extended`. The
+  definition is on objects and a reference is none, so "this reference
+  owns" is stated by `endedBy`, the objects an operation ends, read off
+  two runs. It is the same idea as `reach` and not the same function;
+  if lending-warrant needs one notion for both, this is where they
+  meet.
 
 ---
 
@@ -1813,6 +1828,13 @@ that should not have been one.
   reference member is bound by `Op.varRefs`, aggregate initialization,
   alone; a mem-initializer is owed to stage temporaries, which needs
   one for [class.base.init]/8.
+- 2026-12-04 — Stage temporaries landed. An extended temporary joins
+  the innermost block at the binding, so it is destroyed with the
+  reference and in reverse order with the block's objects; the binding
+  keeps no record of it. A reference parameter is a named reference of
+  the callee's block, bound in the caller. A returned reference is
+  bound before the callee's block ends and read after, so one to a
+  local comes back referring to nothing.
 
 ---
 
@@ -1868,6 +1890,23 @@ the proposed list.
   a reference member read through an rvalue holder. A reference member
   deleting assignment is ill-formed before there is a state to record
   it in.
+- 2026-12-04 — Stage temporaries landed. `Site` is the eight places a
+  reference is bound and `Site.fate` what each does with a temporary:
+  extend, leave to the full-expression, or refuse. The fate is a
+  function of the site alone, which is the incoherence stated as a
+  type: nothing about the reference or the temporary enters. A run
+  records extension and each exception it used; an ill-formed binding
+  carries its rule in the reason, `Why.bindsTemporary`. Three results
+  to carry to the model document. The same declared type owns or does
+  not by the value category of its initializer
+  (`extended_reference_owns`, `lvalue_reference_does_not_own`). A
+  temporary that passes through a function, `std::move` or one that
+  returns its parameter, is extended by nothing
+  (`moved_temporary_dangles`, `passed_through_dangles`). And the return
+  statement refuses a temporary and accepts a local, which dangles the
+  same (`returned_temporary`). Not modelled: the recursive extension of
+  a temporary bound to a reference member of a temporary aggregate, and
+  the contexts of [class.temporary]/7 to /10.
 
 ---
 

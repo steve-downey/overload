@@ -51,8 +51,23 @@ inductive RefInit where
   /-- `(*p).m`, or `std::move(*p).m` with `holder` an xvalue, for a
   member `m` of reference type: an lvalue either way ([expr.ref]/8). -/
   | member (p : String) (m : String) (holder : Cat := .lvalue)
+  /-- `T{init}`, a prvalue: binding a reference to it materializes a
+  temporary object ([conv.rval]/1, [class.temporary]/2). -/
+  | prvalue (ty : Ty) (init : Init := .value)
+  /-- `*p` where a reference to `T` is wanted and `*p` is a scalar of
+  another type: the value is converted to a prvalue of type `T`, and
+  the reference binds to the temporary materialized from it and not to
+  `*p` ([dcl.init.ref]/5). -/
+  | converted (p : String) (ty : Ty)
+  /-- `e.m` for the element `i` of a class glvalue `e`: an lvalue when
+  `e` is one and an xvalue otherwise ([expr.ref]/8). When `e` is a
+  temporary expression so is this ([class.temporary]/6). -/
+  | sub (e : RefInit) (i : Nat)
   deriving Repr, DecidableEq, Inhabited
 
+attribute [std rule "conv.rval#1" "class.temporary#2"] RefInit.prvalue
+attribute [std rule "dcl.init.ref#5"] RefInit.converted
+attribute [std rule "expr.ref#8" "class.temporary#6"] RefInit.sub
 attribute [std rule "expr.unary.op#1"] RefInit.lvalue
 attribute [std rule "forward#10"] RefInit.xvalue
 attribute [std rule "expr.prim.id.unqual#12"] RefInit.name
@@ -134,15 +149,29 @@ inductive Op where
   each is bound to its initializer, by name and in declaration order,
   and every other element is initialized from an empty initializer
   list. -/
-  | varRefs (x : String) (ty : Ty) (inits : List (String × RefInit))
+  | varRefs (x : String) (ty : Ty) (inits : List (String × RefInit)) (paren : Bool := false)
+  /-- `T* x = new T{inits};` for the same aggregate. -/
+  | newRefs (x : String) (ty : Ty) (inits : List (String × RefInit))
+  /-- `T{init}` materialized as a temporary object where no reference
+  declared here binds it: an argument for a reference parameter of a
+  function the model does not define, or the operand of `std::move`.
+  `x` points to it. It is destroyed at the end of the full-expression
+  ([class.temporary]/4). -/
+  | temporary (x : String) (ty : Ty) (init : Init := .value)
+  /-- `;`: the full-expression ends, and the temporary objects created
+  in it and not extended are destroyed, in reverse order of creation
+  ([class.temporary]/4, [intro.execution]/5). -/
+  | endFullExpression
   /-- `U* x = &(*p).m;` for a member `m` of reference type: the address
   of what it refers to. -/
   | refMember (x : String) (p : String) (m : String) (holder : Cat := .lvalue)
   /-- `x = f(args);`: a call of the function `f` of the model with
   pointer arguments, binding `x` to the pointer it returns, if any. The
   body runs in its own block with its own names, on the caller's
-  objects. -/
-  | call (x : Option String) (f : String) (args : List String)
+  objects. `refs` initializes the callee's reference parameters; a
+  function that returns a reference gives `x` the address of what it
+  refers to. -/
+  | call (x : Option String) (f : String) (args : List String) (refs : List RefInit := [])
   /-- `{`: a block begins. -/
   | beginBlock
   /-- `}`: the block's automatic objects are destroyed in reverse order
@@ -152,7 +181,9 @@ inductive Op where
 
 attribute [std rule "dcl.init.ref#1" "dcl.init.ref#2" "dcl.ref#4"] Op.ref
 attribute [std rule "expr.type#1" "dcl.ref#5"] Op.useRef
-attribute [std rule "dcl.init.aggr#5" "dcl.init.aggr#6"] Op.varRefs
+attribute [std rule "dcl.init.aggr#5" "dcl.init.aggr#6"] Op.varRefs Op.newRefs
+attribute [std rule "class.temporary#1" "class.temporary#4" "conv.rval#1"] Op.temporary
+attribute [std rule "class.temporary#4" "intro.execution#5"] Op.endFullExpression
 attribute [std rule "expr.ref#8"] Op.refMember
 attribute [std rule "basic.stc.auto#1" "dcl.attr.indet#1" "basic.indet#1"] Op.var
 attribute [std rule "basic.stc.static#1" "basic.start.static#2"] Op.staticVar
@@ -187,6 +218,11 @@ structure FunDef where
   params : List (String × Ty) := []
   body : Trace := []
   ret : Option String := none
+  /-- The reference parameters, by name, with their declared types. -/
+  refParams : List (String × Ty) := []
+  /-- For a function that returns a reference: the return type and the
+  operand of its return statement. -/
+  retRef : Option (Ty × RefInit) := none
   deriving Repr, DecidableEq, Inhabited
 
 
@@ -210,6 +246,9 @@ default-initialization; then the body runs. -/
 structure CtorDef where
   cls : Ty
   memInits : List (Nat × MemInit) := []
+  /-- The mem-initializers of the members of reference type, by name.
+  `this` points to the object under construction. -/
+  refInits : List (String × RefInit) := []
   body : Trace := []
   deriving Repr, DecidableEq, Inhabited
 

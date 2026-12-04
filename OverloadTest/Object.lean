@@ -294,3 +294,47 @@ private def xr : Trace := [.var "x" int (.scalar 3), .addr "px" "x"]
 #guard run withRefs [.var "x" int (.scalar 3), .addr "px" "x", .newObject "y" int (.scalar 1),
   .varRefs "h" cRf [("r", .lvalue "y"), ("c", .lvalue "px")], .addr "ph" "h", .delete "y",
   .refMember "p" "ph" "c", .read "v" "p", .refMember "q" "ph" "r", .read "w" "q"] == .undefined .invalidPointer
+
+/-! Temporaries: destroyed with their full-expression unless a binding
+site extends them. -/
+private def cTd : Ty := .named "Td"
+private def cTr : Ty := .named "Tr"
+/-- `struct Td { ~Td() { } int n; }; struct Tr { const Td& t; };`
+`void use(const Td& a, const Td& b) {}` -/
+private def withTemps : Model :=
+  { model with
+      program := model.program ++
+        [ .class "Td", .special cTd { kind := .dtor }, .member cTd { name := "n", ty := int }
+        , .class "Tr", .member cTr { name := "t", ty := .lref (.const cTd) } ]
+      dtors := model.dtors ++ [ { cls := cTd, body := [.member "pn" "this" 0, .read "seen" "pn"] } ]
+      functions := model.functions ++
+        [ { name := "use", refParams := [("a", .lref (.const cTd)), ("b", .lref (.const cTd))] } ] }
+private def aliveCount (b : Behavior State) : Option Nat :=
+  b.state?.map fun s => (s.objects.filter (·.life == .alive)).length
+-- A temporary of a class with a destructor body is destroyed by it at the end of the full-expression.
+#guard aliveCount (run withTemps [.temporary "t" cTd .value]) == some 2
+#guard aliveCount (run withTemps [.temporary "t" cTd .value, .endFullExpression]) == some 0
+-- Two temporaries of one full-expression, both arguments, both gone after it and not before.
+#guard aliveCount (run withTemps [.call none "use" [] [.prvalue cTd .value, .prvalue cTd .value]]) == some 4
+#guard aliveCount (run withTemps [.call none "use" [] [.prvalue cTd .value, .prvalue cTd .value],
+  .endFullExpression]) == some 0
+-- The wrong number of reference arguments is no call.
+#guard run withTemps [.call none "use" [] [.prvalue cTd .value]] == .illFormed (.badCall "use")
+-- An extended temporary with a destructor body is destroyed at block exit, after the full-expression.
+#guard aliveCount (run withTemps [.beginBlock, .ref "r" (.lref (.const cTd)) (.prvalue cTd .value),
+  .endFullExpression]) == some 2
+#guard aliveCount (run withTemps [.beginBlock, .ref "r" (.lref (.const cTd)) (.prvalue cTd .value),
+  .endFullExpression, .endBlock]) == some 0
+-- An aggregate's reference member extends its temporary to the aggregate's block.
+#guard aliveCount (run withTemps [.beginBlock, .varRefs "h" cTr [("t", .prvalue cTd .value)], .endFullExpression])
+  == some 3
+#guard aliveCount (run withTemps [.beginBlock, .varRefs "h" cTr [("t", .prvalue cTd .value)], .endFullExpression,
+  .endBlock]) == some 0
+-- An end of full-expression with no temporaries does nothing, and ends no reference.
+#guard value (run withTemps [.var "x" int (.scalar 3), .addr "px" "x", .ref "r" (.lref int) (.lvalue "px"),
+  .endFullExpression, .endFullExpression, .useRef "p" "r", .read "v" "p"]) "v" == some (.int 3)
+-- A conversion needs two different scalar types.
+#guard run withTemps [.var "x" int (.scalar 3), .addr "px" "x",
+  .ref "r" (.lref (.const int)) (.converted "px" int)] == .illFormed .cannotBind
+-- A prvalue of a class with a constructor body is outside the fragment.
+#guard run { withTemps with ctors := [{ cls := cTd }] } [.temporary "t" cTd .value] == .illFormed .outsideFragment

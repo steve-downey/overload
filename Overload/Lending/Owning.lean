@@ -1,6 +1,6 @@
 -- Overload/Lending/Owning.lean                                       -*-lean-*-
 -- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
-import Overload.Object.References
+import Overload.Object.Temporaries
 
 /-!
 # Owning
@@ -189,5 +189,43 @@ theorem reference_and_handle_differ_in_assignment :
       Pointers.holding Pointers.cHandle "b" "x" ++ [.assign "a_" "b_"])).isDefined = true := by decide
 
 end Referred
+
+/-! ## A reference that extends a temporary -/
+
+namespace Extended
+
+open Temporaries
+
+/-- The objects whose lifetime an operation ends: those alive after the
+trace and not after the trace and the operation. A reference is no
+object and has no `reach`; what its end destroys is read off the run. -/
+def endedBy (m : Model) (t : Trace) (op : Op) : Option (List ObjId) :=
+  (run m t).state?.bind fun s => (run m (t ++ [op])).state?.map fun s' =>
+    (List.range s.objects.length).filter fun o => s.alive o && !s'.alive o
+
+/-- `{ const int& r = 1; }`: the end of the reference destroys the
+temporary. Under the definition of owning, a destructor's reach, this
+reference owns. -/
+theorem extended_reference_owns :
+    endedBy model [.beginBlock, .ref "r" (.lref cint) (.prvalue int (.scalar 1)), .endFullExpression] .endBlock =
+      some [0] := by decide
+
+/-- `{ const int& r = x; }`: the end of the reference destroys nothing.
+The declared type is the one above. Whether a reference owns is not in
+its type and not in its declaration: it is in the value category of its
+initializer. -/
+theorem lvalue_reference_does_not_own :
+    endedBy model (x1 ++ [.beginBlock, .ref "r" (.lref cint) (.lvalue "px"), .endFullExpression]) .endBlock =
+      some [] := by decide
+
+/-- A reference parameter of the same type, bound to a temporary, does
+not own it either: the call's end destroys nothing, and the
+full-expression's does. -/
+theorem parameter_reference_does_not_own :
+    endedBy model [.call (some "k") "keep" [] [.prvalue int (.scalar 1)]] .endFullExpression = some [0] ∧
+    (run model [.call (some "k") "keep" [] [.prvalue int (.scalar 1)]]).state?.map
+      (fun s => (s.objects.filter (·.life == .alive)).length) = some 1 := by decide
+
+end Extended
 
 end Overload.Lending

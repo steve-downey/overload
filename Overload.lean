@@ -353,6 +353,23 @@ is the map.
 #audit Overload.Object.References.rvalue_member_of_rvalue_reads_lvalue
 #audit Overload.Object.References.collapsed_declaration
 #audit Overload.Object.References.plain_reference_uses_no_special_case
+#audit Overload.Object.Reference.fates
+#audit Overload.Object.Temporaries.temporary_ends_with_full_expression
+#audit Overload.Object.Temporaries.extended_temporary_persists
+#audit Overload.Object.Temporaries.extended_temporary_ends_with_reference
+#audit Overload.Object.Temporaries.rvalue_reference_extends
+#audit Overload.Object.Temporaries.member_of_temporary_extends_whole
+#audit Overload.Object.Temporaries.converted_binding_is_a_copy
+#audit Overload.Object.Temporaries.moved_temporary_dangles
+#audit Overload.Object.Temporaries.parameter_binding_does_not_extend
+#audit Overload.Object.Temporaries.passed_through_dangles
+#audit Overload.Object.Temporaries.braced_aggregate_extends
+#audit Overload.Object.Temporaries.new_initializer_dangles
+#audit Overload.Object.Temporaries.parenthesized_aggregate_dangles
+#audit Overload.Object.Temporaries.mem_initializer_temporary
+#audit Overload.Object.Temporaries.default_member_initializer_temporary
+#audit Overload.Object.Temporaries.mem_initializer_to_member
+#audit Overload.Object.Temporaries.returned_temporary
 #audit Overload.Lending.Owning.owns_self
 #audit Overload.Lending.Owning.owns_subobjects
 #audit Overload.Lending.Owning.does_not_own_sibling
@@ -368,6 +385,9 @@ is the map.
 #audit Overload.Lending.Referred.reference_member_does_not_own
 #audit Overload.Lending.Referred.referent_outlives_holder
 #audit Overload.Lending.Referred.reference_and_handle_differ_in_assignment
+#audit Overload.Lending.Extended.extended_reference_owns
+#audit Overload.Lending.Extended.lvalue_reference_does_not_own
+#audit Overload.Lending.Extended.parameter_reference_does_not_own
 
 -- Erasing derivation, Mandates, SFINAE, dispatch, access.
 #audit Overload.inheritance_erasure

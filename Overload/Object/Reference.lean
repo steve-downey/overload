@@ -85,6 +85,60 @@ attribute [std rule "dcl.init.ref#5"] Special.convertedTemporary
 attribute [std rule "expr.prim.id.unqual#12" "expr.prim.id.unqual#15"] Special.implicitMove
 attribute [std rule "temp.deduct.call#3" "dcl.ref#7"] Special.forwardingReference
 
+/-- Where a reference is bound. The site decides what becomes of a
+temporary the reference binds to ([class.temporary]/6): nothing else
+about the reference or the temporary does. -/
+inductive Site where
+  /-- The declaration of a reference variable. -/
+  | variable
+  /-- A reference element of an aggregate initialized from a braced
+  list, in a definition. -/
+  | bracedAggregate
+  /-- The same element, initialized from a parenthesized
+  expression-list. -/
+  | parenthesizedAggregate
+  /-- A reference parameter in a function call. -/
+  | parameter
+  /-- A reference in a new-initializer. -/
+  | newInitializer
+  /-- A reference member in a mem-initializer. -/
+  | memInitializer
+  /-- A reference member initialized from its default member
+  initializer by a constructor. -/
+  | defaultMemberInitializer
+  /-- The reference a function returns, in its return statement. -/
+  | returned
+  deriving Repr, DecidableEq, Inhabited
+
+attribute [std rule "class.temporary#6"] Site.variable Site.bracedAggregate Site.parenthesizedAggregate
+  Site.parameter Site.newInitializer
+attribute [std rule "class.base.init#8"] Site.memInitializer
+attribute [std rule "class.base.init#13"] Site.defaultMemberInitializer
+attribute [std rule "stmt.return#6"] Site.returned
+
+/-- What becomes of a temporary a reference binds to. -/
+inductive Fate where
+  /-- It persists for the lifetime of the reference. -/
+  | extended
+  /-- It is destroyed at the end of the full-expression, the reference
+  outliving it or not. -/
+  | fullExpression (exception : Special)
+  /-- The binding is ill-formed. -/
+  | illFormed (rule : Special)
+  deriving Repr, DecidableEq, Inhabited
+
+/-- The fate of a temporary bound at a site ([class.temporary]/6 with
+its three exceptions, [class.base.init]/8 and /13, [stmt.return]/6). -/
+@[std rule "class.temporary#6" "class.base.init#8" "class.base.init#13" "stmt.return#6"]
+def Site.fate : Site → Fate
+  | .variable | .bracedAggregate => .extended
+  | .parenthesizedAggregate => .fullExpression .parenthesizedAggregateException
+  | .parameter => .fullExpression .parameterException
+  | .newInitializer => .fullExpression .newInitializerException
+  | .memInitializer => .illFormed .memInitializerTemporary
+  | .defaultMemberInitializer => .illFormed .defaultMemberInitializerTemporary
+  | .returned => .illFormed .returnedTemporary
+
 namespace Reference
 
 /-- The value category of a class member access `E1.E2` for a non-static
@@ -183,6 +237,19 @@ theorem collapse_table (t : Ty) :
     Ty.collapse (.lref (.lref t)) = .lref t ∧ Ty.collapse (.lref (.rref t)) = .lref t ∧
     Ty.collapse (.rref (.lref t)) = .lref t ∧ Ty.collapse (.rref (.rref t)) = .rref t := by
   simp [Ty.collapse]
+
+/-- Of the eight sites a reference is bound at, two extend the lifetime
+of a temporary, three leave it to the full-expression, and three make
+the binding ill-formed. The declared type of the reference is no part
+of it. -/
+@[std theorem "class.temporary#6"]
+theorem fates :
+    [Site.variable, .bracedAggregate, .parenthesizedAggregate, .parameter, .newInitializer, .memInitializer,
+      .defaultMemberInitializer, .returned].map Site.fate =
+    [.extended, .extended, .fullExpression .parenthesizedAggregateException,
+      .fullExpression .parameterException, .fullExpression .newInitializerException,
+      .illFormed .memInitializerTemporary, .illFormed .defaultMemberInitializerTemporary,
+      .illFormed .returnedTemporary] := rfl
 
 end Reference
 

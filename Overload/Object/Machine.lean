@@ -636,36 +636,87 @@ def refMemberThrough (m : Model) (s : State) (p : Ptr) (name : String) (holder :
         .defined (s, { ty := Reference.memberAccessType p.ty.isConst b.ty, loc := b.loc },
           Reference.memberAccess holder b.ty)
 
-/-- The glvalue a reference initializer denotes, as a pointer to what it
-designates, and its value category. A name of rvalue reference type is
-an lvalue ([expr.prim.id.unqual]/12), and the run notes that it relied
-on it. -/
-@[std rule "expr.prim.id.unqual#12" "expr.type#1" "forward#10"]
-def glvalue (m : Model) (s : State) : RefInit → Behavior (State × Ptr × Cat)
-  | .lvalue p => ptr s p >>= fun p => .defined (s, p, .lvalue)
-  | .xvalue p => ptr s p >>= fun p => .defined (s, p, .xvalue)
+/-- Materialize a prvalue as a temporary object ([conv.rval]/1,
+[class.temporary]/1): an object in storage of its own, recorded among
+the temporaries of the full-expression. -/
+@[std rule "conv.rval#1" "class.temporary#1"]
+def materialize (m : Model) (s : State) (ty : Ty) (init : Init) : Behavior (State × ObjId) :=
+  if (m.ctorOf? ty).isSome then .illFormed .outsideFragment
+  else if m.leavesReference ty init then .illFormed .referenceUninitialized
+  else
+    let (s, r) := obtain s .automatic (List.replicate (m.sizeOf ty) Byte.erroneous) false
+    createObject m s ty r 0 init >>= fun (s, o) => .defined ({ s with temps := s.temps ++ [o] }, o)
+
+/-- The glvalue a reference initializer denotes: a pointer to what it
+designates, its value category, and the temporary object it was
+obtained through, if it is a temporary expression in the sense of
+[class.temporary]/6. A name of rvalue reference type is an lvalue
+([expr.prim.id.unqual]/12), and the run notes that it relied on it. A
+prvalue is materialized ([conv.rval]/1); an lvalue of another scalar
+type is converted and the result materialized, so that the glvalue
+denotes a copy ([dcl.init.ref]/5). -/
+@[std rule "expr.prim.id.unqual#12" "expr.type#1" "forward#10" "conv.rval#1" "dcl.init.ref#5" "class.temporary#6"]
+def glvalue (m : Model) (s : State) : RefInit → Behavior (State × Ptr × Cat × Option ObjId)
+  | .lvalue p => ptr s p >>= fun p => .defined (s, p, .lvalue, none)
+  | .xvalue p => ptr s p >>= fun p => .defined (s, p, .xvalue, none)
   | .name r =>
     match s.ref? r with
     | none => .illFormed (.unbound r)
     | some b =>
       let s := match b.ty with | .rref _ => s.note .namedRvalueIsLvalue | _ => s
-      .defined (s, { ty := b.ty.referred, loc := b.loc }, Reference.idExpression false)
-  | .member p name holder => ptr s p >>= fun p => refMemberThrough m s p name holder
+      .defined (s, { ty := b.ty.referred, loc := b.loc }, Reference.idExpression false, none)
+  | .member p name holder =>
+    ptr s p >>= fun p => refMemberThrough m s p name holder >>= fun (s, p, c) => .defined (s, p, c, none)
+  | .prvalue ty init =>
+    materialize m s ty init >>= fun (s, o) => .defined (s, { ty, loc := .object o }, .xvalue, some o)
+  | .converted p ty =>
+    ptr s p >>= fun p =>
+      if !Model.isScalar ty || !Model.isScalar p.ty || p.ty.stripConst == ty.stripConst then .illFormed .cannotBind
+      else
+        readThrough m s p >>= fun (s, v) =>
+          match v with
+          | .int n =>
+            materialize m s ty (.scalar n) >>= fun (s, o) =>
+              .defined (s.note .convertedTemporary, { ty, loc := .object o }, .xvalue, some o)
+          | _ => .undefined .indeterminateValue
+  | .sub e i =>
+    glvalue m s e >>= fun (s, p, c, origin) =>
+      deref m s p >>= fun (s, o) =>
+        match s.obj? o with
+        | none => .undefined .noObject
+        | some ob =>
+          if ob.ty.stripConst != p.ty.stripConst then .undefined .typeInaccessible
+          else if ob.life != .alive && ob.life != .constructing && ob.life != .destructing then
+            .undefined .outsideLifetime
+          else
+            match (childrenOf s o)[i]? with
+            | none => .illFormed (.unbound "member")
+            | some k =>
+              match s.obj? k with
+              | none => .undefined .noObject
+              | some kb =>
+                .defined (s, { ty := Reference.memberAccessType p.ty.isConst kb.ty, loc := .object k },
+                  Reference.memberAccess c kb.ty, origin)
 
-/-- Bind a reference of type `ty` to an initializer
+/-- Bind a reference of type `ty` to an initializer at a site
 ([dcl.init.ref]/5): directly, to the object the glvalue designates. A
 declared type that is a reference to a reference collapses first
 ([dcl.ref]/7). The glvalue must designate an object, so not through a
 null or invalid pointer ([expr.unary.op]/1), and one that is
 type-accessible through it ([dcl.ref]/6); the object may be outside its
-lifetime. The result is the collapsed type and the object bound. -/
-@[std rule "dcl.init.ref#5" "dcl.ref#7" "dcl.ref#6"]
-def bindRef (m : Model) (s : State) (ty : Ty) (init : RefInit) : Behavior (State × Ty × Loc) :=
+lifetime. When the glvalue is a temporary expression the site decides
+([class.temporary]/6): the temporary is extended to the lifetime of the
+reference, here by joining the innermost block; or it is left to its
+full-expression; or the binding is ill-formed. The result is the
+collapsed type and the object bound. -/
+@[std rule "dcl.init.ref#5" "dcl.ref#7" "dcl.ref#6" "class.temporary#6"]
+def bindRef (m : Model) (s : State) (ty : Ty) (init : RefInit) (site : Site := .variable) :
+    Behavior (State × Ty × Loc) :=
   let ty' := ty.collapse
   let s := if ty' == ty then s else s.note .collapsing
   if !ty'.isRef then .illFormed .referenceUninitialized
   else
-    glvalue m s init >>= fun (s, p, c) =>
+    glvalue m s init >>= fun (s, p, c, origin) =>
       if !Reference.bindsDirectly ty' c p.ty then .illFormed .cannotBind
       else
         deref m s p >>= fun (s, o) =>
@@ -673,7 +724,62 @@ def bindRef (m : Model) (s : State) (ty : Ty) (init : RefInit) : Behavior (State
           | none => .undefined .noObject
           | some ob =>
             if !typeAccessible p.ty ob.ty then .undefined .typeInaccessible
-            else .defined (s, ty', .object o)
+            else
+              match origin, site.fate with
+              | none, _ => .defined (s, ty', .object o)
+              | some t, .extended =>
+                let s := (s.note .lifetimeExtension)
+                .defined (inBlock { s with temps := s.temps.filter (· != t) } t, ty', .object o)
+              | some _, .fullExpression sp => .defined (s.note sp, ty', .object o)
+              | some _, .illFormed sp => .illFormed (.bindsTemporary sp)
+
+/-- Bind the reference members of an aggregate to their initializers,
+by name and in declaration order ([dcl.init.aggr]/5, /6): every one of
+them, and no reference nested in an element, which the initializer list
+of the model cannot reach. -/
+@[std rule "dcl.init.aggr#5" "dcl.init.aggr#6"]
+def bindMembers (m : Model) (s : State) (ty : Ty) (inits : List (String × RefInit)) (site : Site) :
+    Behavior (State × List (String × Ty × Loc)) :=
+  if !m.aggregate ty then .illFormed .notAggregate
+  else if (m.refMembers ty).map (·.name) != inits.map (·.1) || (m.elements ty).any m.holdsReference then
+    .illFormed .referenceUninitialized
+  else
+    ((m.refMembers ty).zip inits).foldl (fun acc (mem, _, init) =>
+      acc >>= fun (s, l) =>
+        bindRef m s mem.ty init site >>= fun (s, ty, loc) => .defined (s, l ++ [(mem.name, ty, loc)]))
+      (.defined (s, []))
+
+/-- Block exit with no destructor body to run: the block's references
+end, its automatic objects are destroyed in reverse order of creation
+([class.dtor]/14), and their storage is released ([basic.stc.auto]/1). -/
+@[std rule "class.dtor#14" "basic.life#11" "basic.stc.auto#1"]
+def endBlockPlain (m : Model) (s : State) : Behavior State :=
+  match s.blocks with
+  | [] => .illFormed .noBlock
+  | b :: bs =>
+    let s := { s.endRefs with blocks := bs }
+    let destroyed : Behavior State := b.reverse.foldl (fun acc o =>
+      acc >>= fun s =>
+        match s.obj? o with
+        | some ob =>
+          if !m.nontrivialDtor ob.ty then .defined s
+          else if ob.life == .alive then .defined (s.endLifetime o)
+          else
+            match s.liveObjectAt ob.ty ob.region ob.offset with
+            | some o' => .defined (s.endLifetime o')
+            | none => .undefined .implicitDestructor
+        | none => .defined s) (.defined s)
+    destroyed >>= fun s =>
+      .defined (b.foldl (fun s o =>
+        match s.obj? o with
+        | some ob => release s ob.region
+        | none => s) s)
+
+/-- The end of a full-expression as a block exit: the temporaries not
+extended are the objects of a block of their own, destroyed in reverse
+order of creation ([class.temporary]/4). -/
+@[std rule "class.temporary#4"]
+def fullExpressionBlock (s : State) : State := { s with blocks := s.temps :: s.blocks, temps := [] }
 
 /-- One step of the machine. -/
 def step (m : Model) (s : State) : Op → Behavior State
@@ -865,57 +971,36 @@ def step (m : Model) (s : State) : Op → Behavior State
     let pd ← ptr s dst
     let ps ← ptr s src
     assignThrough m s pd ps
-  | .call _ f _ => .illFormed (.badCall f)
+  | .call _ f _ _ => .illFormed (.badCall f)
   | .ref r ty init =>
     if s.blocks.isEmpty then .illFormed .noBlock
     else
       bindRef m s ty init >>= fun (s, ty, loc) =>
         .defined { s with refs := { name := r, ty, loc, depth := s.blocks.length } :: s.refs }
-  | .useRef x r => glvalue m s (.name r) >>= fun (s, p, _) => .defined (s.setPtr x p)
+  | .useRef x r => glvalue m s (.name r) >>= fun (s, p, _, _) => .defined (s.setPtr x p)
   | .refMember x q name holder =>
-    glvalue m s (.member q name holder) >>= fun (s, p, _) => .defined (s.setPtr x p)
-  | .varRefs x ty inits =>
+    glvalue m s (.member q name holder) >>= fun (s, p, _, _) => .defined (s.setPtr x p)
+  | .varRefs x ty inits paren =>
     if s.blocks.isEmpty then .illFormed .noBlock
-    else if !m.aggregate ty then .illFormed .notAggregate
-    else if (m.refMembers ty).map (·.name) != inits.map (·.1) || (m.elements ty).any m.holdsReference then
-      .illFormed .referenceUninitialized
     else
-      let bound : Behavior (State × List (String × Ty × Loc)) :=
-        ((m.refMembers ty).zip inits).foldl (fun acc (mem, _, init) =>
-          acc >>= fun (s, l) =>
-            bindRef m s mem.ty init >>= fun (s, ty, loc) => .defined (s, l ++ [(mem.name, ty, loc)]))
-          (.defined (s, []))
-      bound >>= fun (s, l) =>
+      bindMembers m s ty inits (if paren then .parenthesizedAggregate else .bracedAggregate) >>= fun (s, l) =>
         let (s, r) := obtain s .automatic (List.replicate (m.sizeOf ty) Byte.erroneous) false
         createObject m s ty r 0 (.braces []) 1 >>= fun (s, o) =>
           let s := inBlock (s.setName x o) o
           let made : List MemberRef := l.map fun (name, ty, loc) => { holder := o, name, ty, loc }
           .defined { s with memberRefs := s.memberRefs ++ made }
+  | .newRefs x ty inits =>
+    bindMembers m s ty inits .newInitializer >>= fun (s, l) =>
+      let (s, r) := obtain s .dynamic (List.replicate (m.sizeOf ty) Byte.indeterminate) true
+      createObject m s ty r 0 (.braces []) 1 >>= fun (s, o) =>
+        let made : List MemberRef := l.map fun (name, ty, loc) => { holder := o, name, ty, loc }
+        .defined ({ s with memberRefs := s.memberRefs ++ made }.setPtr x { ty, loc := .object o })
+  | .temporary x ty init =>
+    materialize m s ty init >>= fun (s, o) => .defined (s.setPtr x { ty, loc := .object o })
+  | .endFullExpression => endBlockPlain m (fullExpressionBlock s)
   | .beginBlock => .defined { s with blocks := [] :: s.blocks }
-  | .endBlock =>
-    match s.blocks with
-    | [] => .illFormed .noBlock
-    | b :: bs =>
-      let s := { s.endRefs with blocks := bs }
-      -- Implicit destruction, in reverse order of creation ([class.dtor]/14).
-      let destroyed : Behavior State := b.reverse.foldl (fun acc o =>
-        acc >>= fun s =>
-          match s.obj? o with
-          | some ob =>
-            if !m.nontrivialDtor ob.ty then .defined s
-            else if ob.life == .alive then .defined (s.endLifetime o)
-            else
-              match s.liveObjectAt ob.ty ob.region ob.offset with
-              | some o' => .defined (s.endLifetime o')
-              | none => .undefined .implicitDestructor
-          | none => .defined s) (.defined s)
-      destroyed >>= fun s =>
-        .defined (b.foldl (fun s o =>
-          match s.obj? o with
-          | some ob => release s ob.region
-          | none => s) s)
+  | .endBlock => endBlockPlain m s
 
-attribute [std rule "class.dtor#14" "basic.life#11" "basic.stc.auto#1"] step
 
 /-- A call: the callee's parameters are bound to the arguments' pointer
 values with the parameters' pointee types, the callee's body runs in a
@@ -924,29 +1009,47 @@ ends, and the pointer it returns, if any, is read after that, so that a
 pointer to one of its automatic objects comes back invalid. The
 caller's names, pointers and values are restored. `exec` runs the body. -/
 def call (m : Model) (exec : State → Trace → Behavior State) (s : State) (x : Option String) (f : String)
-    (args : List String) : Behavior State :=
+    (args : List String) (refs : List RefInit := []) : Behavior State :=
   match m.function? f with
   | none => .illFormed (.badCall f)
   | some fd =>
-    if fd.params.length != args.length then .illFormed (.badCall f)
+    if fd.params.length != args.length || fd.refParams.length != refs.length then .illFormed (.badCall f)
     else
       let bound : Behavior (List (String × Ptr)) :=
         (fd.params.zip args).foldl (fun acc ((pn, pty), a) =>
           acc >>= fun l => ptr s a >>= fun p => .defined (l ++ [(pn, { p with ty := pty })])) (.defined [])
       bound >>= fun l =>
-        let callee : State :=
-          { s with names := [], ptrs := l, vals := [], blocks := [] :: s.blocks,
-                   refs := s.refs.map (fun (b : NamedRef) => { b with hidden := b.hidden + 1 }) }
-        exec callee fd.body >>= fun s' =>
-          step m s' .endBlock >>= fun s'' =>
-            let result := fd.ret.bind s''.ptr?
-            let back : State :=
-              { s'' with names := s.names, ptrs := s.ptrs, vals := s.vals,
-                         refs := s''.refs.map (fun (b : NamedRef) => { b with hidden := b.hidden - 1 }) }
-            match x, result with
-            | some x, some p => .defined (back.setPtr x p)
-            | some _, none => .illFormed (.badCall f)
-            | none, _ => .defined back
+        -- The reference parameters are initialized in the caller
+        -- ([expr.call]/7): a temporary one binds to stays with the
+        -- caller's full-expression ([class.temporary]/6).
+        let params : Behavior (State × List NamedRef) :=
+          (fd.refParams.zip refs).foldl (fun acc ((rn, rty), init) =>
+            acc >>= fun (s, bs) =>
+              bindRef m s rty init .parameter >>= fun (s, ty, loc) =>
+                .defined (s, { name := rn, ty, loc, depth := s.blocks.length + 1 } :: bs)) (.defined (s, []))
+        params >>= fun (s₁, bs) =>
+          let callee : State :=
+            { s₁ with names := [], ptrs := l, vals := [], temps := [], blocks := [] :: s₁.blocks,
+                      refs := bs ++ s₁.refs.map (fun (b : NamedRef) => { b with hidden := b.hidden + 1 }) }
+          exec callee fd.body >>= fun s' =>
+            -- A returned reference is bound by the return statement,
+            -- before the callee's block ends ([stmt.return]/6).
+            let returned : Behavior (State × Bool) :=
+              match fd.retRef with
+              | none => .defined (s', false)
+              | some (rty, init) =>
+                bindRef m s' rty init .returned >>= fun (s', ty, loc) =>
+                  .defined (s'.setPtr "return" { ty := ty.referred, loc }, true)
+            returned >>= fun (s', byRef) =>
+              step m s' .endBlock >>= fun s'' =>
+                let result := if byRef then s''.ptr? "return" else fd.ret.bind s''.ptr?
+                let back : State :=
+                  { s'' with names := s.names, ptrs := s.ptrs, vals := s.vals, temps := s₁.temps ++ s''.temps,
+                             refs := s''.refs.map (fun (b : NamedRef) => { b with hidden := b.hidden - 1 }) }
+                match x, result with
+                | some x, some p => .defined (back.setPtr x p)
+                | some _, none => .illFormed (.badCall f)
+                | none, _ => .defined back
 
 /-- The object a creation operation just made under construction, if it
 is one: a definition, `new` or placement `new` of a class with a
@@ -1000,7 +1103,25 @@ def construct (m : Model) (exec : State → Trace → Behavior State) (s : State
                       | none => .defined s
                 | none => applyInit m s c e cb.region cb.offset .default >>= fun s => .defined (activate s c))
           (.defined s)
-      initialized >>= fun s =>
+      initialized >>= fun s₀ =>
+        -- The members of reference type: each from its mem-initializer,
+        -- else from its default member initializer, and a temporary
+        -- expression in either is ill-formed ([class.base.init]/8, /13).
+        let refsBound : Behavior State :=
+          (m.refMembers ob.ty).foldl (fun acc mem =>
+            acc >>= fun st =>
+              let bindAt (init : RefInit) (site : Site) : Behavior State :=
+                bindRef m st mem.ty init site >>= fun (st, ty, loc) =>
+                  .defined { st with memberRefs := st.memberRefs ++ [{ holder := o, name := mem.name, ty, loc }] }
+              match cd.refInits.find? (·.1 == mem.name) with
+              | some (_, init) => bindAt init .memInitializer
+              | none =>
+                match m.refDefaults.find? (fun d => d.1 == ob.ty.stripConst && d.2.1 == mem.name) with
+                | some (_, _, init) => bindAt init .defaultMemberInitializer
+                | none => .illFormed .referenceUninitialized)
+            (.defined (s₀.setPtr "this" { ty := ob.ty, loc := .object o }))
+        refsBound >>= fun s₁ =>
+        let s : State := { s₁ with ptrs := s₀.ptrs }
         let callee : State :=
           { s with names := [], ptrs := [("this", { ty := ob.ty, loc := .object o })], vals := [],
                    blocks := [] :: s.blocks }
@@ -1127,7 +1248,10 @@ def exec (m : Model) : Nat → State → Trace → Behavior State
   | fuel + 1, s, op :: ops =>
     let s := { s with clock := s.clock + 1 }
     (match op with
-     | .call x f args => call m (exec m fuel) s x f args
+     | .call x f args refs => call m (exec m fuel) s x f args refs
+     | .endFullExpression =>
+       let s := fullExpressionBlock s
+       if blockRunsDtorBody m s then endBlockWith m (exec m fuel) s else endBlockPlain m s
      | .destroy q =>
        match dtorTarget m s q with
        | some (p, _, _) => destroyWith m (exec m fuel) s p
