@@ -58,9 +58,13 @@ private def int : Ty := .named "int"
 -- With the value right out, the owner has nothing to issue an immunity from.
 #guard Ledger.audit [.own "x", .lend "x" "h" true, .lend "x" "g"] matches .error .notHeld
 #guard Ledger.audit [.own "x", .lend "x" "h", .lend "x" "g", .giveBack "h", .giveBack "g"] matches .ok ()
--- A loan passed on, and returned innermost first.
+-- A copied immunity is one loan: its names go back in any order, and it is out until the last does.
 #guard Ledger.audit [.own "x", .lend "x" "h", .copy "h" "c", .copy "c" "d", .giveBack "d", .giveBack "c",
   .giveBack "h"] matches .ok ()
+#guard Ledger.audit [.own "x", .lend "x" "h", .copy "h" "c", .copy "c" "d", .giveBack "h", .giveBack "c",
+  .giveBack "d"] matches .ok ()
+#guard Ledger.audit [.own "x", .lend "x" "h", .copy "h" "c", .giveBack "h"] matches .error .outstanding
+#guard Ledger.audit [.own "x", .lend "x" "h", .copy "h" "c", .giveBack "h", .read "h"] matches .error .notHeld
 -- Each booked trace, and whether its run is defined.
 #guard [Ledger.ownerBlockEnds, Ledger.alternativeChanges, Ledger.constRefParameter, Ledger.valueResultHandle,
     Ledger.rvalueOwner, Ledger.loanToParameter, Ledger.mutableLoan, Ledger.copiedMutableLoan].map

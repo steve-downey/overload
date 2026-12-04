@@ -2040,3 +2040,11 @@ Saying it costs nothing and turns the ledger's disagreement into a result.
   defined. If a copy is instead a second immunity from the owner, the
   order is free and the theorem goes; nothing else depends on the
   choice.
+- 2026-12-04 — The author took a third reading and dropped the theorem.
+  An immunity is a fact about the object, one per loan. A copy of the
+  handle is a second name for that one fact, not a second immunity, so
+  there is no issuer to return to and no order among the names. The
+  loan is out until the last name is given back
+  (`copied_immunity_is_one_loan`, `loan_is_out_until_the_last_name`). A
+  right is a capability with one holder and is still not copied.
+  `Imbalance.returnedWhileIssued` is gone. Decided by the author.

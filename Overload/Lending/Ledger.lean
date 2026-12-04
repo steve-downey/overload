@@ -18,6 +18,14 @@ as an *immunity*, which prevents change, is not valid for asking for
 one, goes back only to its issuer, and may issue further immunities. A
 path whose books do not balance is an error path.
 
+An immunity is read here as a fact, that the object keeps its value, and
+not as a thing held: one immunity for a loan, and any number of handles
+that name it, in no order. A copy of a handle is another name. The loan
+is out until the last name is given back. A right is a capability and
+has one holder. The author took this reading on 4 December 2026, over
+one in which a copy was issued by the handle copied and had to go back
+first.
+
 Here the three tokens of an object move together but for one case: a
 mutable loan transfers the value right and leaves lifetime and storage
 with the owner. So the books are a list of objects, whose owners hold
@@ -54,10 +62,11 @@ inductive Entry where
   /-- The owner of `o` lends it to `h`: read-only, an immunity is issued;
   mutable, the value right is transferred. -/
   | lend (o h : String) (mutable : Bool := false)
-  /-- `h'` is made a copy of the holder `h`. -/
+  /-- `h'` is made a copy of the holder `h`: another name for the same
+  immunity. A right has no copy. -/
   | copy (h h' : String)
-  /-- `h` is done: an immunity goes back to its issuer, a right to the
-  owner. -/
+  /-- `h` is done. A right goes back to the owner. An immunity goes back
+  when its last name is done. -/
   | giveBack (h : String)
   /-- A read through `h`. -/
   | read (h : String)
@@ -70,11 +79,10 @@ inductive Entry where
   | destroy (o : String)
   deriving Repr, DecidableEq, Inhabited
 
-/-- A loan out: who holds it, who issued it, of which object, and
-whether it is the value right or an immunity. -/
+/-- A loan out: the handles that name it, the object, and whether it is
+the value right or an immunity. A right has one name. -/
 structure Loan where
-  holder : String
-  issuer : String
+  holders : List String
   object : String
   right : Bool
   deriving Repr, DecidableEq, Inhabited
@@ -100,15 +108,13 @@ inductive Imbalance where
   | changeUnderLoan
   /-- The owner destroyed the object with a loan out. -/
   | destroyedUnderLoan
-  /-- An immunity went back while immunities it issued were out. -/
-  | returnedWhileIssued
   /-- The path ended with a loan out. -/
   | outstanding
   deriving Repr, DecidableEq, Inhabited
 
 namespace Books
 
-def loanOf (b : Books) (h : String) : Option Loan := b.loans.find? (·.holder == h)
+def loanOf (b : Books) (h : String) : Option Loan := b.loans.find? (·.holders.contains h)
 
 def lentOut (b : Books) (o : String) : Bool := b.loans.any (·.object == o)
 
@@ -118,19 +124,20 @@ def post (b : Books) : Entry → Except Imbalance Books
   | .lend o h mutable =>
     if !b.objects.contains o then .error .noObject
     else if b.loans.any (fun l => l.object == o && l.right) then .error (if mutable then .rightDuplicated else .notHeld)
-    else .ok { b with loans := { holder := h, issuer := o, object := o, right := mutable } :: b.loans }
+    else .ok { b with loans := { holders := [h], object := o, right := mutable } :: b.loans }
   | .copy h h' =>
     match b.loanOf h with
     | none => .error .notHeld
     | some l =>
       if l.right then .error .rightDuplicated
-      else .ok { b with loans := { holder := h', issuer := h, object := l.object, right := false } :: b.loans }
+      else .ok { b with loans := b.loans.map fun k => if k == l then { k with holders := h' :: k.holders } else k }
   | .giveBack h =>
     match b.loanOf h with
     | none => .error .notHeld
-    | some _ =>
-      if b.loans.any (·.issuer == h) then .error .returnedWhileIssued
-      else .ok { b with loans := b.loans.filter (·.holder != h) }
+    | some l =>
+      .ok { b with loans := b.loans.filterMap fun k =>
+              if k == l then (if k.holders.length ≤ 1 then none else some { k with holders := k.holders.erase h })
+              else some k }
   | .read h => if (b.loanOf h).isSome then .ok b else .error .notHeld
   | .write h =>
     match b.loanOf h with
@@ -311,16 +318,21 @@ theorem shared_mutable_has_no_entry :
       { l with entries := l.entries.map fun e => match e with | .lend o h _ => .lend o h false | e => e }) =
       some .writeUnderImmunity := by decide +kernel
 
-/-- A consequence of the reading that an immunity goes back only to its
-issuer: a copy is issued by the handle it was copied from, and the
-original cannot go back first. The warrant says a copy is as good as the
-original, and the run in which the original is dropped first is
-defined. -/
-theorem ledger_orders_the_returns :
+/-- A copied immunity is one loan with two names. The original is given
+back first, the copy still reads, and the books balance; the run is
+defined. The warrant says a copy is as good as the original, and here
+the ledger agrees. -/
+theorem copied_immunity_is_one_loan :
     let b : Booked :=
       [ ⟨[.own "x"], [.var "x" int (.scalar 7)]⟩, ⟨[.lend "x" "h"], [.addr "h" "x"]⟩
       , ⟨[.copy "h" "c"], [.addr "c" "x"]⟩, ⟨[.giveBack "h"], []⟩, ⟨[.read "c"], [.read "w" "c"]⟩
       , ⟨[.giveBack "c"], []⟩ ]
-    imbalance b = some .returnedWhileIssued ∧ defined b = true := by decide +kernel
+    balances b = true ∧ defined b = true := by decide +kernel
+
+/-- And the loan is out while any name is: the owner changes the object
+after the original is given back and before the copy is. -/
+theorem loan_is_out_until_the_last_name :
+    imbalance [⟨[.own "x", .lend "x" "h", .copy "h" "c", .giveBack "h", .change "x", .giveBack "c"], []⟩] =
+      some .changeUnderLoan := by decide +kernel
 
 end Overload.Lending.Ledger
