@@ -128,6 +128,10 @@ transcription.
 - 2026-12-04 — `materialize`, `bindMembers` and the reference clauses
   of `call` and `construct` are executable only. `Site.fate` is a
   function with no relation beside it.
+- 2026-12-04 — The lending side has no relations. `outlivesOn` and
+  `copyAgreesOn` are runs, `Read` is data, and the warrant is a
+  `Semantic` with no decision procedure, as every semantic requirement
+  is.
 
 ---
 
@@ -1428,6 +1432,15 @@ constructor, which is a stage of its own.
   prvalue of a class with a constructor body, arrays, by-value
   parameters and results, and what leaves a full-expression by an
   exception.
+- 2026-12-04 — A correction, found by stage lending-warrant. A call, a
+  constructor body and a destructor body each restored the caller's
+  pointer variables as they were before the body ran, so a pointer into
+  storage the body released came back valid and a read through it was
+  reported as outside the object's lifetime. `Machine.afterBody` now
+  invalidates such a pointer on return ([basic.stc.general]/4). The
+  behaviour was undefined before and after; the reason changed, and
+  `Pointers.owner_deletes` was restated to the right one. No other
+  theorem moved.
 
 ---
 
@@ -1707,6 +1720,12 @@ definition on objects, and shared owners out.
   two runs. It is the same idea as `reach` and not the same function;
   if lending-warrant needs one notion for both, this is where they
   meet.
+- 2026-12-04 — Stage lending-warrant landed. The first fact of the
+  warrant is the definition turned round, as the model document said:
+  the owner fails `outlivesOn` exactly where its destructor reaches the
+  referent. It fails nowhere else: assigning over an `Owner` copies the
+  pointer and deletes nothing, the leak a real `unique_ptr` does not
+  have, because the model's assignment is the implicit one.
 
 ---
 
@@ -1737,6 +1756,9 @@ is one consumer of it and `optional<T&>` is not a typeclass question.
   with stage destruction-period. `layeringBreaches` refuses an import of
   `Overload.Lending` from the Standard side and of `Overload.Typeclass`
   from the lending side.
+- 2026-12-04 — Stage lending-warrant landed:
+  `Overload/Lending/Warrant.lean`, which imports `Overload.Models` for
+  `Semantic` and `Claims` and nothing from the typeclass side.
 
 ---
 

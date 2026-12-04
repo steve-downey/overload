@@ -1,6 +1,7 @@
 -- Overload/Lending.lean                                              -*-lean-*-
 -- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 import Overload.Lending.Owning
+import Overload.Lending.Warrant
 
 /-!
 # The lending side

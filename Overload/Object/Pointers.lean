@@ -129,7 +129,7 @@ theorem assignment_rebinds :
 @[std theorem "class.dtor#13" "expr.delete#5"]
 theorem owner_deletes :
     run model (fresh "x" 7 ++ [.beginBlock] ++ holding cOwner "o" "x" ++ [.endBlock, .read "v" "x"]) =
-      .undefined .outsideLifetime := by decide
+      .undefined .invalidPointer := by decide
 
 /-- A `Handle` in the same place deletes nothing: the read after its
 block is defined. -/

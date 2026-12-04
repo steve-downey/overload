@@ -594,6 +594,16 @@ def release (s : State) (r : RegionId) : State :=
         | some (r', _) => if r' == r then (h, Loc.invalid) else (h, l)
         | none => (h, l) } }
 
+/-- The caller's pointer variables as a body leaves them: a pointer
+into storage the body released is invalid on return, as it would have
+been had the caller released it ([basic.stc.general]/4). -/
+@[std rule "basic.stc.general#4" "basic.compound#6"]
+def afterBody (s : State) (ptrs : List (String × Ptr)) : List (String × Ptr) :=
+  ptrs.map fun (x, p) =>
+    match s.locAddress p.loc with
+    | some (r, _) => if (s.region? r).any (·.released) then (x, { p with loc := .invalid }) else (x, p)
+    | none => (x, p)
+
 /-- The region and offset of a pointer's address, or the undefined
 behaviour of using a pointer that represents none. -/
 def addressOf (s : State) (p : Ptr) (why : Why) : Behavior (RegionId × Nat) :=
@@ -1044,7 +1054,7 @@ def call (m : Model) (exec : State → Trace → Behavior State) (s : State) (x 
               step m s' .endBlock >>= fun s'' =>
                 let result := if byRef then s''.ptr? "return" else fd.ret.bind s''.ptr?
                 let back : State :=
-                  { s'' with names := s.names, ptrs := s.ptrs, vals := s.vals, temps := s₁.temps ++ s''.temps,
+                  { s'' with names := s.names, ptrs := afterBody s'' s.ptrs, vals := s.vals, temps := s₁.temps ++ s''.temps,
                              refs := s''.refs.map (fun (b : NamedRef) => { b with hidden := b.hidden - 1 }) }
                 match x, result with
                 | some x, some p => .defined (back.setPtr x p)
@@ -1127,7 +1137,7 @@ def construct (m : Model) (exec : State → Trace → Behavior State) (s : State
                    blocks := [] :: s.blocks }
         exec callee cd.body >>= fun s' =>
           step m s' .endBlock >>= fun s'' =>
-            .defined (activateAlone { s'' with names := s.names, ptrs := s.ptrs, vals := s.vals } o)
+            .defined (activateAlone { s'' with names := s.names, ptrs := afterBody s'' s.ptrs, vals := s.vals } o)
 
 /-- The two phases of a destructor ([class.dtor]/13). The object's
 lifetime ends when the destructor is invoked ([class.dtor]/18,
@@ -1160,7 +1170,7 @@ def destructWithin (m : Model) (exec : State → Trace → Behavior State) : Nat
                        blocks := [] :: s.blocks }
             exec callee dd.body >>= fun s' =>
               step m s' .endBlock >>= fun s'' =>
-                .defined { s'' with names := s.names, ptrs := s.ptrs, vals := s.vals }
+                .defined { s'' with names := s.names, ptrs := afterBody s'' s.ptrs, vals := s.vals }
         afterBody >>= fun s =>
           (childrenOf s o).reverse.foldl (fun acc c =>
             acc >>= fun s =>

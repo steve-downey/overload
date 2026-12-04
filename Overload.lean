@@ -388,6 +388,20 @@ is the map.
 #audit Overload.Lending.Extended.extended_reference_owns
 #audit Overload.Lending.Extended.lvalue_reference_does_not_own
 #audit Overload.Lending.Extended.parameter_reference_does_not_own
+#audit Overload.Lending.supplied_object_gives
+#audit Overload.Lending.supplied_reference_reads_lvalue
+#audit Overload.Lending.supplied_rvalue_reference_reads_lvalue
+#audit Overload.Lending.handle_read_ignores_qualification
+#audit Overload.Lending.Warrant.handle_keeps_the_warrant
+#audit Overload.Lending.Warrant.owner_breaks_the_first_fact
+#audit Overload.Lending.Warrant.box_warrants_nothing
+#audit Overload.Lending.Warrant.mutable_loan_is_shared
+#audit Overload.Lending.Warrant.consumer_safe_under_warrant
+#audit Overload.Lending.Warrant.false_warrant_is_the_fault
+#audit Overload.Lending.Warrant.unclaimed_is_refused
+#owes Overload.Lending.Warrant.consumer_safe_under_warrant
+#owes Overload.Lending.Warrant.false_warrant_is_the_fault
+#owes Overload.Lending.Warrant.handle_keeps_the_warrant
 
 -- Erasing derivation, Mandates, SFINAE, dispatch, access.
 #audit Overload.inheritance_erasure

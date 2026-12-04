@@ -28,5 +28,6 @@ import OverloadTest.Aggregate
 import OverloadTest.DependentCandidate
 import OverloadTest.Units
 import OverloadTest.Object
+import OverloadTest.Lending
 import OverloadTest.Typeclass
 import OverloadTest.Emit

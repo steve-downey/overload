@@ -24,6 +24,7 @@ Every citation is read against N5054, tag `n5054` of the cplusplus/draft reposit
 | [[basic.compound]/3](https://eel.is/c++draft/basic.compound#3) | theorem | `Overload.Object.Pointers.value_initialized_is_null` | `Overload.Object.Pointers` |
 | [[basic.compound]/6](https://eel.is/c++draft/basic.compound#6) | rule | `Overload.Object.Deref.invalid` | `Overload.Object.Relations` |
 | [[basic.compound]/6](https://eel.is/c++draft/basic.compound#6) | rule | `Overload.Object.Deref.unallocated` | `Overload.Object.Relations` |
+| [[basic.compound]/6](https://eel.is/c++draft/basic.compound#6) | rule | `Overload.Object.Machine.afterBody` | `Overload.Object.Machine` |
 | [[basic.compound]/6](https://eel.is/c++draft/basic.compound#6) | rule | `Overload.Object.Machine.deref` | `Overload.Object.Machine` |
 | [[basic.compound]/6](https://eel.is/c++draft/basic.compound#6) | rule | `Overload.Object.Machine.release` | `Overload.Object.Machine` |
 | [[basic.compound]/6](https://eel.is/c++draft/basic.compound#6) | theorem | `Overload.Object.References.dangling_reference` | `Overload.Object.References` |
@@ -205,6 +206,7 @@ Every citation is read against N5054, tag `n5054` of the cplusplus/draft reposit
 | [[basic.stc.general]/1](https://eel.is/c++draft/basic.stc.general#1) | rule | `Overload.Object.Duration.dynamic` | `Overload.Object.Storage` |
 | [[basic.stc.general]/1](https://eel.is/c++draft/basic.stc.general#1) | rule | `Overload.Object.Duration.static` | `Overload.Object.Storage` |
 | [[basic.stc.general]/1](https://eel.is/c++draft/basic.stc.general#1) | rule | `Overload.Object.Duration.thread` | `Overload.Object.Storage` |
+| [[basic.stc.general]/4](https://eel.is/c++draft/basic.stc.general#4) | rule | `Overload.Object.Machine.afterBody` | `Overload.Object.Machine` |
 | [[basic.stc.general]/4](https://eel.is/c++draft/basic.stc.general#4) | rule | `Overload.Object.MemberRef` | `Overload.Object.State` |
 | [[basic.stc.general]/4](https://eel.is/c++draft/basic.stc.general#4) | theorem | `Overload.Object.References.dangling_reference` | `Overload.Object.References` |
 | [[basic.stc.general]/4](https://eel.is/c++draft/basic.stc.general#4) | theorem | `Overload.Object.References.dangling_reference_member` | `Overload.Object.References` |
@@ -588,6 +590,7 @@ Every citation is read against N5054, tag `n5054` of the cplusplus/draft reposit
 | [[dcl.type.cv]/4](https://eel.is/c++draft/dcl.type.cv#4) | rule | `Overload.Object.Machine.storeThrough` | `Overload.Object.Machine` |
 | [[dcl.type.cv]/4](https://eel.is/c++draft/dcl.type.cv#4) | rule | `Overload.Object.Machine.writeTail` | `Overload.Object.Machine` |
 | [[dcl.type.cv]/4](https://eel.is/c++draft/dcl.type.cv#4) | rule | `Overload.Object.WriteTail.modifiesConst` | `Overload.Object.Relations` |
+| [[dcl.type.decltype]/1](https://eel.is/c++draft/dcl.type.decltype#1) | rule | `Overload.Lending.Read.ofAccess` | `Overload.Lending.Warrant` |
 | [[dcl.type.decltype]/1](https://eel.is/c++draft/dcl.type.decltype#1) | rule | `Overload.Program.callExpression` | `Overload.Requires` |
 | [[dcl.type.decltype]/1](https://eel.is/c++draft/dcl.type.decltype#1) | rule | `Overload.Program.lookupValueType` | `Overload.Requires` |
 | [[dcl.type.decltype]/1](https://eel.is/c++draft/dcl.type.decltype#1) | theorem | `Overload.lookup_member_requirement_iff_call` | `Overload.Requires` |
@@ -675,6 +678,8 @@ Every citation is read against N5054, tag `n5054` of the cplusplus/draft reposit
 | [[expr.prim.req.type]/1](https://eel.is/c++draft/expr.prim.req.type#1) | rule | `Overload.Constraint.Requirement.type` | `Overload.Constraint` |
 | [[expr.prim.req.type]/1](https://eel.is/c++draft/expr.prim.req.type#1) | rule | `Overload.Program.requirementHolds` | `Overload.Requires` |
 | [[expr.prim.req.type]/1](https://eel.is/c++draft/expr.prim.req.type#1) | rule | `Overload.Program.validType` | `Overload.Requires` |
+| [[expr.ref]/8](https://eel.is/c++draft/expr.ref#8) | rule | `Overload.Lending.Read.ofAccess` | `Overload.Lending.Warrant` |
+| [[expr.ref]/8](https://eel.is/c++draft/expr.ref#8) | rule | `Overload.Lending.Read.supplied` | `Overload.Lending.Warrant` |
 | [[expr.ref]/8](https://eel.is/c++draft/expr.ref#8) | rule | `Overload.Object.Machine.refMemberThrough` | `Overload.Object.Machine` |
 | [[expr.ref]/8](https://eel.is/c++draft/expr.ref#8) | rule | `Overload.Object.Op.refMember` | `Overload.Object.Syntax` |
 | [[expr.ref]/8](https://eel.is/c++draft/expr.ref#8) | rule | `Overload.Object.RefInit.member` | `Overload.Object.Syntax` |
@@ -929,6 +934,7 @@ Every citation is read against N5054, tag `n5054` of the cplusplus/draft reposit
 | [[ptr.launder]/6](https://eel.is/c++draft/ptr.launder#6) | example | `Overload.Object.Launder.ptr_launder_6_b` | `Overload.Object.Launder` |
 | [[ptr.launder]/6](https://eel.is/c++draft/ptr.launder#6) | example | `Overload.Object.Launder.ptr_launder_6_c` | `Overload.Object.Launder` |
 | [[res.on.requirements]/1](https://eel.is/c++draft/res.on.requirements#1) | rule | `Overload.Decl.semantic` | `Overload.Program` |
+| [[res.on.requirements]/1](https://eel.is/c++draft/res.on.requirements#1) | rule | `Overload.Lending.warrant` | `Overload.Lending.Warrant` |
 | [[res.on.requirements]/1](https://eel.is/c++draft/res.on.requirements#1) | rule | `Overload.Program.lawsWithin` | `Overload.Program` |
 | [[res.on.requirements]/1](https://eel.is/c++draft/res.on.requirements#1) | rule | `Overload.Program.models` | `Overload.Models` |
 | [[res.on.requirements]/1](https://eel.is/c++draft/res.on.requirements#1) | rule | `Overload.Semantic` | `Overload.Program` |

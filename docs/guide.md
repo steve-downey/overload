@@ -1937,6 +1937,31 @@ the end of `const int& r = x;` destroys nothing
 (`lvalue_reference_does_not_own`), and a reference parameter bound to a
 temporary does not own it (`parameter_reference_does_not_own`).
 
+### Warrant
+
+What a lender warrants (`Overload/Lending/Warrant.lean`). A `Read` is
+the type an accessor yields for `W&`, `const W&`, `W&&` and
+`const W&&`. `Read.supplied` computes the language's read of a member
+from `Reference.memberAccess`; `Read.handle` is `T&` four times. The
+theorems about reads hold for every type: `supplied_object_gives`,
+`supplied_reference_reads_lvalue`,
+`supplied_rvalue_reference_reads_lvalue`,
+`handle_read_ignores_qualification`.
+
+A `Wrapper` is a class of the model with the function that reads it.
+`Warrant.keeps w e` is the consumer: read from a wrapper, end the
+wrapper's hold in the way `e`, use what was read. `outlivesOn` is that
+run being defined, `copyAgreesOn` is a copy reading the same object,
+and `holdsOn` is all three facts. `handle_keeps_the_warrant`,
+`owner_breaks_the_first_fact`, `box_warrants_nothing`,
+`mutable_loan_is_shared`.
+
+`Lending.warrant` is the semantic requirement, and `declared claims w`
+is a claim of it, in the `Claims` of `Overload/Models.lean`.
+`consumer_safe_under_warrant`, `false_warrant_is_the_fault` and
+`unclaimed_is_refused` are the allocation of fault: the consumer's
+trace is the same in the first two, and the claim is what differs.
+
 ## From theorems to obligations
 
 An obligation is a hypothesis a theorem needs that the language does not

@@ -76,9 +76,12 @@ it used in `State.specials`. Stage temporaries landed after that:
 temporaries of a full-expression, the eight binding sites and what each
 does with a temporary (`Site.fate`), reference parameters and results,
 and the Standard's examples under [class.temporary]/6 as theorems. The
-same checks pass. Next is stage lending-warrant, the first that is all
-on the lending side: `Read`, the three predicates, and
-`Lending.warrant` as a `Semantic`.
+same checks pass. Stage lending-warrant landed after that, the first
+that is all on the lending side: `Read`, the three facts as checks on
+runs, `Lending.warrant` as a `Semantic`, and the consumer that is safe
+under a true claim and reads released storage under a false one. Next
+is stage lending-proxy: the refusal test as a rule on types, compared
+with the hazard the machine reports and with the declaration.
 
 From stage temporaries on, each stage is a branch stacked on the one
 before and a pull request against it, at the author's direction. The
