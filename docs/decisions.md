@@ -1613,21 +1613,34 @@ constructors even when the body assigned it.
 
 **Question:** What does it mean for an object to own another, when the
 Standard has no term for it?
-**Status:** OPEN 4 December 2026.
-**Note:** Proposed, from the author's account of 4 December 2026 in the
-model document: what an object owns is what its destructor destroys. In
-the model, `State.reach s o`, the objects whose lifetime ends in the run
-of `o`'s destruction and would not have ended otherwise at that point. A
-definition and theorems, never a rule, as `value-nature` is. Not worked
-out: shared owners, whose reach depends on a count, and whether owning is
-said of objects or of the alternatives of a wrapper. A reference that
-extends a temporary's lifetime owns it under this definition, and one
-bound to an lvalue does not.
-**Raised by:** the session, drafting [phase 17](plan.md#phase-17-owning-
-and-lending) at the author's request.
+**Status:** DECIDED 4 December 2026.
+**Decision:** What an object owns is what its destructor destroys. In the
+model, `State.reach s o`: the objects whose lifetime ends in the run of
+`o`'s destruction and would not have ended otherwise at that point; `owns
+s o x` is membership. It is defined on objects. A wrapper owns an
+alternative when the wrapper object owns the object that alternative
+holds, and a type owns in the sense that every object of it does. A
+definition and theorems, never a rule, as `value-nature` is. Shared
+owners, whose reach depends on a count, are out of phase 17's fragment;
+the definition needs a word for joint owning and does not have one.
+**Why:** The author's account, in the model document: a `T` owns itself
+and its members, and perhaps what it owns is what its destructor destroys.
+Members alone is too narrow, since `unique_ptr`, `indirect` and `vector`
+destroy objects that are not members. The destructor's reach separates two
+classes with the same members and the same reads, which is why lending has
+to be declared and cannot be observed. On objects, because the machine has
+objects and the per-alternative statement follows from it; the other way
+round does not. A reference that extends a temporary's lifetime owns it
+under this definition and one bound to an lvalue does not, with the same
+declared type, which is the case the author wants called out.
+**Decided by:** the author, 4 December 2026, on both points: the
+definition on objects, and shared owners out.
 **Log:**
 
-- 2026-12-04 — Raised with the plan's draft. Nothing decided.
+- 2026-12-04 — Raised as an open entry with the draft of
+  [phase 17](plan.md#phase-17-owning-and-lending).
+- 2026-12-04 — Decided, in an interview with the author, one entry at a
+  time. Nothing is built.
 
 ---
 
@@ -1635,18 +1648,25 @@ and-lending) at the author's request.
 
 **Question:** Where do owning, lending, the handle and the warrant live,
 given that none is the Standard's?
-**Status:** OPEN 4 December 2026.
-**Note:** Proposed: a third side, `Overload/Lending/*.lean`, importing the
-Standard side and imported by nothing on it, with `#check_layering`
-extended. References, temporaries, pointer members and destruction are the
-Standard's and stay under `Overload/Object/`. The alternative is to put
-the definitions on the Standard side as `value-nature` was, which is
-lighter and loses the lint.
-**Raised by:** the session, drafting [phase 17](plan.md#phase-17-owning-
-and-lending) at the author's request.
+**Status:** DECIDED 4 December 2026.
+**Decision:** A third side, `Overload/Lending/*.lean`, namespace
+`Overload.Lending`. It imports the Standard side and is imported by
+nothing on it; `#check_layering` gains the rule. References, temporaries,
+pointer members and destruction are the Standard's and stay under
+`Overload/Object/`. The typeclass side may import Lending.
+**Why:** The warrant is a theory about library types, and it will grow:
+the proxy checker, the ledger. `value-nature` was two definitions on the
+Standard side and needed no lint; this is a vocabulary, and the lint is
+what keeps a transcribed rule from coming to depend on a term that is the
+author's and not the draft's. Not under `Typeclass`, because the encoding
+is one consumer of it and `optional<T&>` is not a typeclass question.
+**Decided by:** the author, 4 December 2026.
 **Log:**
 
-- 2026-12-04 — Raised with the plan's draft. Nothing decided.
+- 2026-12-04 — Raised as an open entry with the draft of
+  [phase 17](plan.md#phase-17-owning-and-lending).
+- 2026-12-04 — Decided, in an interview with the author, one entry at a
+  time. Nothing is built.
 
 ---
 
@@ -1654,37 +1674,59 @@ and-lending) at the author's request.
 
 **Question:** How does an object hold a pointer, which `object-fragment`
 ruled out?
-**Status:** OPEN 4 December 2026.
-**Note:** Proposed: a scalar leaf of pointer type whose value is one of
-the four pointer values, held beside the bytes and not encoded in them.
-Through `unsigned char` it reads as indeterminate; `memcpy` and the
-implicit copy carry it whole. That keeps `object-representation` as it is
-and leaves pointer provenance in bytes out. Every clause of `Machine.step`
-that looks at bytes has to be checked against it.
-**Raised by:** the session, drafting [phase 17](plan.md#phase-17-owning-
-and-lending) at the author's request.
+**Status:** DECIDED 4 December 2026.
+**Decision:** A scalar leaf of pointer type whose value is one of the four
+pointer values ([basic.compound]/3), held beside the bytes and not encoded
+in them. `memcpy` and the implicit copy carry it whole. Read through
+`unsigned char` it is indeterminate. That last is wrong by the Standard,
+where a pointer's bytes are a valid representation: a trace that inspects
+them is reported undefined when it is not. It is a known limit, and no
+trace of phase 17 inspects them. `object-representation` is unchanged, and
+pointer provenance in bytes stays out.
+**Why:** A handle is a class with a pointer member, so without this there
+is no `optional<T&>` to model and no `unique_ptr` shape to set against it.
+A real representation, an address in bytes with provenance beside them, is
+faithful and touches every `decide` proof the object model has, for a
+property no lending theorem reads. Every clause of `Machine.step` that
+looks at bytes is to be checked against the opaque value when the stage
+lands.
+**Decided by:** the author, 4 December 2026.
 **Log:**
 
-- 2026-12-04 — Raised with the plan's draft. Nothing decided.
+- 2026-12-04 — Raised as an open entry with the draft of
+  [phase 17](plan.md#phase-17-owning-and-lending).
+- 2026-12-04 — Decided, in an interview with the author, one entry at a
+  time. Nothing is built.
 
 ---
 
 ## reference-representation
 
 **Question:** What is a literal reference in the object model?
-**Status:** OPEN 4 December 2026.
-**Note:** Proposed: a binding, an entry in the state from a name, or from
-a holder and a member, to a pointer value, with a lifetime
-([basic.life]/3) and no object ([dcl.ref]/4). No operation takes its
+**Status:** DECIDED 4 December 2026.
+**Decision:** A binding: an entry in the state from a name, or from a
+holder and a member, to a pointer value, with a lifetime ([basic.life]/3,
+[basic.stc.general]/4) and no object ([dcl.ref]/4). No operation takes its
 address, reads its size or rebinds it ([dcl.ref]/5, [dcl.init.ref]/2), and
-every use is a use of the referent ([expr.type]/1). The rebinding
+every use is a use of the referent ([expr.type]/1). A class with a
+reference member has no layout entry for it, so the size of such a class
+is wrong in the model; no trace of phase 17 reads it. The rebinding
 reference, a class with a pointer member, is the primitive the lending
-theorems are stated on; the binding is what the language supplies.
-**Raised by:** the session, drafting [phase 17](plan.md#phase-17-owning-
-and-lending) at the author's request.
+theorems are stated on. The binding is what the language supplies.
+**Why:** The language cannot speak of a reference apart from its referent,
+and in the model there is then nothing there to speak of: that a reference
+is no object is the shape of the state and not a theorem about it. A const
+pointer object with sugar is how compilers implement one, and it would
+make the model say what the Standard does not, that a reference has an
+address and a size, with the special cases carved back out of an object
+that should not have been one.
+**Decided by:** the author, 4 December 2026.
 **Log:**
 
-- 2026-12-04 — Raised with the plan's draft. Nothing decided.
+- 2026-12-04 — Raised as an open entry with the draft of
+  [phase 17](plan.md#phase-17-owning-and-lending).
+- 2026-12-04 — Decided, in an interview with the author, one entry at a
+  time. Nothing is built.
 
 ---
 
@@ -1693,23 +1735,39 @@ and-lending) at the author's request.
 **Question:** Which of the language's rules about references follow from
 no account of what a reference is, and how does the model keep them apart
 from the rest?
-**Status:** OPEN 4 December 2026.
-**Note:** Proposed: each is one cited constructor of an inductive type, so
-`#rests_on` names the ones a theorem used. The list so far: lifetime
-extension ([class.temporary]/6); its three exceptions, the parameter, the
-parenthesized aggregate and the new-initializer; the ill-formed bindings
-of [class.base.init]/8 and /13 and [stmt.return]/6; reference collapsing
-([dcl.ref]/7); a named rvalue reference reading as an lvalue
-([expr.prim.id.unqual]/12); a reference member reading as an lvalue
+**Status:** DECIDED 4 December 2026.
+**Decision:** Each is one cited constructor of an inductive type, so
+`#rests_on` names the ones a theorem used. Modelled in phase 17: lifetime
+extension ([class.temporary]/6); its three exceptions, the reference
+parameter, the parenthesized aggregate and the new-initializer; the ill-
+formed bindings of [class.base.init]/8 and /13 and [stmt.return]/6;
+reference collapsing ([dcl.ref]/7); a named rvalue reference reading as an
+lvalue ([expr.prim.id.unqual]/12); a reference member reading as an lvalue
 whatever its holder ([expr.ref]/8); a reference member deleting assignment
-([class.copy.assign]/7). The author's view, 4 December 2026: lifetime
-extension is pragmatic, everything was worse without it, and it is not
-well founded. The list is not known to be complete.
-**Raised by:** the session, drafting [phase 17](plan.md#phase-17-owning-
-and-lending) at the author's request.
+([class.copy.assign]/7); a `const&` bound to a temporary made by
+conversion, so that it does not refer to its initializer
+([dcl.init.ref]/5); implicit move, the one place a name gives
+([expr.prim.id.unqual]/12, /15); and the forwarding reference, a `T&&`
+that is not an rvalue reference ([temp.deduct.call]/3 with [dcl.ref]/7),
+stated on the type side, where deduction already is. The list is not known
+to be complete.
+**Why:** The author, 4 December 2026: that a reference can be a member and
+its referent is not destroyed, and that it is hard to speak of the
+reference apart from the referent, come from references in general. The
+language did not decide what they are, so they are several things, not
+entirely coherently. Of lifetime extension: a pragmatic choice, and
+everything was worse without it, but not well founded, one more special
+case because references are magic. Calling these out one at a time is the
+purpose. A theorem that holds without lifetime extension, or needs it,
+should say so by what it rests on.
+**Decided by:** the author, 4 December 2026, who added the last three to
+the proposed list.
 **Log:**
 
-- 2026-12-04 — Raised with the plan's draft. Nothing decided.
+- 2026-12-04 — Raised as an open entry with the draft of
+  [phase 17](plan.md#phase-17-owning-and-lending).
+- 2026-12-04 — Decided, in an interview with the author, one entry at a
+  time. Nothing is built.
 
 ---
 
@@ -1717,21 +1775,32 @@ and-lending) at the author's request.
 
 **Question:** Which static rule is compared with which hazard, to say how
 far a type-level refusal is from preventing a dangling read?
-**Status:** OPEN 4 December 2026.
-**Note:** Proposed: the rule is the refusal test of the model document,
+**Status:** DECIDED 4 December 2026.
+**Decision:** Two rule sets of one checker over traces. The refusal test:
 `reference_constructs_from_temporary` on the source alternative's template
-argument qualified as the wrapper is; the hazard is a run in which a read
-through a handle or a binding is an access outside the referent's
-lifetime. Stated as a checker over traces and compared in both directions
-on concrete traces, as `initialization-profile` was. Open: whether the
-declaration of a lending type, `enable_borrowed_range` and P4270's
-`enable_borrowed_nullable`, is a second rule to compare or part of the
-first.
-**Raised by:** the session, drafting [phase 17](plan.md#phase-17-owning-
-and-lending) at the author's request.
+argument qualified as the wrapper is, which is what the deleted overloads
+of `optional<T&>` and `expected<T&, E>` implement. The lending
+declaration: `enable_borrowed_range` and P4270's
+`enable_borrowed_nullable`, which a consumer checks before letting a
+reference out of an rvalue. The hazard is a run in which a read through a
+handle or a binding is an access outside the referent's lifetime. Each
+rule set is compared with the hazard alone, in both directions on concrete
+traces, and then the two together.
+**Why:** They are written by different people for different purposes: the
+refusal test by the author of a wrapper, about construction; the
+declaration by the author of a type, for its consumers. Separately, the
+comparison shows which hazards each catches. Together, it shows whether
+the pair catches anything neither does alone, which is what would say
+whether a value result that is itself a handle is within reach of the
+declaration. The shape is `initialization-profile`'s, with P4222R3 and
+P4416R0 as two rule sets.
+**Decided by:** the author, 4 December 2026.
 **Log:**
 
-- 2026-12-04 — Raised with the plan's draft. Nothing decided.
+- 2026-12-04 — Raised as an open entry with the draft of
+  [phase 17](plan.md#phase-17-owning-and-lending).
+- 2026-12-04 — Decided, in an interview with the author, one entry at a
+  time. Nothing is built.
 
 ---
 
@@ -1739,18 +1808,28 @@ and-lending) at the author's request.
 
 **Question:** What standing does the token ledger have in the model, and
 may a mutable loan be copied?
-**Status:** OPEN 4 December 2026.
-**Note:** Proposed: a second checker over traces, after Lisa Lippincott,
-*Balancing the Books*, C++Now 2025, read from the slides only. Tokens for
-value, lifetime and storage, held as a right or an immunity. Nothing
-outside its stage rests on it. It states the term of a loan, an immunity
-being out, and refuses a change of alternative under one. It does not
-balance for two copies of a mutable handle both writing, which the machine
-gives defined behaviour and `optional<T&>` allows. Whether the warrant is
-weakened for a mutable loan, or the model says a mutable loan is shared,
-is the author's to decide.
-**Raised by:** the session, drafting [phase 17](plan.md#phase-17-owning-
-and-lending) at the author's request.
+**Status:** DECIDED 4 December 2026.
+**Decision:** The ledger is built, and quarantined: a second checker over
+traces, after Lisa Lippincott, *Balancing the Books*, C++Now 2025, with
+tokens for value, lifetime and storage held as a right or an immunity.
+Nothing outside its stage rests on it. It states the term of a loan, an
+immunity being out, and does not balance for a change of alternative under
+one. A mutable loan is shared and not exclusive, and the model says so
+outright. The warrant stands as written: a copy of a handle is as good as
+the original, mutable or not. That the ledger does not balance for two
+copies of a mutable handle both writing is a finding about the ledger
+against C++ lenders, and not a defect of either.
+**Why:** The ledger is the only candidate for stating the term of a loan,
+and a checker that is wrong is still informative when set against the
+machine. It was read from slides only, and the correspondence has not been
+checked with its author, which is the reason for the quarantine. On the
+mutable loan: the warrant already says it does not warrant exclusivity,
+`optional<T&>` is copyable, and so shared is what the text means today.
+Saying it costs nothing and turns the ledger's disagreement into a result.
+**Decided by:** the author, 4 December 2026, on both points.
 **Log:**
 
-- 2026-12-04 — Raised with the plan's draft. Nothing decided.
+- 2026-12-04 — Raised as an open entry with the draft of
+  [phase 17](plan.md#phase-17-owning-and-lending).
+- 2026-12-04 — Decided, in an interview with the author, one entry at a
+  time. Nothing is built.

@@ -2964,8 +2964,8 @@ traces are small, and a larger one would want the parent index.
 
 ## Phase 17: owning and lending
 
-Planned 4 December 2026, as a draft for the author to read before any
-stage begins. Nothing is built.
+Planned 4 December 2026. The seven decisions it raised were settled with
+the author the same day. Nothing is built.
 
 The question is what a programmer takes on by making a type lendable.
 `optional<T&>`, `expected<T&, E>`, `reference_wrapper`, `span` and the
@@ -3041,6 +3041,9 @@ read on 4 December 2026.
 | [expr.ref]/8 | `E1.E2` is an lvalue when `E2` is declared with reference type; for a non-static data member of non-reference type it takes the value category and cv-qualification of `E1`. | `Read.member`, the read the language supplies. | references |
 | [expr.prim.id.unqual]/12 | An id-expression naming a variable is an lvalue, unless it is move-eligible. | A named rvalue reference reads as an lvalue. | references |
 | [class.copy.assign]/7 | A defaulted assignment operator is deleted for a class with a non-static data member of reference type. | Already `value_nature_iff`; cited again as the reason a rebinding type holds a pointer. | references |
+| [dcl.init.ref]/5, the converted initializer | When the initializer is not reference-compatible, it is converted, the result is materialized, and the reference binds to that temporary. | `Op.bindTemporary` with a conversion: the binding does not refer to its initializer. | temporaries |
+| [expr.prim.id.unqual]/12, /15 | An id-expression is an xvalue if it is move-eligible: it designates an implicitly movable entity and is the operand of a return statement. | `Op.return` with an operand; the one read by name that gives. | temporaries |
+| [temp.deduct.call]/3 with [dcl.ref]/7 | A forwarding reference is an rvalue reference to a cv-unqualified template parameter; for an lvalue argument, lvalue reference to `A` is used for deduction, and collapsing makes the parameter an lvalue reference. | On the type side: `deduceTemplate` and `Ty.collapse`. | references |
 | [conv.rval]/1 | A prvalue is converted to an xvalue by initializing a temporary object. | `Op.temporary`. | temporaries |
 | [class.temporary]/4 | Temporary objects are destroyed as the last step in evaluating the full-expression that contains the point where they were created. | `Op.endFullExpression`. | temporaries |
 | [class.temporary]/11 | Temporaries and parameters whose lifetimes end at the same full-expression are destroyed in reverse order of initialization. | The order of `Op.endFullExpression`. | temporaries |
@@ -3140,15 +3143,20 @@ threads.
   `Lending.hazard` is a run in which a read through a handle or a
   binding is an access outside the referent's lifetime, which the
   machine already reports. The theorems are concrete traces in both
-  directions, each a `decide`.
+  directions, each a `decide`. The lending declaration,
+  `enable_borrowed_range` and P4270's `enable_borrowed_nullable`, is a
+  second rule set of the same checker. Each is compared alone and then
+  the two together.
   ([lending-proxy](decisions.md#lending-proxy))
 - **The ledger is a second checker, kept apart.** Lippincott's tokens
   for value, lifetime and storage, held as rights or immunities, are a
   fold over the trace with a balance per object. It is a reading of
   slides and not of a text, so it is a rule set the theorems compare
   against, as P4222R3's was, and nothing else rests on it. It is where
-  the term of a loan is stated, and where the copyable mutable lender
-  fails to balance. ([loan-ledger](decisions.md#loan-ledger))
+  the term of a loan is stated. A mutable loan is shared, and the model
+  says so. The ledger does not balance for a copied mutable handle, and
+  that is a finding about the ledger.
+  ([loan-ledger](decisions.md#loan-ledger))
 
 ### Target theorems
 
@@ -3169,6 +3177,9 @@ says otherwise.
 | `parameter_binding_does_not_extend` | A temporary bound to a reference parameter is destroyed at the end of the full-expression, and a pointer the callee kept is then invalid. |
 | `new_initializer_dangles` | The Standard's own example under [class.temporary]/6 runs to a dangling reference. |
 | `named_rvalue_reads_lvalue` | A read of a member of type `X&&` is an lvalue for every qualification of the holder: the language has no read that gives. |
+| `converted_binding_is_a_copy` | `const double& r = i;` leaves `r` referring to a temporary; a write to `i` is not seen through `r`. |
+| `return_by_name_gives` | A named rvalue reference is an lvalue everywhere except as the operand of a return statement, where it is an xvalue. |
+| `forwarding_reference_is_not_rvalue` | `T&&` with deduced `T` is an lvalue reference for an lvalue argument, by deduction and collapsing, with no rule of its own beyond [temp.deduct.call]/3. |
 | `handle_warrants` | The model's handle meets `outlives`, `copyAgrees` and `readsLvalue`. |
 | `reads_lvalue_declares_nothing` | The `unique_ptr` shape meets `readsLvalue` and fails `outlives`. |
 | `not_lent_is_not_movable` | A read that fails `outlives` may still yield an lvalue from an rvalue wrapper; the two facts are independent, with a witness for each of the four combinations. |
@@ -3176,18 +3187,20 @@ says otherwise.
 | `false_warrant_is_the_declarers` | The same consumer with the `unique_ptr` shape declared as lending reaches the hazard. The consumer's trace is unchanged; the declaration is the only difference. |
 | `loan_passes_on` | A handle constructed from a handle meets the warrant when the first does, in any value category. |
 | `give_through_handle_escalates` | A move through a handle's read changes an object whose owner still destroys it and did not offer it: the `boost::optional<T&>` trace. |
+| `declaration_not_sound`, `declaration_not_complete` | The same two tables for the lending declaration as the rule. |
+| `rules_together` | What the two rule sets refuse together that neither refuses alone, or that there is nothing. |
 | `proxy_not_sound` | Traces the refusal test accepts that reach the hazard: the owner's block ends before the handle's; the owner changes alternative while lent; a `const&` parameter binds a temporary and a handle made from the parameter is returned; a value result that is itself a handle into an expiring owner. |
 | `proxy_not_complete` | Traces the refusal test rejects that are free of the hazard: a loan to a parameter from a temporary, used only within the call; a lent unit. |
 | `refusal_on_argument_not_on_accessor` | Testing the trait on the type the accessor yields accepts the trace of an rvalue owner that the test on the template argument refuses, and that trace reaches the hazard. |
 | `ledger_accepts_read_only_loans` | The ledger balances on every trace of the handle with a `const` referent used here. |
-| `ledger_rejects_copied_mutable_loan` | Two copies of a mutable handle both writing is a trace the machine gives defined behaviour and the ledger does not balance. |
+| `mutable_loan_is_shared` | Two copies of a mutable handle both writing is defined behaviour, each copy meets the warrant, and each sees the other's write. |
+| `ledger_rejects_copied_mutable_loan` | The same trace does not balance in the ledger. A finding about the ledger: C++ lenders do not have the exclusivity it assumes. |
 | `ledger_refuses_change_under_loan` | A change of alternative while an immunity is out does not balance, and it is the trace `proxy_not_sound` has. |
 
 ### Decisions to record (`docs/decisions.md`)
 
-Each is an entry with `Status: OPEN` as of this draft, carrying the
-proposal above as a note. Stage record-lending-phase settles them or
-sends them back.
+Each was raised open with this draft and decided with the author on 4
+December 2026, one at a time.
 
 - [owning-definition](decisions.md#owning-definition): is owning the
   destructor's reach, and is it said of objects or of alternatives.
@@ -3256,8 +3269,8 @@ Stated before the work so that the result can be checked against it.
 - For each trace in `proxy_not_sound`, whether a rule on types could
   refuse it, or whether it is out of reach of any rule the language can
   state today.
-- Whether the copyable mutable lender needs a weaker warrant, or the
-  model should say outright that a mutable loan is shared.
+- That a mutable loan is shared, as a theorem with its trace, and what
+  the ledger says of the same trace.
 - The list of special cases of literal references, with a citation for
   each and the theorems that rest on it.
 
