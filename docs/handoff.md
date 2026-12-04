@@ -58,6 +58,12 @@ list of `plan.md` is unchanged: Applicative and Monad need parameter
 packs and the expression fragment; the object model is now the place a
 typed expression fragment would get its lvalues from.
 
+Phase 17, owning and lending, is planned as a draft in `plan.md`, 4
+December 2026, with seven decision entries left `OPEN` for the author.
+It builds on the object model and takes over what phase 16 owes on the
+period of destruction. Nothing of it is begun. The merge that carries it
+was not built: the container it was written in has no Lean toolchain.
+
 ## How the work runs
 
 A phase is planned from the pinned draft (`n5054`, clone at

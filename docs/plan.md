@@ -213,12 +213,13 @@ The four kinds of finding about the Standard are tabulated in
 
 ## Phases
 
-Sixteen phases, each closed by a theorem or a passing test set. The
+Seventeen phases, each closed by a theorem or a passing test set. The
 typeclass results first become reachable at phase 4, before any of
 call-site overload resolution exists. Phase 9 was added on 20 October
 2026, after the others closed, phase 10 on 21 October 2026, phase 11 on
 23 October 2026, phases 12 to 14 on 24 October 2026, phase 15 on 25 October 2026,
-and phase 16 on 11 November 2026.
+phase 16 on 11 November 2026,
+and phase 17, as a draft, on 4 December 2026.
 
 | Phase | Builds | Exit criterion | Needs |
 |---|---|---|---|
@@ -239,6 +240,7 @@ and phase 16 on 11 November 2026.
 | 14 Virtual functions, exception specifications, aggregates | Three stages, one each: virtual and pure virtual functions, overriding by correspondence, polymorphic and abstract classes, and their effect on triviality and layout; exception specifications on every function, the implicit ones of the special members, and the `is_nothrow_` traits; aggregates, their elements as the model's class values, brace and parenthesized aggregate initialization, and `is_aggregate` and `is_implicit_lifetime`. See [below](#phase-14-virtual-functions-exception-specifications-and-aggregates). | `is_polymorphic`, `is_abstract`, `has_virtual_destructor`, every `is_nothrow_` trait, `is_aggregate` and `is_implicit_lifetime` are computed from cited rules and agree with GCC and Clang on the emitted cases; the class value is the aggregate's element list; the encoding's instance types are aggregates with non-throwing special members. Settles virtual-fragment, exception-specification-fragment and aggregate-fragment. | 12, 13 |
 | 15 Class templates and their members | Class templates with bases and members declared for the current instantiation; a specialization's members by substitution when it is looked into, the implicit instantiation of declarations; member templates of class templates; member lookup, the call on an object, the special members and the traits over specializations; the member call with its implied object argument; the point of instantiation of a specialization; the encoding's derivation base as the class template it is, and the operation object's constraint as a resolved member call. See [below](#phase-15-class-templates-and-their-members). | The member search of a specialization is computed from the template's declarations by cited rules; `is_invocable` of a specialization callee is computed and the class-callee residue is closed; the traits of specializations agree with GCC and Clang on the emitted cases; the operation object's constraint is resolved, not assumed, and the accurate-members obligation is a theorem for the reduced encoding. Settles class-template-members. | 9, 12 |
 | 16 The object model | Storage, objects and their lifetime, initialization and destruction, as an abstract machine over the type system's classes: storage durations, bytes with indeterminate and erroneous values, storage reuse and transparent replacement, implicit object creation, unions, `std::launder`, `std::start_lifetime_as` and `std::start_lifetime`, block exit. See [below](#phase-16-the-object-model). | The Standard's examples for `std::launder` and transparent replacement run through the machine with their stated outcomes; the access judgement has both forms and they agree; the initialization profile is stated against the hazard it is meant to prevent and shown neither sound nor complete, each direction a trace. Settles object-model, object-fragment, object-representation, implicit-creation, initialization-profile. | 12, 14 |
+| 17 Owning and lending | Planned, not begun. On the object model: destructors with bodies and the period of destruction, pointers held by objects, references as bindings, temporaries with lifetime extension and its exceptions; then, apart from the Standard side, owning as the destructor's reach, a handle, the three promises a lender makes, the refusal test as a checker over traces, and a token ledger. See [below](#phase-17-owning-and-lending). | Owning is a definition on runs and separates two classes with the same members; the Standard's examples for lifetime extension run with their stated outcomes; the lending declaration is a semantic requirement that `#owes` reports; the refusal test is shown neither sound nor complete against dangling, each direction a trace. Settles owning-definition, lending-side, pointer-members, reference-representation, reference-special-cases, lending-proxy, loan-ledger. | 16 |
 
 Phase 6 can begin as soon as phase 4 closes. Phase 5 is on the critical
 path only for the function-call surface and the by-value explicit-instance
@@ -2960,6 +2962,311 @@ one and is now a case split. `State.subobjectsOf` is quadratic in the
 number of objects and `nestedWithin` is fuelled by their count; the
 traces are small, and a larger one would want the parent index.
 
+## Phase 17: owning and lending
+
+Planned 4 December 2026, as a draft for the author to read before any
+stage begins. Nothing is built.
+
+The question is what a programmer takes on by making a type lendable.
+`optional<T&>`, `expected<T&, E>`, `reference_wrapper`, `span` and the
+views each hold a pointer to an object something else owns, hand out
+references to it, and refuse some constructions that would dangle. What
+they promise in doing so is written down nowhere in the Standard. It is
+written as a model in beman.expected's
+[`docs/own-lend-give.md`](https://github.com/steve-downey/expected/blob/main/docs/own-lend-give.md),
+called the model document below, which this phase is a check of. That
+document says which construction copies, which moves and which binds, per
+alternative of a wrapper, and what a type that lends warrants. It also
+lists what it has not settled. This phase states its terms on the object
+model, proves what can be proved, and turns what cannot into named
+obligations.
+
+Four things are asked of the model.
+
+1. **What owning is.** The model document's candidate is: what a type
+   owns is what its destructor destroys. On the abstract machine that is
+   a set of objects computed from a run, so it can be a definition.
+2. **What a lender warrants.** Three promises, each a property of runs.
+   One of them cannot be observed from the type, so it is a declaration
+   the author makes, and the phase records it as a semantic requirement
+   that `#owes` reports.
+3. **How far the static rule is from the hazard.** The rule is a refusal
+   decided on types and value categories. The hazard is a read through a
+   handle after the referent's lifetime has ended. The comparison fails
+   in both directions on concrete traces, as the initialization
+   profile's did in phase 16.
+4. **Which rules for references are special cases.** A reference in C++
+   is several things. The phase transcribes each rule the model document
+   leans on as a separately cited rule, so a theorem's `#rests_on` says
+   which of them it needed.
+
+What this phase does not ask is which constructor an overload set
+selects. That is the other half of the check the model document's plan
+calls for, and it needs parts of the language the fragment does not have.
+It is recorded as the open area [lend-selection](#lend-selection).
+
+The object model of phase 16 is the base. It has objects with lifetimes,
+pointers as the Standard's four values, block exit, functions as traces
+and constructor bodies. It leaves out exactly what this phase needs:
+pointers stored in objects, references, temporaries, destructors with
+bodies and the period of destruction (`decisions.md#object-fragment`,
+`decisions.md#construction-period`). Phase 16 is open, with stages 1 to
+7 landed, and this phase begins after it closes or takes over what it
+owes on destruction.
+
+### The rules to transcribe, as they stand in N5054
+
+Paragraph numbers counted from `\pnum` in the sources at tag `n5054`,
+read on 4 December 2026.
+
+| Rule | N5054 text (abbreviated) | Model counterpart | Stage |
+|---|---|---|---|
+| [class.dtor]/13 | After executing the body of the destructor and destroying any objects with automatic storage duration allocated within the body, a destructor calls the destructors for the direct non-variant non-static data members, then the direct base classes, in reverse order of construction. | `DtorDef`, `Machine.destruct`. | destruction-period |
+| [class.cdtor]/1, /3 | Referring to a member or base after the destructor finishes is undefined; so is converting a pointer to a base, or forming a pointer to a member, once destruction has completed. | `Life.destructing`, the accesses allowed in it. | destruction-period |
+| [class.dtor]/18 | Once a destructor is invoked for an object, its lifetime ends. | Already `Op.destroy`; restated for a destructor with a body. | destruction-period |
+| [basic.compound]/3 | The values of a pointer type. | A pointer value held by an object: `Value.pointer`. | pointer-members |
+| [class.copy.ctor]/15, [class.copy.assign]/12 | The implicitly-defined copy or move constructor and assignment operator copy or move the bases and members, each in the manner appropriate to its type. | Copying an object with a pointer member copies the pointer. | pointer-members |
+| [dcl.ref]/4 | It is unspecified whether or not a reference requires storage. | A reference is a binding in the state and no `Obj`. | references |
+| [dcl.ref]/5 | No references to references, no arrays of references, no pointers to references. | No operation forms the address of a binding. | references |
+| [dcl.ref]/7 | Reference collapsing through a typedef-name or decltype-specifier. | `Ty.collapse`. | references |
+| [dcl.init.ref]/2 | A reference cannot be changed to refer to another object after initialization. | No operation rebinds; assignment through a binding writes the referent. | references |
+| [dcl.init.ref]/5 | How a reference binds: directly to an lvalue, or to the result of the temporary materialization conversion. | `Op.bind`, `Op.bindTemporary`. | references, temporaries |
+| [basic.life]/3 | The lifetime of a reference begins when its initialization is complete and ends as if it were a scalar object requiring storage. | A binding's lifetime: its block's, or its holder's. | references |
+| [basic.stc.general]/3, /4 | Storage durations apply to references; a reference member has its complete object's. | A reference member's binding ends with its holder. | references |
+| [expr.type]/1 | An expression of type reference to `T` is adjusted to `T` before any further analysis. | Every use of a binding is a use of the referent. | references |
+| [expr.ref]/8 | `E1.E2` is an lvalue when `E2` is declared with reference type; for a non-static data member of non-reference type it takes the value category and cv-qualification of `E1`. | `Read.member`, the read the language supplies. | references |
+| [expr.prim.id.unqual]/12 | An id-expression naming a variable is an lvalue, unless it is move-eligible. | A named rvalue reference reads as an lvalue. | references |
+| [class.copy.assign]/7 | A defaulted assignment operator is deleted for a class with a non-static data member of reference type. | Already `value_nature_iff`; cited again as the reason a rebinding type holds a pointer. | references |
+| [conv.rval]/1 | A prvalue is converted to an xvalue by initializing a temporary object. | `Op.temporary`. | temporaries |
+| [class.temporary]/4 | Temporary objects are destroyed as the last step in evaluating the full-expression that contains the point where they were created. | `Op.endFullExpression`. | temporaries |
+| [class.temporary]/11 | Temporaries and parameters whose lifetimes end at the same full-expression are destroyed in reverse order of initialization. | The order of `Op.endFullExpression`. | temporaries |
+| [class.temporary]/6 | A temporary to which a reference is bound persists for the lifetime of the reference. | `Op.bindTemporary` with `extends := true`. | temporaries |
+| [class.temporary]/6, the exceptions | Bound to a reference parameter, to a reference element of an aggregate initialized from a parenthesized list, or in a new-initializer, the temporary persists only to the end of the full-expression. | `Binding.site`: variable, parameter, parenthesized aggregate, new-initializer. | temporaries |
+| [expr.call]/7 | Each parameter is initialized with its argument; it is implementation-defined whether a parameter is destroyed when the function returns or at the end of the enclosing full-expression. | `Op.call` with reference parameters. | temporaries |
+| [class.base.init]/8, /13 | A temporary expression bound to a reference member in a mem-initializer, or from a default member initializer, is ill-formed. | `Verdict.illFormed` at the binding. | temporaries |
+| [stmt.return]/6 | A return statement that binds a returned reference, or a constituent reference of a returned object, to a temporary expression is ill-formed. | `Verdict.illFormed` at the return. | temporaries |
+| [intro.object]/12 | The constituent references of an object. | `State.constituentReferences`. | temporaries |
+| [meta.unary.prop]/5 and the table's row | `reference_constructs_from_temporary<T, U>`: `T` is a reference type and `T t(VAL<U>);` is well-formed and binds `t` to a temporary object whose lifetime is extended. | `Program.referenceConstructsFromTemporary`. | lending-proxy |
+| [forward]/10 | `move` returns `static_cast<remove_reference_t<T>&&>(t)`. | The xvalue a give is offered through. | lending-warrant |
+| [lib.types.movedfrom]/1 | An object of a library type that has been moved from is in a valid but unspecified state. | What a give leaves; the object is still destroyed by its owner. | lending-warrant |
+
+Not in the Standard, and so not rules: owning, lending, giving, a handle,
+the warrant. They are definitions and theorems, as value nature is
+(`decisions.md#value-nature`).
+
+Out of the fragment: `initializer_list` and its backing array, the
+range-based `for` and structured-binding contexts of [class.temporary]/7
+to /10, exceptions and what leaves by one, `shared_ptr` and any owner
+whose destructor's reach depends on a count, coroutine frames, and
+threads.
+
+### Design
+
+- **Two layers, and a third side.** References, temporaries, pointer
+  members and destruction are the Standard's and go under
+  `Overload/Object/`. Owning, lending and the warrant are not the
+  Standard's. They go under `Overload/Lending/`, which imports the
+  Standard side and is imported by nothing on it. `#check_layering`
+  gains the rule. The typeclass side may import it later, when a functor
+  is asked what it does with a reference argument.
+  ([lending-side](decisions.md#lending-side))
+- **Owning is the destructor's reach.** `State.reach s o` is the set of
+  objects whose lifetime ends in the run of `o`'s destruction and would
+  not have ended otherwise at that point. `owns s o x` is `x ∈ reach s
+  o`. An object owns itself, its subobjects, and whatever its destructor
+  body destroys or releases through a pointer it holds. The definition
+  is on objects. A type owns in the sense that every object of it does.
+  ([owning-definition](decisions.md#owning-definition))
+- **A handle is a class with a pointer member and an authored read.**
+  The rebinding reference is the primitive. Its pointer is an object, so
+  copying, assigning and destroying a handle are ordinary operations on
+  a member, and the theorem that it does not own its referent is a
+  computation of `reach`. `optional<T&>` is modelled as a class template
+  of its own with a pointer member and a flag, until partial
+  specializations exist. ([pointer-members](decisions.md#pointer-members))
+- **A literal reference is a binding, not an object.** The state gains a
+  table of bindings, name or holder-and-member to pointer value, with a
+  lifetime. No operation takes a binding's address, reads its size or
+  rebinds it. Every special case the language has for references is one
+  constructor of an inductive type, cited on its own, so `#rests_on`
+  names the ones a theorem used.
+  ([reference-representation](decisions.md#reference-representation),
+  [reference-special-cases](decisions.md#reference-special-cases))
+- **A temporary is an object whose block is a full-expression.**
+  `Op.temporary` creates one and `Op.endFullExpression` destroys those
+  not extended, in reverse order. Extension moves a temporary to the
+  binding's lifetime. The site of the binding decides whether it
+  extends, and the three exceptions are three sites. Lifetime extension
+  then has a statement under the definition of owning: the binding's end
+  destroys the temporary, so that reference owns, and a reference of the
+  same type bound to an lvalue does not.
+- **A read is declared for the four qualifications of the wrapper.** The
+  object model has no expression language, so the value category of what
+  an accessor yields is data: for each of `W&`, `const W&`, `W&&` and
+  `const W&&`, the function run and the reference type it returns. The
+  language's own read of a member is one instance of it, computed from
+  [expr.ref]/8. An authored read is another, written by the model's
+  user. Checking a declared read against a member function's signature
+  waits for ref-qualifiers, which the fragment lacks.
+- **The warrant is three predicates on runs and one semantic
+  requirement.** For a wrapper type `W` and one of its reads:
+  `outlives`, no reference obtained from the read is invalidated by
+  destroying, moving from or assigning to the wrapper; `copyAgrees`, the
+  read of a copy points to the same object; `readsLvalue`, the read from
+  an rvalue wrapper yields an lvalue reference. The second and third are
+  decidable for a model type. The first is a property of every run, and
+  for a type the model does not define it is taken as a hypothesis:
+  `Lending.warrant`, a `Semantic`, so that `#owes` lists it for every
+  theorem that needed it and `docs/obligations.md` gets a row. That row
+  is the answer to the phase's question.
+- **The proxy is a checker over traces, compared with the hazard.**
+  `Lending.refuses` is the static rule: the refusal test of the model
+  document, `reference_constructs_from_temporary` on the source
+  alternative's template argument qualified as the wrapper is.
+  `Lending.hazard` is a run in which a read through a handle or a
+  binding is an access outside the referent's lifetime, which the
+  machine already reports. The theorems are concrete traces in both
+  directions, each a `decide`.
+  ([lending-proxy](decisions.md#lending-proxy))
+- **The ledger is a second checker, kept apart.** Lippincott's tokens
+  for value, lifetime and storage, held as rights or immunities, are a
+  fold over the trace with a balance per object. It is a reading of
+  slides and not of a text, so it is a rule set the theorems compare
+  against, as P4222R3's was, and nothing else rests on it. It is where
+  the term of a loan is stated, and where the copyable mutable lender
+  fails to balance. ([loan-ledger](decisions.md#loan-ledger))
+
+### Target theorems
+
+Names are provisional. Each is a `decide` over a concrete trace unless it
+says otherwise.
+
+| Theorem | Statement |
+|---|---|
+| `owns_self`, `owns_subobjects` | `reach` contains the object and its subobjects. |
+| `owns_through_pointer` | A class whose destructor body deletes through its pointer member owns the pointee: the `unique_ptr` shape. |
+| `handle_does_not_own` | A class with a pointer member and no destructor body does not own the pointee. |
+| `same_members_different_owning` | The two classes above have the same members and the same reads. They differ in the destructor alone, so owning is not a function of the type's members. |
+| `ownership_transitive`, `loan_cuts_ownership` | An owner owns what its members own; the chain stops at a handle. |
+| `give_keeps_owner` | After a move from `o`, `o` is still destroyed at the end of its block and its `reach` still contains itself. |
+| `reference_is_no_object` | No operation of the machine yields a pointer to a binding. |
+| `extended_reference_owns` | The end of a binding that extended a temporary destroys the temporary. |
+| `lvalue_reference_does_not_own` | The end of a binding to an lvalue destroys nothing. The declared type of the two bindings is the same. |
+| `parameter_binding_does_not_extend` | A temporary bound to a reference parameter is destroyed at the end of the full-expression, and a pointer the callee kept is then invalid. |
+| `new_initializer_dangles` | The Standard's own example under [class.temporary]/6 runs to a dangling reference. |
+| `named_rvalue_reads_lvalue` | A read of a member of type `X&&` is an lvalue for every qualification of the holder: the language has no read that gives. |
+| `handle_warrants` | The model's handle meets `outlives`, `copyAgrees` and `readsLvalue`. |
+| `reads_lvalue_declares_nothing` | The `unique_ptr` shape meets `readsLvalue` and fails `outlives`. |
+| `not_lent_is_not_movable` | A read that fails `outlives` may still yield an lvalue from an rvalue wrapper; the two facts are independent, with a witness for each of the four combinations. |
+| `loan_passes_on` | A handle constructed from a handle meets the warrant when the first does, in any value category. |
+| `give_through_handle_escalates` | A move through a handle's read changes an object whose owner still destroys it and did not offer it: the `boost::optional<T&>` trace. |
+| `proxy_not_sound` | Traces the refusal test accepts that reach the hazard: the owner's block ends before the handle's; the owner changes alternative while lent; a `const&` parameter binds a temporary and a handle made from the parameter is returned; a value result that is itself a handle into an expiring owner. |
+| `proxy_not_complete` | Traces the refusal test rejects that are free of the hazard: a loan to a parameter from a temporary, used only within the call; a lent unit. |
+| `refusal_on_argument_not_on_accessor` | Testing the trait on the type the accessor yields accepts the trace of an rvalue owner that the test on the template argument refuses, and that trace reaches the hazard. |
+| `ledger_accepts_read_only_loans` | The ledger balances on every trace of the handle with a `const` referent used here. |
+| `ledger_rejects_copied_mutable_loan` | Two copies of a mutable handle both writing is a trace the machine gives defined behaviour and the ledger does not balance. |
+| `ledger_refuses_change_under_loan` | A change of alternative while an immunity is out does not balance, and it is the trace `proxy_not_sound` has. |
+
+### Decisions to record (`docs/decisions.md`)
+
+Each is an entry with `Status: OPEN` as of this draft, carrying the
+proposal above as a note. Stage record-lending-phase settles them or
+sends them back.
+
+- [owning-definition](decisions.md#owning-definition): is owning the
+  destructor's reach, and is it said of objects or of alternatives.
+- [lending-side](decisions.md#lending-side): where the definitions that
+  are not the Standard's live.
+- [pointer-members](decisions.md#pointer-members): how an object holds a
+  pointer, which the object model ruled out.
+- [reference-representation](decisions.md#reference-representation):
+  what a literal reference is in the state.
+- [reference-special-cases](decisions.md#reference-special-cases): which
+  rules about references are exceptions, and the list.
+- [lending-proxy](decisions.md#lending-proxy): which static rule is
+  compared with which hazard.
+- [loan-ledger](decisions.md#loan-ledger): what standing the ledger has,
+  and whether a mutable loan may be copied.
+- `object-fragment`, `construction-period`, `spec-style`: log entries as
+  the stages land.
+
+### Stages
+
+1. <a id="record-lending-phase"></a>record-lending-phase, docs only: this
+   section made final, the phase row, the decisions settled with the
+   author, `Overload.Std.inScope`, the theorem rows.
+2. <a id="destruction-period"></a>destruction-period: `DtorDef` with a body as a
+   trace, `Life.destructing`, members and bases destroyed in reverse
+   order after the body, `State.reach`, `owns`, and the owning theorems.
+   This is what phase 16 owes on destruction, taken here because owning
+   is defined on it.
+3. <a id="pointer-members"></a>pointer-members: a pointer value held by an
+   object, copy and assignment of a class that holds one, the handle and
+   the `unique_ptr` shape as model classes, `handle_does_not_own`,
+   `same_members_different_owning`, `give_keeps_owner`.
+4. <a id="references"></a>references: bindings, reference members, the supplied
+   read, collapsing, `reference_is_no_object`,
+   `named_rvalue_reads_lvalue`, and the special cases as a cited
+   inductive.
+5. <a id="temporaries"></a>temporaries: `Op.temporary`, `Op.endFullExpression`,
+   extension and its three exceptions, the ill-formed bindings, the
+   Standard's examples under [class.temporary]/6 as theorems,
+   `extended_reference_owns`; emitted cases with constant evaluation as
+   the oracle.
+6. <a id="lending-warrant"></a>lending-warrant: `Overload/Lending/`: `Read`,
+   the three predicates, `Lending.warrant` as a `Semantic`, the warrant
+   theorems, the layering rule, the obligations row.
+7. <a id="lending-proxy-stage"></a>lending-proxy: the trait, `Lending.refuses`,
+   `Lending.hazard`, `proxy_not_sound`, `proxy_not_complete`,
+   `refusal_on_argument_not_on_accessor`; emitted cases for the traces a
+   constant evaluator can run.
+8. <a id="loan-ledger-stage"></a>loan-ledger: the token checker and its three
+   theorems.
+9. <a id="lending-docs"></a>lending-docs: the guide, the obligations, the
+   findings, `citations.md`, `make drift-check-current`, the handoff,
+   and the results cited back into the model document.
+
+Stages 2 to 5 are the Standard side and stand without the rest. Stage 6
+is the first that says "lend".
+
+### What the phase should tell the model document
+
+Stated before the work so that the result can be checked against it.
+
+- Whether "what its destructor destroys" holds up as the definition, and
+  what it says of shared owners, which are out of the fragment.
+- The obligation, in one row: what an author declares when a type is
+  marked as lending, and which theorems stop being true without it.
+- For each trace in `proxy_not_sound`, whether a rule on types could
+  refuse it, or whether it is out of reach of any rule the language can
+  state today.
+- Whether the copyable mutable lender needs a weaker warrant, or the
+  model should say outright that a mutable loan is shared.
+- The list of special cases of literal references, with a citation for
+  each and the theorems that rest on it.
+
+### Risks, recorded so the stages can watch for them
+
+A pointer held by an object breaks the object model's rule that no
+pointer has an object representation. `memcpy`, `start_lifetime_as` and
+the byte reads all look at bytes, and a pointer member needs an answer
+for each: the proposal is an opaque byte that reads as indeterminate
+through `unsigned char` and copies whole, and stage pointer-members
+must check every clause of `step` against it. `reach` is defined by
+running the destruction and comparing states, so it is as expensive as
+the run and every owning theorem is a `decide` over two runs.
+`Life.destructing` is a new state for every match on `Life`. The
+warrant's `outlives` quantifies over runs, and a theorem by `decide`
+covers one trace. A general statement for the model's handle needs an
+induction over the operations that touch a wrapper, which is the first
+proof in the object model that is not a computation. The ledger is read
+from slides. A recording of the talk, or its author, may show the
+reading to be wrong, and nothing outside stage loan-ledger should
+depend on it. The constant evaluators disagree with the text about
+replaced objects already (`findings.md`), and dangling reads are where
+they are most lenient, so the differential cases for the hazard may
+mostly be filed and not agreed.
+
 ## Open areas, to be picked up next
 
 Written 26 October 2026, after phase 15 closed, as the list to open the
@@ -3072,6 +3379,47 @@ which touch deduction through decay ([temp.deduct.call]/2).
 Class template argument deduction and deduction guides
 ([over.match.class.deduct]). Out, and nothing in the encoding needs
 them; recorded so the omission is a decision.
+
+### lend-selection
+
+Written 4 December 2026. The second half of the check that
+beman.expected's model document asks for: whether the overload sets its
+rules call for select what its table says, by the Standard's rules and
+not by two compilers' agreement.
+[Phase 17](#phase-17-owning-and-lending) states what a lender promises;
+this asks whether the constructors keep the promise's static part.
+
+What the fragment lacks for it.
+
+- Ref-qualified member functions and cv-qualified implicit object
+  parameters ([over.match.funcs.general]). The accessor table is four
+  of them.
+- Constructor templates, out by `decisions.md#user-defined-conversions`.
+  Every lend constructor is one.
+- Conversion functions that return a reference, out by the same
+  decision. They are what makes `reference_wrapper` a handle.
+- Conditional `explicit`.
+- Partial specializations of class templates
+  ([template-definitions](#template-definitions)). `optional<T&>` and
+  `expected<T&, E>` are partial specializations.
+- The type and value category of `*std::forward<Src>(rhs)`
+  ([expression-fragment](#expression-fragment)).
+- Deduction guides ([deduction-guides](#deduction-guides)), which this
+  is the first consumer of: `unexpected(x)` decays, and that is why the
+  idiomatic spelling cannot lend.
+
+What to ask once it can be asked.
+
+- For each cell of the table and each value category of the source, the
+  set selects the one intended constructor and no call is ambiguous.
+- A deleted twin is selected, and never loses to a worse viable
+  candidate.
+- Adding the lend set changes nothing the existing sets select.
+- `const` on a handle drops out by reference collapsing.
+- `is_constructible` as the model computes it agrees with the probe in
+  beman.expected, through `make differential`.
+- The condition on each deleted twin is true for every cell the table
+  refuses.
 
 ### Where to start
 

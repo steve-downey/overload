@@ -1606,3 +1606,151 @@ constructors even when the body assigned it.
 **Log:**
 
 - 2026-11-12 — Decided; stage object-construction landed.
+
+---
+
+## owning-definition
+
+**Question:** What does it mean for an object to own another, when the
+Standard has no term for it?
+**Status:** OPEN 4 December 2026.
+**Note:** Proposed, from the author's account of 4 December 2026 in the
+model document: what an object owns is what its destructor destroys. In
+the model, `State.reach s o`, the objects whose lifetime ends in the run
+of `o`'s destruction and would not have ended otherwise at that point. A
+definition and theorems, never a rule, as `value-nature` is. Not worked
+out: shared owners, whose reach depends on a count, and whether owning is
+said of objects or of the alternatives of a wrapper. A reference that
+extends a temporary's lifetime owns it under this definition, and one
+bound to an lvalue does not.
+**Raised by:** the session, drafting [phase 17](plan.md#phase-17-owning-
+and-lending) at the author's request.
+**Log:**
+
+- 2026-12-04 — Raised with the plan's draft. Nothing decided.
+
+---
+
+## lending-side
+
+**Question:** Where do owning, lending, the handle and the warrant live,
+given that none is the Standard's?
+**Status:** OPEN 4 December 2026.
+**Note:** Proposed: a third side, `Overload/Lending/*.lean`, importing the
+Standard side and imported by nothing on it, with `#check_layering`
+extended. References, temporaries, pointer members and destruction are the
+Standard's and stay under `Overload/Object/`. The alternative is to put
+the definitions on the Standard side as `value-nature` was, which is
+lighter and loses the lint.
+**Raised by:** the session, drafting [phase 17](plan.md#phase-17-owning-
+and-lending) at the author's request.
+**Log:**
+
+- 2026-12-04 — Raised with the plan's draft. Nothing decided.
+
+---
+
+## pointer-members
+
+**Question:** How does an object hold a pointer, which `object-fragment`
+ruled out?
+**Status:** OPEN 4 December 2026.
+**Note:** Proposed: a scalar leaf of pointer type whose value is one of
+the four pointer values, held beside the bytes and not encoded in them.
+Through `unsigned char` it reads as indeterminate; `memcpy` and the
+implicit copy carry it whole. That keeps `object-representation` as it is
+and leaves pointer provenance in bytes out. Every clause of `Machine.step`
+that looks at bytes has to be checked against it.
+**Raised by:** the session, drafting [phase 17](plan.md#phase-17-owning-
+and-lending) at the author's request.
+**Log:**
+
+- 2026-12-04 — Raised with the plan's draft. Nothing decided.
+
+---
+
+## reference-representation
+
+**Question:** What is a literal reference in the object model?
+**Status:** OPEN 4 December 2026.
+**Note:** Proposed: a binding, an entry in the state from a name, or from
+a holder and a member, to a pointer value, with a lifetime
+([basic.life]/3) and no object ([dcl.ref]/4). No operation takes its
+address, reads its size or rebinds it ([dcl.ref]/5, [dcl.init.ref]/2), and
+every use is a use of the referent ([expr.type]/1). The rebinding
+reference, a class with a pointer member, is the primitive the lending
+theorems are stated on; the binding is what the language supplies.
+**Raised by:** the session, drafting [phase 17](plan.md#phase-17-owning-
+and-lending) at the author's request.
+**Log:**
+
+- 2026-12-04 — Raised with the plan's draft. Nothing decided.
+
+---
+
+## reference-special-cases
+
+**Question:** Which of the language's rules about references follow from
+no account of what a reference is, and how does the model keep them apart
+from the rest?
+**Status:** OPEN 4 December 2026.
+**Note:** Proposed: each is one cited constructor of an inductive type, so
+`#rests_on` names the ones a theorem used. The list so far: lifetime
+extension ([class.temporary]/6); its three exceptions, the parameter, the
+parenthesized aggregate and the new-initializer; the ill-formed bindings
+of [class.base.init]/8 and /13 and [stmt.return]/6; reference collapsing
+([dcl.ref]/7); a named rvalue reference reading as an lvalue
+([expr.prim.id.unqual]/12); a reference member reading as an lvalue
+whatever its holder ([expr.ref]/8); a reference member deleting assignment
+([class.copy.assign]/7). The author's view, 4 December 2026: lifetime
+extension is pragmatic, everything was worse without it, and it is not
+well founded. The list is not known to be complete.
+**Raised by:** the session, drafting [phase 17](plan.md#phase-17-owning-
+and-lending) at the author's request.
+**Log:**
+
+- 2026-12-04 — Raised with the plan's draft. Nothing decided.
+
+---
+
+## lending-proxy
+
+**Question:** Which static rule is compared with which hazard, to say how
+far a type-level refusal is from preventing a dangling read?
+**Status:** OPEN 4 December 2026.
+**Note:** Proposed: the rule is the refusal test of the model document,
+`reference_constructs_from_temporary` on the source alternative's template
+argument qualified as the wrapper is; the hazard is a run in which a read
+through a handle or a binding is an access outside the referent's
+lifetime. Stated as a checker over traces and compared in both directions
+on concrete traces, as `initialization-profile` was. Open: whether the
+declaration of a lending type, `enable_borrowed_range` and P4270's
+`enable_borrowed_nullable`, is a second rule to compare or part of the
+first.
+**Raised by:** the session, drafting [phase 17](plan.md#phase-17-owning-
+and-lending) at the author's request.
+**Log:**
+
+- 2026-12-04 — Raised with the plan's draft. Nothing decided.
+
+---
+
+## loan-ledger
+
+**Question:** What standing does the token ledger have in the model, and
+may a mutable loan be copied?
+**Status:** OPEN 4 December 2026.
+**Note:** Proposed: a second checker over traces, after Lisa Lippincott,
+*Balancing the Books*, C++Now 2025, read from the slides only. Tokens for
+value, lifetime and storage, held as a right or an immunity. Nothing
+outside its stage rests on it. It states the term of a loan, an immunity
+being out, and refuses a change of alternative under one. It does not
+balance for two copies of a mutable handle both writing, which the machine
+gives defined behaviour and `optional<T&>` allows. Whether the warrant is
+weakened for a mutable loan, or the model says a mutable loan is shared,
+is the author's to decide.
+**Raised by:** the session, drafting [phase 17](plan.md#phase-17-owning-
+and-lending) at the author's request.
+**Log:**
+
+- 2026-12-04 — Raised with the plan's draft. Nothing decided.
