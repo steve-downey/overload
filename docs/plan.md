@@ -240,7 +240,7 @@ and phase 17, as a draft, on 4 December 2026.
 | 14 Virtual functions, exception specifications, aggregates | Three stages, one each: virtual and pure virtual functions, overriding by correspondence, polymorphic and abstract classes, and their effect on triviality and layout; exception specifications on every function, the implicit ones of the special members, and the `is_nothrow_` traits; aggregates, their elements as the model's class values, brace and parenthesized aggregate initialization, and `is_aggregate` and `is_implicit_lifetime`. See [below](#phase-14-virtual-functions-exception-specifications-and-aggregates). | `is_polymorphic`, `is_abstract`, `has_virtual_destructor`, every `is_nothrow_` trait, `is_aggregate` and `is_implicit_lifetime` are computed from cited rules and agree with GCC and Clang on the emitted cases; the class value is the aggregate's element list; the encoding's instance types are aggregates with non-throwing special members. Settles virtual-fragment, exception-specification-fragment and aggregate-fragment. | 12, 13 |
 | 15 Class templates and their members | Class templates with bases and members declared for the current instantiation; a specialization's members by substitution when it is looked into, the implicit instantiation of declarations; member templates of class templates; member lookup, the call on an object, the special members and the traits over specializations; the member call with its implied object argument; the point of instantiation of a specialization; the encoding's derivation base as the class template it is, and the operation object's constraint as a resolved member call. See [below](#phase-15-class-templates-and-their-members). | The member search of a specialization is computed from the template's declarations by cited rules; `is_invocable` of a specialization callee is computed and the class-callee residue is closed; the traits of specializations agree with GCC and Clang on the emitted cases; the operation object's constraint is resolved, not assumed, and the accurate-members obligation is a theorem for the reduced encoding. Settles class-template-members. | 9, 12 |
 | 16 The object model | Storage, objects and their lifetime, initialization and destruction, as an abstract machine over the type system's classes: storage durations, bytes with indeterminate and erroneous values, storage reuse and transparent replacement, implicit object creation, unions, `std::launder`, `std::start_lifetime_as` and `std::start_lifetime`, block exit. See [below](#phase-16-the-object-model). | The Standard's examples for `std::launder` and transparent replacement run through the machine with their stated outcomes; the access judgement has both forms and they agree; the initialization profile is stated against the hazard it is meant to prevent and shown neither sound nor complete, each direction a trace. Settles object-model, object-fragment, object-representation, implicit-creation, initialization-profile. | 12, 14 |
-| 17 Owning and lending | Open: stage destruction-period landed 4 December 2026. On the object model: destructors with bodies and the period of destruction, pointers held by objects, references as bindings, temporaries with lifetime extension and its exceptions; then, apart from the Standard side, owning as the destructor's reach, a handle, the three facts a lender warrants, the refusal test as a checker over traces, and a token ledger. See [below](#phase-17-owning-and-lending). | Owning is a definition on runs and separates two classes with the same members; the Standard's examples for lifetime extension run with their stated outcomes; the lending declaration is a semantic requirement that `#owes` reports; the refusal test is shown neither sound nor complete against dangling, each direction a trace. Settles owning-definition, lending-side, pointer-members, reference-representation, reference-special-cases, lending-proxy, loan-ledger. | 16 |
+| 17 Owning and lending | Open: stages destruction-period and pointer-members landed 4 December 2026. On the object model: destructors with bodies and the period of destruction, pointers held by objects, references as bindings, temporaries with lifetime extension and its exceptions; then, apart from the Standard side, owning as the destructor's reach, a handle, the three facts a lender warrants, the refusal test as a checker over traces, and a token ledger. See [below](#phase-17-owning-and-lending). | Owning is a definition on runs and separates two classes with the same members; the Standard's examples for lifetime extension run with their stated outcomes; the lending declaration is a semantic requirement that `#owes` reports; the refusal test is shown neither sound nor complete against dangling, each direction a trace. Settles owning-definition, lending-side, pointer-members, reference-representation, reference-special-cases, lending-proxy, loan-ledger. | 16 |
 
 Phase 6 can begin as soon as phase 4 closes. Phase 5 is on the critical
 path only for the function-call surface and the by-value explicit-instance
@@ -1037,6 +1037,34 @@ Status, 15 October 2026:
   theorem, which no trace of this fragment observes; differential cases;
   virtual destructors, exceptions and delegating destruction, which stay
   out.
+
+- Phase 17, stage pointer-members, landed 4 December 2026. An object of
+  pointer type is a scalar leaf of eight bytes whose value is held
+  beside the bytes, in `Region.held`. `Op.loadPtr` and `Op.storePtr`
+  read and assign one, `Op.nullPtr` names a null pointer value, and
+  `Op.assign` is the implicit copy assignment of a trivially copyable
+  object. A byte write over a held value destroys it, `memcpy` and the
+  copy carry it, and releasing storage invalidates the values held into
+  it. `Overload/Object/Pointers.lean` has four classes, `Handle` with a
+  pointer and no destructor, `Owner` with the same member and a
+  destructor that deletes it, and one holder of each, and the theorems:
+  a stored pointer loads (`stored_pointer_loads`), a released one is
+  invalid where it is held (`release_invalidates_held`), `Owner` deletes
+  and `Handle` does not (`owner_deletes`, `handle_deletes_nothing`), a
+  copied `Owner` deletes twice (`copied_owner_deletes_twice`), and a
+  give that nulls the source leaves both destructible
+  (`give_then_both_destroyed`). `Overload.Lending.Held` reads owning off
+  them: `Owner` owns what its pointer points to and `Handle` does not
+  (`owns_through_pointer`, `handle_does_not_own`), with the same members
+  (`same_members_different_owning`); owning passes through an owned
+  owner and stops at a handle (`ownership_transitive`,
+  `loan_cuts_ownership`); a give leaves one owner and a copy two
+  (`give_keeps_owner`, `copy_makes_two_owners`). Every theorem is a
+  `decide`. The P4222 checker passes the four operations by: the profile
+  has no rule for them. Owed: relation forms of `loadThrough`,
+  `storeThrough` and `assignThrough`; a constructor that initializes a
+  pointer member from another member; pointer arithmetic and comparison;
+  differential cases.
 
 ## Target theorems
 
@@ -3261,7 +3289,10 @@ December 2026, one at a time.
 3. <a id="pointer-members"></a>pointer-members: a pointer value held by an
    object, copy and assignment of a class that holds one, the handle and
    the `unique_ptr` shape as model classes, `handle_does_not_own`,
-   `same_members_different_owning`, `give_keeps_owner`.
+   `same_members_different_owning`, `give_keeps_owner`. Landed 4 December
+   2026. The copy is `Op.assign` and `memcpy`; copy and move constructors
+   with bodies stay out, so a give is a trace that copies and then nulls
+   the source.
 4. <a id="references"></a>references: bindings, reference members, the supplied
    read, collapsing, `reference_is_no_object`,
    `named_rvalue_reads_lvalue`, and the special cases as a cited

@@ -314,11 +314,29 @@ is the map.
 #audit Overload.Object.Destruction.member_after_destructor
 #audit Overload.Object.Destruction.explicit_then_block_exit
 #audit Overload.Object.Destruction.destroyed_by_is_the_object_and_its_subobjects
+#audit Overload.Object.Pointers.stored_pointer_loads
+#audit Overload.Object.Pointers.value_initialized_is_null
+#audit Overload.Object.Pointers.uninitialized_pointer
+#audit Overload.Object.Pointers.release_invalidates_held
+#audit Overload.Object.Pointers.copy_carries_pointer
+#audit Overload.Object.Pointers.memcpy_carries_pointer
+#audit Overload.Object.Pointers.assignment_rebinds
+#audit Overload.Object.Pointers.owner_deletes
+#audit Overload.Object.Pointers.handle_deletes_nothing
+#audit Overload.Object.Pointers.copied_owner_deletes_twice
+#audit Overload.Object.Pointers.give_then_both_destroyed
 #audit Overload.Lending.Owning.owns_self
 #audit Overload.Lending.Owning.owns_subobjects
 #audit Overload.Lending.Owning.does_not_own_sibling
 #audit Overload.Lending.Owning.member_does_not_own_holder
 #audit Overload.Lending.Owning.ended_owns_nothing
+#audit Overload.Lending.Held.owns_through_pointer
+#audit Overload.Lending.Held.handle_does_not_own
+#audit Overload.Lending.Held.same_members_different_owning
+#audit Overload.Lending.Held.ownership_transitive
+#audit Overload.Lending.Held.loan_cuts_ownership
+#audit Overload.Lending.Held.give_keeps_owner
+#audit Overload.Lending.Held.copy_makes_two_owners
 
 -- Erasing derivation, Mandates, SFINAE, dispatch, access.
 #audit Overload.inheritance_erasure

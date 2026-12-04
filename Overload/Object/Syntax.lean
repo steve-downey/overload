@@ -91,6 +91,17 @@ inductive Op where
   memory `p` refers to has been initialized: the identity on the
   pointer, with no effect on any object (`Overload/Object/P4222.lean`). -/
   | nowInit (x : String) (p : String)
+  /-- `T* x = nullptr;`. -/
+  | nullPtr (x : String) (ty : Ty)
+  /-- `T* x = *q;`: the lvalue-to-rvalue conversion of an object of
+  pointer type. -/
+  | loadPtr (x : String) (q : String)
+  /-- `*q = x;` for an object of pointer type and a pointer `x`. -/
+  | storePtr (q : String) (x : String)
+  /-- `*dst = *src;` for two objects of one type: a scalar or a pointer
+  is copied, a class is copied memberwise by its implicitly-defined copy
+  assignment operator ([class.copy.assign]/12). -/
+  | assign (dst src : String)
   /-- `x = f(args);`: a call of the function `f` of the model with
   pointer arguments, binding `x` to the pointer it returns, if any. The
   body runs in its own block with its own names, on the caller's
@@ -118,6 +129,10 @@ attribute [std rule "basic.life#7"] Op.member
 attribute [std rule "conv.lval#1"] Op.read
 attribute [std rule "basic.lval#10"] Op.write
 attribute [std rule "cstring.syn#3"] Op.memcpy
+attribute [std rule "basic.compound#3"] Op.nullPtr
+attribute [std rule "conv.lval#1" "basic.compound#3"] Op.loadPtr
+attribute [std rule "basic.lval#10"] Op.storePtr
+attribute [std rule "class.copy.assign#12"] Op.assign
 attribute [std rule "basic.stc.auto#1" "class.dtor#14"] Op.endBlock
 
 /-- A program of the object model: a trace. -/

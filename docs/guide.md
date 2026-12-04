@@ -1367,6 +1367,17 @@ charter, and the decisions are `object-model`, `object-fragment`,
   `member_recreated_in_body`, `member_after_destructor`.
   `Machine.destroyedBy` is the set of objects a destruction ends, which
   the lending side builds owning on.
+- `Pointers`: a pointer held by an object. The value is one of the four
+  pointer values, kept beside the bytes in `Region.held`
+  (`decisions.md#pointer-members`); `Op.loadPtr`, `Op.storePtr`,
+  `Op.nullPtr` and `Op.assign` are the operations. The model has
+  `Handle { int* p; }` and `Owner { ~Owner() { delete p; } int* p; }`,
+  the same members with and without a destructor body. The theorems:
+  `stored_pointer_loads`, `value_initialized_is_null`,
+  `uninitialized_pointer`, `release_invalidates_held`,
+  `copy_carries_pointer`, `memcpy_carries_pointer`, `assignment_rebinds`,
+  `owner_deletes`, `handle_deletes_nothing`,
+  `copied_owner_deletes_twice`, `give_then_both_destroyed`.
 - `Functions`: the profile across calls. The model's functions include
   `destroy(C* p)` with a plain parameter, `init(int* p [[must_init]])`,
   `read_fn [[now_init]]`, `alloc [[ref_to_uninit]]()`, and `reset` and
@@ -1836,6 +1847,36 @@ value is an instance, and the concepts `fmap_shape` and `fmap_call` are
 declared; the derivation-base cases declare the instances' values as
 specializations of the real base. Their expectations are computed in
 `Env.full` over `memberAtomics`.
+
+## The lending side
+
+`Overload/Lending/` is a third side, beside the Standard side and the
+typeclass side (`decisions.md#lending-side`). It holds definitions the
+Standard does not make: what owns, and later what a lender warrants.
+Nothing on the Standard side imports it and it imports nothing from
+`Overload/Typeclass`; `#check_layering` fails the build otherwise. The
+plan is [phase 17](plan.md#phase-17-owning-and-lending).
+
+### Owning
+
+`reach m s o` is `Machine.destroyedBy`: the objects whose lifetimes end
+when `o` is destroyed in state `s`, destructor bodies run. `owns` is
+membership in it (`decisions.md#owning-definition`). Namespace `Owning`
+has the theorems without pointers: an object owns itself and its
+subobjects (`owns_self`, `owns_subobjects`), not a sibling and not its
+holder (`does_not_own_sibling`, `member_does_not_own_holder`), and an
+ended object owns nothing (`ended_owns_nothing`). Namespace `Held` has
+the theorems with a pointer member, on the classes of
+`Overload/Object/Pointers.lean`: `Owner` owns what its pointer points
+to (`owns_through_pointer`), `Handle` does not (`handle_does_not_own`),
+and the two have the same members (`same_members_different_owning`), so
+owning is not read off a layout. Owning passes through an owned `Owner`
+(`ownership_transitive`) and stops at a `Handle`
+(`loan_cuts_ownership`). A give that nulls its source leaves one owner
+(`give_keeps_owner`); a copy leaves two (`copy_makes_two_owners`),
+which is the double delete of `copied_owner_deletes_twice`. Each is a
+`decide` on one trace: `reach` is computed in one state, and "always
+destroys" is a statement over every state that no theorem here makes.
 
 ## From theorems to obligations
 

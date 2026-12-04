@@ -209,3 +209,46 @@ private def withDtors : Model :=
 -- A class without a body is untouched by the new path: `B` as before.
 #guard (run withDtors [.var "b" cB .value, .addr "p" "b", .destroy "p"]) ==
   (run model [.var "b" cB .value, .addr "p" "b", .destroy "p"])
+
+/-! Pointers held by objects: the value is beside the bytes, a byte write
+over it destroys it, and the checks are those of any assignment. -/
+private def pint : Ty := .ptr int
+private def cHd : Ty := .named "Hd"
+/-- `struct Hd { int* p; };` -/
+private def withPtrs : Model :=
+  { model with program := model.program ++ [ .class "Hd", .member cHd { name := "p", ty := pint } ] }
+private def hd : Trace :=
+  [.var "x" int (.scalar 3), .addr "px" "x", .var "h" cHd .value, .addr "ph" "h", .member "pp" "ph" 0]
+#guard withPtrs.sizeOf pint == 8 && withPtrs.sizeOf cHd == 8
+#guard withPtrs.implicitLifetime cHd && withPtrs.triviallyCopyable cHd
+#guard value (run withPtrs (hd ++ [.storePtr "pp" "px", .loadPtr "q" "pp", .read "v" "q"])) "v" == some (.int 3)
+-- A pointer variable of pointer type is an object like any other.
+#guard value (run withPtrs [.var "x" int (.scalar 3), .addr "px" "x", .var "p" pint, .addr "pp" "p",
+  .storePtr "pp" "px", .loadPtr "q" "pp", .read "v" "q"]) "v" == some (.int 3)
+-- Bytes written over a pointer destroy its value: the model cannot read it back.
+#guard run withPtrs (hd ++ [.storePtr "pp" "px", .storeBytes "pp" [1, 1, 1, 1, 1, 1, 1, 1], .loadPtr "q" "pp"]) ==
+  .undefined .invalidRepresentation
+-- One byte written over it destroys it too. The reason is the model's, not
+-- the Standard's: the bytes under a held pointer are indeterminate
+-- (`decisions.md#pointer-members`).
+#guard run withPtrs (hd ++ [.storePtr "pp" "px", .storeBytes "pp" [1], .loadPtr "q" "pp"]) ==
+  .undefined .indeterminateValue
+-- Zero bytes are the null pointer value however they got there.
+#guard (run withPtrs (hd ++ [.storePtr "pp" "px", .storeBytes "pp" [0, 0, 0, 0, 0, 0, 0, 0], .loadPtr "q" "pp",
+  .read "v" "q"])) == .undefined .nullPointer
+-- The glvalue's type must be the object's: an `int` is not a pointer, nor a pointer an `int`.
+#guard run withPtrs (hd ++ [.loadPtr "q" "px"]) == .undefined .typeInaccessible
+#guard run withPtrs (hd ++ [.storePtr "px" "px"]) == .undefined .typeInaccessible
+-- A const holder's pointer cannot be reseated; what it points to can still be written.
+#guard run withPtrs [.var "x" int (.scalar 3), .addr "px" "x", .var "h" (.const cHd) .value, .addr "ph" "h",
+  .member "pp" "ph" 0, .storePtr "pp" "px"] == .undefined .modifiesConst
+-- Outside its lifetime a pointer object is neither read nor written.
+#guard run withPtrs (hd ++ [.storePtr "pp" "px", .destroy "ph", .loadPtr "q" "pp"]) == .undefined .outsideLifetime
+-- Assignment needs two objects of one type.
+#guard run withPtrs (hd ++ [.assign "ph" "px"]) == .undefined .typeInaccessible
+#guard value (run withPtrs [.var "a" int (.scalar 1), .var "b" int (.scalar 2), .addr "pa" "a", .addr "pb" "b",
+  .assign "pa" "pb", .read "v" "pa"]) "v" == some (.int 2)
+-- A pointer to an automatic object dangles when the object's block ends.
+#guard run withPtrs [.var "h" cHd .value, .addr "ph" "h", .member "pp" "ph" 0, .beginBlock,
+  .var "x" int (.scalar 3), .addr "px" "x", .storePtr "pp" "px", .endBlock, .loadPtr "q" "pp", .read "v" "q"] ==
+  .undefined .invalidPointer

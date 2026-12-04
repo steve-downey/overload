@@ -462,6 +462,11 @@ def checkOp (m : Model) (a : Annotations) (c : CheckState) : Op → CheckState
       let root := "#" ++ x
       (c.setRoot root sg.ret (if sg.retRefToUninit then .uninit else .init)).setPtr x ⟨root, []⟩ sg.ret
     | none => c
+  -- Pointers held by objects, and assignment of whole objects, joined the
+  -- machine after the profile was transcribed (phase 17). The checker has
+  -- no rule for them and passes them by: a trace that uses them is checked
+  -- as if these operations were not there.
+  | .nullPtr .. | .loadPtr .. | .storePtr .. | .assign .. => c
   | .beginBlock => { c with blocks := [] :: c.blocks }
   | .endBlock =>
     match c.blocks with

@@ -99,10 +99,21 @@ def baseCount (m : Model) (t : Ty) : Nat :=
   if m.isUnion t then 0 else (m.program.directBases t.stripConst).length
 
 /-- A scalar type of the fragment: an integral type. Pointers are
-scalar types too ([basic.types.general]/7), but the fragment stores no
-pointer in an object (`decisions.md#object-fragment`). -/
+scalar types too ([basic.types.general]/7); they are `isPointer`, and
+are kept apart because their value is not in their bytes
+(`decisions.md#pointer-members`). -/
 @[std rule "basic.types.general#7"]
 def isScalar (t : Ty) : Bool := t.isIntegral
+
+/-- The size of an object of pointer type, in bytes. Its bytes carry no
+value: the pointer value is held beside them
+(`decisions.md#pointer-members`). -/
+def pointerSize : Nat := 8
+
+/-- An object pointer type: a scalar type the fragment holds in objects
+as an opaque value ([basic.types.general]/7, [basic.compound]/3). -/
+@[std rule "basic.types.general#7" "basic.compound#3"]
+def isPointer (t : Ty) : Bool := t.isPointer
 
 /-- A class type: a class of the program or a union of the model. -/
 def isClass (m : Model) (t : Ty) : Bool := t.stripConst.isClass && (className? t).isSome && !m.isUnion t
@@ -120,6 +131,7 @@ def sizeOfWithin (m : Model) : Nat → Ty → Nat
       if isInteger n then integerSize n
       else if m.isUnion t then max 1 (((m.elements t).map (m.sizeOfWithin fuel)).foldl max 0)
       else max 1 ((m.elements t).map (m.sizeOfWithin fuel)).sum
+    | .ptr _ => pointerSize
     | _ => 1
 
 /-- Nesting is bounded by the program's length: a class's elements are
@@ -165,7 +177,7 @@ aggregate whose destructor is not user-provided, so it is one
 ([class.prop]/8). -/
 @[std rule "basic.types.general#7"]
 def implicitLifetime (m : Model) (t : Ty) : Bool :=
-  isScalar t || m.isUnion t || (m.isClass t && m.program.implicitLifetimeClass t.stripConst)
+  isScalar t || isPointer t || m.isUnion t || (m.isClass t && m.program.implicitLifetimeClass t.stripConst)
 
 /-- An aggregate: a union of the model, or an aggregate class of the
 program. -/
@@ -177,7 +189,7 @@ def aggregate (m : Model) (t : Ty) : Bool :=
 trivially copyable class ([basic.types.general]/7). -/
 @[std rule "basic.types.general#7"]
 def triviallyCopyable (m : Model) (t : Ty) : Bool :=
-  isScalar t || m.isUnion t || (m.isClass t && m.program.triviallyCopyableClass t.stripConst)
+  isScalar t || isPointer t || m.isUnion t || (m.isClass t && m.program.triviallyCopyableClass t.stripConst)
 
 /-- Has the class a user-provided default constructor? -/
 def userProvidedDefaultCtor (m : Model) (t : Ty) : Bool :=
@@ -191,13 +203,13 @@ vacuous ([basic.life]/2)? A scalar counts as having one, since no
 initialization is performed for it. -/
 @[std rule "class.union.general#5" "basic.life#2"]
 def trivialDefaultCtor (m : Model) (t : Ty) : Bool :=
-  isScalar t || m.isUnion t ||
+  isScalar t || isPointer t || m.isUnion t ||
     (m.isClass t && m.program.trivial t.stripConst .defaultCtor && !m.program.isDeleted t.stripConst .defaultCtor)
 
 /-- Is the class's default constructor usable: present and not deleted? A
 union of the model has the implicit one. -/
 def hasDefaultCtor (m : Model) (t : Ty) : Bool :=
-  isScalar t || m.isUnion t || (m.isClass t && m.program.eligible t.stripConst .defaultCtor)
+  isScalar t || isPointer t || m.isUnion t || (m.isClass t && m.program.eligible t.stripConst .defaultCtor)
 
 /-- Has the class a non-trivial destructor, one that is invoked
 implicitly at block exit ([basic.life]/11)? -/
