@@ -2988,7 +2988,9 @@ Four things are asked of the model.
    a set of objects computed from a run, so it can be a definition.
 2. **What a lender warrants.** Three facts about the type, each a
    property of runs. To warrant is to certify a fact, not to promise an
-   outcome.
+   outcome, and it says where the fault lies: if the fact is false, what
+   breaks is the fault of whoever certified it, not of the code that
+   relied on it.
    One of them cannot be observed from the type, so it is a declaration
    the author makes, and the phase records it as a semantic requirement
    that `#owes` reports.
@@ -3120,7 +3122,17 @@ threads.
   for a type the model does not define it is taken as a hypothesis:
   `Lending.warrant`, a `Semantic`, so that `#owes` lists it for every
   theorem that needed it and `docs/obligations.md` gets a row. That row
-  is the answer to the phase's question.
+  is the answer to the phase's question. A hypothesis is the model's form
+  of the allocation of fault. A theorem about a consumer that takes the
+  warrant as a hypothesis says the consumer is correct given it, so a
+  failure traces to the declaration. It is the reading the Standard
+  already gives a semantic requirement: arguments that satisfy and do not
+  model make the program ill-formed, no diagnostic required
+  ([res.on.requirements]/2), and that is laid at the door of whoever
+  supplied them. The phase should show both halves on traces: a consumer
+  proved safe under the warrant, and the same consumer reaching the
+  hazard with a type that declares it falsely, the `unique_ptr` shape
+  marked as lending.
 - **The proxy is a checker over traces, compared with the hazard.**
   `Lending.refuses` is the static rule: the refusal test of the model
   document, `reference_constructs_from_temporary` on the source
@@ -3160,6 +3172,8 @@ says otherwise.
 | `handle_warrants` | The model's handle meets `outlives`, `copyAgrees` and `readsLvalue`. |
 | `reads_lvalue_declares_nothing` | The `unique_ptr` shape meets `readsLvalue` and fails `outlives`. |
 | `not_lent_is_not_movable` | A read that fails `outlives` may still yield an lvalue from an rvalue wrapper; the two facts are independent, with a witness for each of the four combinations. |
+| `consumer_safe_under_warrant` | A consumer that keeps a reference read from an rvalue wrapper past the call reaches no hazard, for every wrapper meeting the warrant. The warrant is a hypothesis and `#owes` lists it. |
+| `false_warrant_is_the_declarers` | The same consumer with the `unique_ptr` shape declared as lending reaches the hazard. The consumer's trace is unchanged; the declaration is the only difference. |
 | `loan_passes_on` | A handle constructed from a handle meets the warrant when the first does, in any value category. |
 | `give_through_handle_escalates` | A move through a handle's read changes an object whose owner still destroys it and did not offer it: the `boost::optional<T&>` trace. |
 | `proxy_not_sound` | Traces the refusal test accepts that reach the hazard: the owner's block ends before the handle's; the owner changes alternative while lent; a `const&` parameter binds a temporary and a handle made from the parameter is returned; a value result that is itself a handle into an expiring owner. |
