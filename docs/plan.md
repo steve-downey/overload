@@ -240,7 +240,7 @@ and phase 17, as a draft, on 4 December 2026.
 | 14 Virtual functions, exception specifications, aggregates | Three stages, one each: virtual and pure virtual functions, overriding by correspondence, polymorphic and abstract classes, and their effect on triviality and layout; exception specifications on every function, the implicit ones of the special members, and the `is_nothrow_` traits; aggregates, their elements as the model's class values, brace and parenthesized aggregate initialization, and `is_aggregate` and `is_implicit_lifetime`. See [below](#phase-14-virtual-functions-exception-specifications-and-aggregates). | `is_polymorphic`, `is_abstract`, `has_virtual_destructor`, every `is_nothrow_` trait, `is_aggregate` and `is_implicit_lifetime` are computed from cited rules and agree with GCC and Clang on the emitted cases; the class value is the aggregate's element list; the encoding's instance types are aggregates with non-throwing special members. Settles virtual-fragment, exception-specification-fragment and aggregate-fragment. | 12, 13 |
 | 15 Class templates and their members | Class templates with bases and members declared for the current instantiation; a specialization's members by substitution when it is looked into, the implicit instantiation of declarations; member templates of class templates; member lookup, the call on an object, the special members and the traits over specializations; the member call with its implied object argument; the point of instantiation of a specialization; the encoding's derivation base as the class template it is, and the operation object's constraint as a resolved member call. See [below](#phase-15-class-templates-and-their-members). | The member search of a specialization is computed from the template's declarations by cited rules; `is_invocable` of a specialization callee is computed and the class-callee residue is closed; the traits of specializations agree with GCC and Clang on the emitted cases; the operation object's constraint is resolved, not assumed, and the accurate-members obligation is a theorem for the reduced encoding. Settles class-template-members. | 9, 12 |
 | 16 The object model | Storage, objects and their lifetime, initialization and destruction, as an abstract machine over the type system's classes: storage durations, bytes with indeterminate and erroneous values, storage reuse and transparent replacement, implicit object creation, unions, `std::launder`, `std::start_lifetime_as` and `std::start_lifetime`, block exit. See [below](#phase-16-the-object-model). | The Standard's examples for `std::launder` and transparent replacement run through the machine with their stated outcomes; the access judgement has both forms and they agree; the initialization profile is stated against the hazard it is meant to prevent and shown neither sound nor complete, each direction a trace. Settles object-model, object-fragment, object-representation, implicit-creation, initialization-profile. | 12, 14 |
-| 17 Owning and lending | Planned, not begun. On the object model: destructors with bodies and the period of destruction, pointers held by objects, references as bindings, temporaries with lifetime extension and its exceptions; then, apart from the Standard side, owning as the destructor's reach, a handle, the three promises a lender makes, the refusal test as a checker over traces, and a token ledger. See [below](#phase-17-owning-and-lending). | Owning is a definition on runs and separates two classes with the same members; the Standard's examples for lifetime extension run with their stated outcomes; the lending declaration is a semantic requirement that `#owes` reports; the refusal test is shown neither sound nor complete against dangling, each direction a trace. Settles owning-definition, lending-side, pointer-members, reference-representation, reference-special-cases, lending-proxy, loan-ledger. | 16 |
+| 17 Owning and lending | Planned, not begun. On the object model: destructors with bodies and the period of destruction, pointers held by objects, references as bindings, temporaries with lifetime extension and its exceptions; then, apart from the Standard side, owning as the destructor's reach, a handle, the three facts a lender warrants, the refusal test as a checker over traces, and a token ledger. See [below](#phase-17-owning-and-lending). | Owning is a definition on runs and separates two classes with the same members; the Standard's examples for lifetime extension run with their stated outcomes; the lending declaration is a semantic requirement that `#owes` reports; the refusal test is shown neither sound nor complete against dangling, each direction a trace. Settles owning-definition, lending-side, pointer-members, reference-representation, reference-special-cases, lending-proxy, loan-ledger. | 16 |
 
 Phase 6 can begin as soon as phase 4 closes. Phase 5 is on the critical
 path only for the function-call surface and the by-value explicit-instance
@@ -2971,7 +2971,7 @@ The question is what a programmer takes on by making a type lendable.
 `optional<T&>`, `expected<T&, E>`, `reference_wrapper`, `span` and the
 views each hold a pointer to an object something else owns, hand out
 references to it, and refuse some constructions that would dangle. What
-they promise in doing so is written down nowhere in the Standard. It is
+they certify in doing so is written down nowhere in the Standard. It is
 written as a model in beman.expected's
 [`docs/own-lend-give.md`](https://github.com/steve-downey/expected/blob/main/docs/own-lend-give.md),
 called the model document below, which this phase is a check of. That
@@ -2986,7 +2986,9 @@ Four things are asked of the model.
 1. **What owning is.** The model document's candidate is: what a type
    owns is what its destructor destroys. On the abstract machine that is
    a set of objects computed from a run, so it can be a definition.
-2. **What a lender warrants.** Three promises, each a property of runs.
+2. **What a lender warrants.** Three facts about the type, each a
+   property of runs. To warrant is to certify a fact, not to promise an
+   outcome.
    One of them cannot be observed from the type, so it is a declaration
    the author makes, and the phase records it as a semantic requirement
    that `#owes` reports.
@@ -3386,8 +3388,9 @@ Written 4 December 2026. The second half of the check that
 beman.expected's model document asks for: whether the overload sets its
 rules call for select what its table says, by the Standard's rules and
 not by two compilers' agreement.
-[Phase 17](#phase-17-owning-and-lending) states what a lender promises;
-this asks whether the constructors keep the promise's static part.
+[Phase 17](#phase-17-owning-and-lending) states what a lender warrants;
+this asks whether the constructors enforce the part of it that types can
+see.
 
 What the fragment lacks for it.
 
