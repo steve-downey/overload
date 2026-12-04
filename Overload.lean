@@ -416,6 +416,15 @@ is the map.
 #audit Overload.Lending.Proxy.rules_together
 #audit Overload.Lending.Proxy.both_not_sound
 #audit Overload.Lending.Proxy.both_not_complete
+#audit Overload.Lending.Ledger.ledger_accepts_read_only_loans
+#audit Overload.Lending.Ledger.booked_are_the_lends
+#audit Overload.Lending.Ledger.ledger_refuses_change_under_loan
+#audit Overload.Lending.Ledger.ledger_refuses_destruction_under_loan
+#audit Overload.Lending.Ledger.ledger_states_the_term
+#audit Overload.Lending.Ledger.ledger_accepts_one_mutable_loan
+#audit Overload.Lending.Ledger.ledger_rejects_copied_mutable_loan
+#audit Overload.Lending.Ledger.shared_mutable_has_no_entry
+#audit Overload.Lending.Ledger.ledger_orders_the_returns
 #owes Overload.Lending.Warrant.consumer_safe_under_warrant
 #owes Overload.Lending.Warrant.false_warrant_is_the_fault
 #owes Overload.Lending.Warrant.handle_keeps_the_warrant

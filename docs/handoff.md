@@ -84,8 +84,12 @@ lending-proxy landed after that: the trait
 `reference_constructs_from_temporary`, the refusal test and the
 declaration as rules over lends, and the comparison with the hazard in
 both directions, alone and together. Its emitted cases are owed, for
-the reason in [lending-proxy](decisions.md#lending-proxy). Next is stage
-loan-ledger: the token checker, kept apart from everything else.
+the reason in [lending-proxy](decisions.md#lending-proxy). Stage
+loan-ledger landed after that: the token checker over booked traces,
+kept apart from everything else. One point in it waits on the author,
+which reading of a copied immunity is right; it is in the log of
+[loan-ledger](decisions.md#loan-ledger) and nothing depends on it. Next
+is stage lending-docs, which closes the phase.
 
 From stage temporaries on, each stage is a branch stacked on the one
 before and a pull request against it, at the author's direction. The

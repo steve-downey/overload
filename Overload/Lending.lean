@@ -3,6 +3,7 @@
 import Overload.Lending.Owning
 import Overload.Lending.Warrant
 import Overload.Lending.Proxy
+import Overload.Lending.Ledger
 
 /-!
 # The lending side
@@ -12,4 +13,7 @@ it is the Standard's. It imports the Standard side and nothing on the
 Standard side imports it; `#check_layering` fails the build otherwise
 (`docs/decisions.md#lending-side`). `docs/plan.md` phase 17 is the
 charter.
+
+`Overload.Lending.Ledger` is kept apart within it: a reading of slides,
+which no other module imports (`docs/decisions.md#loan-ledger`).
 -/

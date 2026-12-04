@@ -2019,3 +2019,24 @@ Saying it costs nothing and turns the ledger's disagreement into a result.
   [phase 17](plan.md#phase-17-owning-and-lending).
 - 2026-12-04 — Decided, in an interview with the author, one entry at a
   time. Nothing is built.
+- 2026-12-04 — Built, as [stage loan-ledger](plan.md#loan-ledger-stage),
+  in `Overload/Lending/Ledger.lean`. The books are not computed from a
+  run. A booked trace is entries written beside the operations that
+  realize them, because that a pointer is a loan, and when it is given
+  back, is in no operation of the machine. So the ledger is told the
+  term of each loan by whoever writes the entries, and its verdict is
+  only as good as that booking. The three tokens move together except
+  for a mutable loan, which transfers the value right alone.
+- 2026-12-04 — Results. Read-only loans balance. The four lends that the
+  refusal test and the declaration both accept do not, and the loan to a
+  parameter that both refuse does. A copied mutable loan does not
+  balance and its run is defined, as decided above.
+- 2026-12-04 — A consequence of the reading, for the author to check
+  against the talk: an immunity goes back only to its issuer, a copy of
+  a handle is taken here to be issued by the handle copied, and so the
+  original cannot be given back before its copy
+  (`ledger_orders_the_returns`). The warrant's second fact says a copy
+  is as good as the original, and dropping the original first is
+  defined. If a copy is instead a second immunity from the owner, the
+  order is free and the theorem goes; nothing else depends on the
+  choice.

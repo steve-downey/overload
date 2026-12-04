@@ -47,4 +47,25 @@ private def int : Ty := .named "int"
 -- The handle's referent is read after the temporary handle is gone.
 #guard Pointers.value (Object.Machine.run Proxy.model Proxy.convertsToReferent.trace) "v" == some (.int 7)
 
+-- The ledger, entry by entry.
+#guard Ledger.audit [.own "x", .lend "x" "h", .read "h", .giveBack "h", .destroy "x"] matches .ok ()
+#guard Ledger.audit [.own "x", .lend "x" "h"] matches .error .outstanding
+#guard Ledger.audit [.lend "x" "h"] matches .error .noObject
+#guard Ledger.audit [.own "x", .read "h"] matches .error .notHeld
+#guard Ledger.audit [.own "x", .lend "x" "h", .write "h"] matches .error .writeUnderImmunity
+#guard Ledger.audit [.own "x", .lend "x" "h" true, .write "h", .giveBack "h"] matches .ok ()
+#guard Ledger.audit [.own "x", .lend "x" "h" true, .lend "x" "g" true] matches .error .rightDuplicated
+-- With the value right out, the owner has nothing to issue an immunity from.
+#guard Ledger.audit [.own "x", .lend "x" "h" true, .lend "x" "g"] matches .error .notHeld
+#guard Ledger.audit [.own "x", .lend "x" "h", .lend "x" "g", .giveBack "h", .giveBack "g"] matches .ok ()
+-- A loan passed on, and returned innermost first.
+#guard Ledger.audit [.own "x", .lend "x" "h", .copy "h" "c", .copy "c" "d", .giveBack "d", .giveBack "c",
+  .giveBack "h"] matches .ok ()
+-- Each booked trace, and whether its run is defined.
+#guard [Ledger.ownerBlockEnds, Ledger.alternativeChanges, Ledger.constRefParameter, Ledger.valueResultHandle,
+    Ledger.rvalueOwner, Ledger.loanToParameter, Ledger.mutableLoan, Ledger.copiedMutableLoan].map
+    (fun b => (Ledger.balances b, Ledger.defined b)) ==
+  [(false, false), (false, false), (false, false), (false, false), (false, false), (true, true), (true, true),
+   (false, true)]
+
 end OverloadTest.Lending

@@ -1985,6 +1985,24 @@ what only the refusal test sees. The table in `OverloadTest/Lending.lean`
 has each lend under each rule. To add a case, write the `Lend` and add
 it to that table first.
 
+### Ledger
+
+The token ledger (`Overload/Lending/Ledger.lean`), a reading of
+Lippincott's slides that no other module imports. `Books` is the objects
+owned and the loans out, `Books.post` posts one `Entry`, and `audit`
+posts a list and closes the books. A `Booked` trace is a list of `Line`,
+each the entries and the operations that realize them; `Booked.trace` is
+the run and `Booked.entries` the books. The entries are written by hand,
+and `booked_are_the_lends` checks only that the operations are those of
+the `Proxy` lends.
+
+`ledger_accepts_read_only_loans`, `ledger_refuses_change_under_loan`,
+`ledger_refuses_destruction_under_loan`, `ledger_states_the_term`,
+`ledger_accepts_one_mutable_loan`,
+`ledger_rejects_copied_mutable_loan`, `shared_mutable_has_no_entry`,
+`ledger_orders_the_returns`. Read each as a statement about this reading
+of the ledger.
+
 ## From theorems to obligations
 
 An obligation is a hypothesis a theorem needs that the language does not
