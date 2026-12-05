@@ -2073,7 +2073,7 @@ Saying it costs nothing and turns the ledger's disagreement into a result.
   author takes this reading, `Entry.copy` posts nothing for an
   immunity and the one theorem goes. The fuller account is in the
   model document,
-  [Values and places](https://github.com/steve-downey/expected/blob/own-lend-give-warrant/docs/own-lend-give.md#values-and-places).
+  [Values and places](https://github.com/steve-downey/expected/blob/main/docs/own-lend-give.md#values-and-places).
 - 2026-12-04 — The author took a third reading and dropped the theorem.
   An immunity is a fact about the object, one per loan. A copy of the
   handle is a second name for that one fact, not a second immunity, so
