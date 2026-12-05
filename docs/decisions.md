@@ -94,6 +94,44 @@ transcription.
   file is about 350 lines, most of it the agreement proofs. `Selects`
   is still stated over the executable more-specialized, which
   `moreSpecialized_iff` now makes interchangeable with the relation.
+- 2026-11-11 — Deviation, to repair: the object model's machine
+  (`Overload/Object/Machine.lean`) is given in the executable form, one
+  cited clause per rule, with the relation form for the access
+  judgement alone (`Access`, `access_iff`). The operations that create,
+  destroy and assign owe their relation forms; phase 16, stage 3.
+- 2026-11-12 — Deviation partly repaired, phase 16 stage 3.
+  `Overload/Object/Relations.lean` gives indirection (`Deref`),
+  destruction (`Destroy`), assignment (`Write` over `WriteTail`), storage
+  reuse (`Reuse`) and creation (`CreateAfter`, `CreateObject`) their
+  relation forms, one cited constructor per case, each with an agreement
+  theorem; the executable side was factored to name the pieces
+  (`destroyThrough`, `writeTail`, `reuseConstComplete`, `reuseParent`,
+  `reuseKeeps`, `reuseState`, `createAfter`, `byteBufferState`) with no
+  change of behaviour, which the existing `decide` proofs and the
+  differential run checked. The leaves are executable definitions that
+  are not rules: `pointAt` (`decisions.md#implicit-creation`),
+  `unionActivation`, `reuseState`, `applyInit`. Still executable only:
+  the clauses of `step` for casts, `launder`, `start_lifetime_as`,
+  `memcpy` and the block operations, `activate`, and `construct`. The
+  agreement proofs cost about 330 lines in all, most of it case analysis
+  on the monadic bind, and came without a surprise: no relation found a
+  case the function lacked.
+- 2026-12-04 — `Machine.destructWithin` is executable only. Its relation
+  form and agreement theorem are owed, with the other clauses of `step`
+  listed above.
+- 2026-12-04 — `loadThrough`, `storeThrough` and `assignThrough` are
+  executable only; their relation forms are owed.
+- 2026-12-04 — `glvalue`, `bindRef` and `refMemberThrough` are
+  executable only. `Reference.memberAccess`, `idExpression` and
+  `bindsDirectly` are functions with no relation beside them: each is a
+  case split on a category and a type, and a relation would restate it.
+- 2026-12-04 — `materialize`, `bindMembers` and the reference clauses
+  of `call` and `construct` are executable only. `Site.fate` is a
+  function with no relation beside it.
+- 2026-12-04 — The lending side has no relations. `outlivesOn` and
+  `copyAgreesOn` are runs, `Read` is data, and the warrant is a
+  `Semantic` with no decision procedure, as every semantic requirement
+  is.
 
 ---
 
@@ -451,6 +489,15 @@ a disagreement.
 - 2026-10-15 — `scripts/differential.sh` compiles every emitted program with
   each compiler and fails on a disagreement unless it is listed in
   `differential/known-disagreements.txt`; findings go in `findings.md`.
+- 2026-11-11 — The object model's oracle is constant evaluation: a
+  trace is spelled as a `constexpr` function under a `static_assert`,
+  well-formed exactly when the machine gives it defined behaviour with
+  no erroneous behaviour ([expr.const.core]/2). It reaches
+  `std::launder`, `std::construct_at`, `std::destroy_at`, unions and
+  uninitialized reads, and not `std::start_lifetime_as`,
+  `reinterpret_cast`, `malloc`, `memcpy` or placement `new` before
+  C++26. Six disagreements on the first seventeen cases, all the
+  evaluators' (`findings.md`).
 
 ---
 
@@ -1283,3 +1330,755 @@ specializations other than the primary's have no consumer.
   counterpart: the first says an instantiation that resolution does not
   need may not happen, which no theorem rests on, and the second
   defines a specialization.
+
+---
+
+## object-model
+
+**Question:** Where does the object model live, and how does it relate
+to the type system the model already has?
+**Status:** DECIDED 11 November 2026.
+**Decision:** On the Standard side, in `Overload/Object/*.lean`,
+namespace `Overload.Object`, importing `Overload.Aggregate` and
+`Overload.Traits` for what a class is: its elements, bases then members
+([dcl.init.aggr]/2), whether its special members are trivial,
+user-provided or deleted, whether it is an aggregate, an
+implicit-lifetime class, trivially copyable or standard-layout. The
+object model adds layout, bytes, objects, pointers and the operations,
+as an abstract machine over traces (`Op`, `Machine.step`, `Machine.run`)
+with a four-valued outcome (`Behavior`: defined, erroneous, undefined,
+ill-formed). Nothing on the typeclass side imports it yet, and it
+imports nothing of the typeclass side.
+**Why:** The two questions that want an object model, why
+`std::launder` and `std::start_lifetime_as` exist and what the
+initialization profile does and does not prevent, are about the
+language, not the encoding, so they belong on the Standard side. The
+type system's judgements are the ones the lifetime rules consult:
+vacuous initialization needs triviality ([basic.life]/2),
+`start_lifetime_as` needs implicit-lifetime types ([obj.lifetime]/3),
+the union assignment rule needs a trivial non-deleted default
+constructor ([class.union.general]/5). A separate library would have
+to restate them. A separate Lake library in the same repository was
+considered and rejected for the same reason: the dependency is real,
+and the layering lint already says what may import what.
+**Decided by:** the author's request of 11 November 2026, the design
+by the session.
+**Log:**
+
+- 2026-11-11 — Decided; stage object-machine landed the same day.
+
+---
+
+## object-fragment
+
+**Question:** What does the object model cover, and what does it leave
+out?
+**Status:** DECIDED 11 November 2026.
+**Decision:** In: static, automatic and dynamic storage duration;
+scalar objects of the integer types; class objects of the program's
+classes with their bases and members as subobjects; unions declared to
+the model by name; arrays of `unsigned char` as the byte buffers that
+provide storage; the lifetime states not started, alive and ended;
+default-, value-, scalar and aggregate initialization, with a
+user-provided default constructor's effect on the bytes given as data;
+placement `new`, `new`, `delete`, `malloc`, `free`, destructor and
+pseudo-destructor calls; reads and writes of scalars through pointers;
+`reinterpret_cast` and `static_cast` of pointers, `&`, member access;
+`std::launder`, `std::start_lifetime_as`, `std::start_lifetime`,
+`memcpy`, byte stores that create nothing; block entry and exit with
+implicit destruction. Out: the periods of construction and destruction
+([class.cdtor]) and so virtual calls during them; arrays other than
+byte buffers; pointers stored in objects, so no pointer has an object
+representation; `mutable`; `[[indeterminate]]` on parameters; thread
+storage duration and the destruction of static objects; `volatile`;
+bit-fields; alignment, every region being suitably aligned; references
+as objects; the expression language that produces the operations, so
+no rule about sequencing within an expression. A union's special
+members are the implicit trivial ones.
+**Why:** The fragment is the traces the lifetime rules of [basic.life]
+and [intro.object] are about, and the two questions of `object-model`
+need no more: every example of [ptr.launder], [basic.life]/10,
+[intro.object]/15 and [obj.lifetime] is a trace of these operations.
+Unions are in because the active member is the clearest case of an
+object that exists without being within its lifetime, and because
+`std::optional`-style storage is where the initialization profile meets
+code that initializes nothing on purpose. Construction periods are out
+because they need subobject initialization order and `this` inside a
+constructor, which is a stage of its own.
+**Decided by:** the session, on the plan of 11 November 2026.
+**Log:**
+
+- 2026-11-11 — Decided.
+- 2026-11-11 — Functions join the fragment: free functions with pointer
+  parameters and bodies that are traces, called by `Op.call`, each in
+  a block of its own with its own names. Still out: constructor bodies,
+  by-value parameters, recursion beyond the fuel, and functions as
+  objects.
+- 2026-12-04 — Destructor bodies and the period of destruction join the
+  fragment (phase 17, stage destruction-period).
+- 2026-12-04 — Objects of pointer type join the fragment, with load,
+  store, a null pointer value and assignment of a trivially copyable
+  object ([pointer-members](#pointer-members)). Still out: pointer
+  arithmetic and comparison, pointers to members and to functions, and
+  copy and move constructors with bodies.
+- 2026-12-04 — References join the fragment as bindings
+  ([reference-representation](#reference-representation)): declared at
+  block scope or as members of an aggregate, bound directly. Still out:
+  reference parameters and results, references of static storage
+  duration, and binding to a base subobject or through a conversion.
+- 2026-12-04 — Temporary objects join the fragment, with the
+  full-expression as an operation, reference parameters and results of
+  functions, and mem-initializers for reference members. Still out: a
+  prvalue of a class with a constructor body, arrays, by-value
+  parameters and results, and what leaves a full-expression by an
+  exception.
+- 2026-12-04 — A correction, found by stage lending-warrant. A call, a
+  constructor body and a destructor body each restored the caller's
+  pointer variables as they were before the body ran, so a pointer into
+  storage the body released came back valid and a read through it was
+  reported as outside the object's lifetime. `Machine.afterBody` now
+  invalidates such a pointer on return ([basic.stc.general]/4). The
+  behaviour was undefined before and after; the reason changed, and
+  `Pointers.owner_deletes` was restated to the right one. No other
+  theorem moved.
+
+---
+
+## object-representation
+
+**Question:** What is the layout of a class, and what are the bytes of
+an integer?
+**Status:** DECIDED 11 November 2026.
+**Decision:** Layout is sequential with no padding: a class's elements,
+bases then members, at increasing offsets, each the size of its type;
+a union's members all at offset zero; an empty class one byte
+([intro.object]/8). An integer's size is the least of 1, 2, 4 and 8
+bytes whose range covers it, from the widths of `integer-widths`, and
+its object representation is little-endian two's complement
+(`Overload.Object.encode`, tagged `@[assumed "object-representation"]`).
+`bool` is one byte whose only valid value representations are 0 and 1,
+so any other byte is undefined to read ([conv.lval]/3).
+**Why:** The Standard leaves the value representation of integers and
+the layout of classes to the implementation, and the theorems do not
+depend on either: a theorem about `start_lifetime_as` says the created
+object's representation is the storage's contents, whatever they
+encode. One concrete choice lets the machine compute and the examples
+state values. It is the layout the differential compilers use on the
+fragment's classes, which have no padding to speak of, so an emitted
+case that reads bytes agrees with them.
+**Decided by:** the session, on the plan of 11 November 2026.
+**Log:**
+
+- 2026-11-11 — Decided.
+
+---
+
+## implicit-creation
+
+**Question:** How does a deterministic machine model [intro.object]/13,
+which creates "zero or more objects of implicit-lifetime types in its
+specified region of storage if doing so would result in the program
+having defined behavior"?
+**Status:** DECIDED 11 November 2026.
+**Decision:** Lazily. An operation that implicitly creates objects
+records the range of storage and its epoch, the number of objects that
+existed and the clock reading when it ran (`ImplicitRange`). When a
+glvalue of an implicit-lifetime type is formed at an address in the
+range and no object of that type is within its lifetime there, the
+object is created then, provided no object created since the operation
+overlaps it and every object from before the operation that overlaps it
+is either a byte array that provides storage for it or one not used
+since the operation, whose lifetime the creation ends
+(`Machine.implicitlyCreatable`, `pointAt`). The implicit-lifetime
+subobjects of the created object are created with it, others not within
+their lifetime. Nothing is created for a type that is not
+implicit-lifetime, and `std::launder` creates nothing.
+**Why:** The Standard's rule is a choice over whole-program behaviour,
+which a step function cannot make. The lazy construction creates only
+objects the operation could have created: at the operation the range
+held no object created since, and an object from before that is not
+used again could have had its lifetime ended by the reuse. If the
+program does use such an object later, the model has ended its lifetime
+and the use is undefined, which is also what the Standard says, since no
+set of objects would have given both uses defined behaviour. The
+construction is sound and not complete: a program defined under some
+set the rule never constructs is undefined under the model. The byte
+buffer example in `Overload/Object/Launder.lean` shows the shape: a
+`Pair` read first is created by the buffer's creation; bytes stored
+afterwards create nothing, so a read as `int` finds no object until
+`std::start_lifetime_as`, while `memcpy` records its own range and the
+read after it is defined.
+**Decided by:** the session, on the plan of 11 November 2026.
+**Log:**
+
+- 2026-11-11 — Decided. The use clock was added when the `memcpy` case
+  failed: without it an object created and read before the `memcpy`
+  blocked the creation the `memcpy` permits.
+
+---
+
+## initialization-profile
+
+**Question:** How is P4222R3, "An initialization profile", stated
+against the object model, and what do the theorems about it say?
+**Status:** DECIDED 11 November 2026. First stated the same day from a
+reconstruction; restated against the paper (P4222R3, Stroustrup, 22
+October 2026) once the author supplied it.
+**Decision:** Two modules. `Overload/Object/Profile.lean` keeps the
+paper's definition rule alone, every variable initialized at its
+definition or marked, with `[[indeterminate]]` as the fragment's mark,
+and shows the rule's subject is variables where the hazard's is objects.
+`Overload/Object/P4222.lean` transcribes the paper's rule set as a
+checker over traces (`check`, `accepts`): a definition is initialized by
+an initializer, a user-provided default constructor, default member
+initializers throughout, or static storage (§2, §3, §4.1); an
+uninitialized definition must be marked `[[uninit]]` and an initialized
+one must not (§4.1, §5.4); `construct_at` sets the mark and is an error
+on initialized memory, `destroy_at` clears it and is an error on
+uninitialized memory (§4.6, §8.2); a read of uninitialized memory is an
+error except through `unsigned char` or `std::byte` (§4.1, §4.6);
+assignment initializes a complete scalar (§1.3) and a member marked
+`[[uninit]]` of an initialized class (§5.2), and is an error on a member
+of an uninitialized aggregate or union (§5.4, §5.6); bytes stored through
+byte lvalues are allowed and leave the mark (§4.8); `memcpy` sets it;
+casts and `std::launder` carry the mark (§6); `now_init` sets it (§4.4);
+a constructor must initialize every member not marked `[[uninit]]`
+(§5.1, `classViolations`). Four readings the paper leaves open are
+fixed: the analysis knows every alias, each pointer carrying the root
+and member path it was derived from; `malloc` is `[[ref_to_uninit]]`
+(§4.3); `std::start_lifetime_as`, which the paper does not mention, is
+checked under both the unannotated reading, a function returning a
+pointer to initialized memory, and the `[[ref_to_uninit]]` reading
+(`Annotations.startLifetimeAsRefToUninit`); the hazard is undefined or
+erroneous behaviour of the run. Functions, `[[ref_to_uninit]]` on
+parameters and `[[must_init]]` are outside the fragment.
+**Why:** The paper states its guarantee as "no use of uninitialized
+objects" (§8.2) and asks that the guarantee, not the rule list, be what
+is specified (§7). The object model is where that guarantee can be
+checked, and the checker is the rule list. The result is the table at
+the end of `P4222.lean`: six accepted traces with undefined behaviour,
+where the profile's mark says initialized and the Standard has a dead
+object (the [ptr.launder]/6 example with the destructor call the profile
+requires, a base subobject recreated as a complete object), a union
+member never active, or no object at all (a cast, a reused byte buffer,
+`start_lifetime_as` over `malloc`); and four rejected traces with none,
+where the mark says uninitialized and the Standard has a live object with
+a determinate value (member assignment into an `[[uninit]]` aggregate and
+union, `construct_at` over a live object, `start_lifetime_as` under the
+annotated reading). The profile's "initialized memory" is a third state
+beside lifetime and value state, and it is the one of the three the
+Standard does not have. The most favourable alias reading is chosen so
+that no finding rests on what the analysis fails to see.
+**Decided by:** the session, on the author's request of 11 November 2026
+and the paper the author supplied.
+**Log:**
+
+- 2026-11-11 — Decided provisionally from a reconstruction.
+- 2026-11-11 — Restated against P4222R3. The paper's own examples of
+  §4.1, §4.6, §5.4 and §5.6 reproduce (`loc_rejected` to
+  `construct_twice_rejected`). The annotated `start_lifetime_as`
+  reading first left the referent's mark alone, which accepted the
+  defined case; a `[[ref_to_uninit]]` result marks the referent
+  uninitialized.
+- 2026-11-11 — P4416R0, the proposed wording, read. The checker gains
+  `Rules`, with the design paper's reading as the default and
+  `Rules.wording` for the five points where the wording differs: no
+  byte-read exception, byte stores into an `[[uninit]]` array are uses,
+  `memcpy` is not an initialization, unannotated functions' pointer
+  arguments must refer to initialized objects, and an automatic object
+  of a type that is not trivially destructible must be initialized at
+  scope exit. `std::start_lifetime_as` gets the wording's reading as a
+  third value of `Rules.startLifetimeAs`. A delete-expression is not a
+  destruction in either paper, and the checker follows them. The
+  wording's examples reproduce (`Overload/Object/P4416.lean`), one of
+  them as ill-formed by the wording's own rules.
+- 2026-11-11 — Functions. A function of the model is a trace with
+  pointer parameters and an optional returned pointer (`FunDef`); its
+  annotations are a `FunSig`, with the parameter attributes,
+  `[[now_init]]`, a `[[ref_to_uninit]]` result and its own `[[uninit]]`
+  names. A call affects the caller's marks only through the attributes
+  (P4416R0 [profiles.init.analysis]/1 note), each body is checked alone
+  with `[[must_init]]` obligations and the return rule
+  ([profiles.init.ref]/5, /6), and an unannotated function is plain
+  throughout ([profiles.init.general]/5). Constructor bodies are not
+  functions of the model yet; they need the period of construction.
+- 2026-12-04 — `P4222.checkOp` passes `Op.nullPtr`, `Op.loadPtr`,
+  `Op.storePtr` and `Op.assign` by. The profile has no rule for them in
+  the model: a pointer loaded from an object is not tracked as
+  initialized or not, and no profile theorem runs a trace that has one.
+- 2026-12-04 — `P4222.checkOp` passes the four reference operations by
+  as well.
+
+---
+
+## construction-period
+
+**Question:** How does the object model represent an object whose
+constructor is running, and what does a constructor with a body do?
+**Status:** DECIDED 12 November 2026.
+**Decision:** A class with a constructor body (`CtorDef`, held in
+`Model.ctors`) is created under construction: the object has
+`Life.constructing` and its elements `Life.notStarted`
+([class.cdtor]/3). `Machine.construct` then initializes the elements in
+declaration order whatever order the mem-initializer list is written in
+([class.base.init]/15), each from its mem-initializer (`MemInit.value`
+with an `Init`, or `MemInit.fromMember`, a copy of another element's
+value, as `a(b)` does) or by default-initialization, the element's
+lifetime beginning when its initialization completes ([basic.life]/2);
+a `fromMember` read of an element that has not begun is a read outside
+its lifetime ([basic.life]/8). The body is a trace run in a block of its
+own with `this` bound to the object, a pointer to a member of a
+constructing object may be formed, and the object's lifetime begins when
+the constructor returns ([class.base.init]/11). A class without an entry
+keeps `ctorInits`. A mem-initializer overrides a default member
+initializer ([class.base.init]/12). Out: delegating and inherited
+constructors, virtual bases, constructors with parameters, exceptions
+thrown by a constructor, member subobjects of class type that have
+constructor bodies of their own, virtual calls during construction, and
+the period of destruction.
+**Why:** The profile's rule for members, P4416R0
+[profiles.init.class]/1, is stated of the start of the body, and the
+rule it relies on for the list, that members are initialized in
+declaration order, is where a mem-initializer reads an element that is
+not yet there. Neither paper nor the wording has a rule for the order of
+the list, so the profile cannot see it. The object model had to make
+the interval between "storage obtained" and "initialization complete"
+observable to state that. One state for the whole object, constructing,
+with the per-element lifetimes carrying the rest, is the least that
+does it. The checker's constructor rules (`P4222.ctorViolations`) are
+the wording's: a member the list and its default initializer leave
+uninitialized must be marked `[[uninit]]`, a marked member must not be
+named in the list, and a marked member stays uninitialized outside the
+constructors even when the body assigned it.
+**Decided by:** the session, on the author's request of 12 November
+2026 to start stage 4.
+**Log:**
+
+- 2026-11-12 — Decided; stage object-construction landed.
+- 2026-12-04 — The period of destruction landed with phase 17's stage
+  destruction-period: `DtorDef`, `Life.destructing`,
+  `Machine.destructWithin`. A class with a body, or with a subobject whose
+  class has one, is destroyed in two phases; any other as before. Still
+  out: virtual destructors, exceptions thrown by a destructor, and
+  destruction of static objects.
+
+---
+
+## owning-definition
+
+**Question:** What does it mean for an object to own another, when the
+Standard has no term for it?
+**Status:** DECIDED 4 December 2026.
+**Decision:** What an object owns is what its destructor destroys. In the
+model, `State.reach s o`: the objects whose lifetime ends in the run of
+`o`'s destruction and would not have ended otherwise at that point; `owns
+s o x` is membership. It is defined on objects. A wrapper owns an
+alternative when the wrapper object owns the object that alternative
+holds, and a type owns in the sense that every object of it does. A
+definition and theorems, never a rule, as `value-nature` is. Shared
+owners, whose reach depends on a count, are out of phase 17's fragment;
+the definition needs a word for joint owning and does not have one.
+**Why:** The author's account, in the model document: a `T` owns itself
+and its members, and perhaps what it owns is what its destructor destroys.
+Members alone is too narrow, since `unique_ptr`, `indirect` and `vector`
+destroy objects that are not members. The destructor's reach separates two
+classes with the same members and the same reads, which is why lending has
+to be declared and cannot be observed. On objects, because the machine has
+objects and the per-alternative statement follows from it; the other way
+round does not. A reference that extends a temporary's lifetime owns it
+under this definition and one bound to an lvalue does not, with the same
+declared type, which is the case the author wants called out.
+**Decided by:** the author, 4 December 2026, on both points: the
+definition on objects, and shared owners out.
+**Log:**
+
+- 2026-12-04 — Raised as an open entry with the draft of
+  [phase 17](plan.md#phase-17-owning-and-lending).
+- 2026-12-04 — Decided, in an interview with the author, one entry at a
+  time. Nothing is built.
+- 2026-12-04 — The author, refining it: a type owns the things its
+  destructor always destroys, which is a good as-if rule. Real code has
+  conditional destruction, and for the cases that are not broken an object
+  can be invented that does own, as for `shared_ptr`: the count is the
+  owner and each `shared_ptr` a handle onto it. So shared owners have an
+  account and are still out of the fragment. In the model `reach` is
+  computed in one state; "always" is the statement over every state, which
+  the concrete theorems do not make.
+- 2026-12-04 — Stage destruction-period landed: `Machine.destroyedBy`, and
+  `Lending.reach` and `Lending.owns` with five theorems on one trace.
+- 2026-12-04 — Stage pointer-members landed: `Lending.Held`, seven
+  theorems. `Handle` and `Owner` have the same members and differ in
+  what they own, by the destructor body alone. A give leaves one owner
+  and a copy two.
+- 2026-12-04 — Stage references landed: `Lending.Referred`. A reference
+  member is not in its holder's reach, and is not an object that could
+  be. Owning is asked of objects, so it is not asked of a reference at
+  all until a reference extends a temporary.
+- 2026-12-04 — Stage temporaries landed: `Lending.Extended`. The
+  definition is on objects and a reference is none, so "this reference
+  owns" is stated by `endedBy`, the objects an operation ends, read off
+  two runs. It is the same idea as `reach` and not the same function;
+  if lending-warrant needs one notion for both, this is where they
+  meet.
+- 2026-12-04 — Stage lending-warrant landed. The first fact of the
+  warrant is the definition turned round, as the model document said:
+  the owner fails `outlivesOn` exactly where its destructor reaches the
+  referent. It fails nowhere else: assigning over an `Owner` copies the
+  pointer and deletes nothing, the leak a real `unique_ptr` does not
+  have, because the model's assignment is the implicit one.
+
+---
+
+## lending-side
+
+**Question:** Where do owning, lending, the handle and the warrant live,
+given that none is the Standard's?
+**Status:** DECIDED 4 December 2026.
+**Decision:** A third side, `Overload/Lending/*.lean`, namespace
+`Overload.Lending`. It imports the Standard side and is imported by
+nothing on it; `#check_layering` gains the rule. References, temporaries,
+pointer members and destruction are the Standard's and stay under
+`Overload/Object/`. The typeclass side may import Lending.
+**Why:** The warrant is a theory about library types, and it will grow:
+the proxy checker, the ledger. `value-nature` was two definitions on the
+Standard side and needed no lint; this is a vocabulary, and the lint is
+what keeps a transcribed rule from coming to depend on a term that is the
+author's and not the draft's. Not under `Typeclass`, because the encoding
+is one consumer of it and `optional<T&>` is not a typeclass question.
+**Decided by:** the author, 4 December 2026.
+**Log:**
+
+- 2026-12-04 — Raised as an open entry with the draft of
+  [phase 17](plan.md#phase-17-owning-and-lending).
+- 2026-12-04 — Decided, in an interview with the author, one entry at a
+  time. Nothing is built.
+- 2026-12-04 — `Overload/Lending/Owning.lean` is the first module, landed
+  with stage destruction-period. `layeringBreaches` refuses an import of
+  `Overload.Lending` from the Standard side and of `Overload.Typeclass`
+  from the lending side.
+- 2026-12-04 — Stage lending-warrant landed:
+  `Overload/Lending/Warrant.lean`, which imports `Overload.Models` for
+  `Semantic` and `Claims` and nothing from the typeclass side.
+
+---
+
+## pointer-members
+
+**Question:** How does an object hold a pointer, which `object-fragment`
+ruled out?
+**Status:** DECIDED 4 December 2026.
+**Decision:** A scalar leaf of pointer type whose value is one of the four
+pointer values ([basic.compound]/3), held beside the bytes and not encoded
+in them. `memcpy` and the implicit copy carry it whole. Read through
+`unsigned char` it is indeterminate. That last is wrong by the Standard,
+where a pointer's bytes are a valid representation: a trace that inspects
+them is reported undefined when it is not. It is a known limit, and no
+trace of phase 17 inspects them. `object-representation` is unchanged, and
+pointer provenance in bytes stays out.
+**Why:** A handle is a class with a pointer member, so without this there
+is no `optional<T&>` to model and no `unique_ptr` shape to set against it.
+A real representation, an address in bytes with provenance beside them, is
+faithful and touches every `decide` proof the object model has, for a
+property no lending theorem reads. Every clause of `Machine.step` that
+looks at bytes is to be checked against the opaque value when the stage
+lands.
+**Decided by:** the author, 4 December 2026.
+**Log:**
+
+- 2026-12-04 — Raised as an open entry with the draft of
+  [phase 17](plan.md#phase-17-owning-and-lending).
+- 2026-12-04 — Decided, in an interview with the author, one entry at a
+  time. Nothing is built.
+- 2026-12-04 — Stage pointer-members landed. The value is in
+  `Region.held`, keyed by offset, and the eight bytes under it are
+  indeterminate. The clauses that look at bytes, checked against it:
+  `writeBytes` drops any held value it overlaps, so every write and
+  `storeBytes` destroys one; `copyRange` carries the values wholly inside
+  the range, for `memcpy` and `Op.assign`; `release` invalidates values
+  held into the released region, as it does named pointers
+  ([basic.stc.general]/4); `readThrough` refuses a pointer as not
+  scalar, so only `Op.loadPtr` reads one; zero bytes load as the null
+  pointer value, which is how value-initialization gives one. Three
+  things are the model's and not the Standard's. One byte written over a
+  pointer leaves the rest indeterminate, so the load is undefined for
+  that reason and not for an invalid representation. An object of
+  pointer type created over a held value without initialization keeps
+  the value, as an `int` keeps its bytes. A constructor's `fromMember`
+  initializer reads through `readThrough` and so cannot copy a pointer
+  member.
+
+---
+
+## reference-representation
+
+**Question:** What is a literal reference in the object model?
+**Status:** DECIDED 4 December 2026.
+**Decision:** A binding: an entry in the state from a name, or from a
+holder and a member, to a pointer value, with a lifetime ([basic.life]/3,
+[basic.stc.general]/4) and no object ([dcl.ref]/4). No operation takes its
+address, reads its size or rebinds it ([dcl.ref]/5, [dcl.init.ref]/2), and
+every use is a use of the referent ([expr.type]/1). A class with a
+reference member has no layout entry for it, so the size of such a class
+is wrong in the model; no trace of phase 17 reads it. The rebinding
+reference, a class with a pointer member, is the primitive the lending
+theorems are stated on. The binding is what the language supplies.
+**Why:** The language cannot speak of a reference apart from its referent,
+and in the model there is then nothing there to speak of: that a reference
+is no object is the shape of the state and not a theorem about it. A const
+pointer object with sugar is how compilers implement one, and it would
+make the model say what the Standard does not, that a reference has an
+address and a size, with the special cases carved back out of an object
+that should not have been one.
+**Decided by:** the author, 4 December 2026.
+**Log:**
+
+- 2026-12-04 — Raised as an open entry with the draft of
+  [phase 17](plan.md#phase-17-owning-and-lending).
+- 2026-12-04 — Decided, in an interview with the author, one entry at a
+  time. Nothing is built.
+- 2026-12-04 — Stage references landed. Two tables, `State.refs` and
+  `State.memberRefs`, and a reference member filtered out of
+  `Model.elements`. What the choice cost, as the decision expected:
+  `sizeOf` of a class with a reference member is the size of its other
+  members (`reference_member_has_no_layout`), and `memcpy` over one
+  carries no binding. What it gave: `reference_is_no_object` is a count
+  of objects and regions, and there is no operation to refuse for
+  taking a reference's address. A named reference is found by name
+  among those the running function declared; a call hides the caller's
+  and restores them. Bound only directly so far, and only to an object
+  of the reference's own type: no base subobject, no conversion. A
+  reference member is bound by `Op.varRefs`, aggregate initialization,
+  alone; a mem-initializer is owed to stage temporaries, which needs
+  one for [class.base.init]/8.
+- 2026-12-04 — Stage temporaries landed. An extended temporary joins
+  the innermost block at the binding, so it is destroyed with the
+  reference and in reverse order with the block's objects; the binding
+  keeps no record of it. A reference parameter is a named reference of
+  the callee's block, bound in the caller. A returned reference is
+  bound before the callee's block ends and read after, so one to a
+  local comes back referring to nothing.
+
+---
+
+## reference-special-cases
+
+**Question:** Which of the language's rules about references follow from
+no account of what a reference is, and how does the model keep them apart
+from the rest?
+**Status:** DECIDED 4 December 2026.
+**Decision:** Each is one cited constructor of an inductive type, so
+`#rests_on` names the ones a theorem used. Modelled in phase 17: lifetime
+extension ([class.temporary]/6); its three exceptions, the reference
+parameter, the parenthesized aggregate and the new-initializer; the ill-
+formed bindings of [class.base.init]/8 and /13 and [stmt.return]/6;
+reference collapsing ([dcl.ref]/7); a named rvalue reference reading as an
+lvalue ([expr.prim.id.unqual]/12); a reference member reading as an lvalue
+whatever its holder ([expr.ref]/8); a reference member deleting assignment
+([class.copy.assign]/7); a `const&` bound to a temporary made by
+conversion, so that it does not refer to its initializer
+([dcl.init.ref]/5); implicit move, the one place a name gives
+([expr.prim.id.unqual]/12, /15); and the forwarding reference, a `T&&`
+that is not an rvalue reference ([temp.deduct.call]/3 with [dcl.ref]/7),
+stated on the type side, where deduction already is. The list is not known
+to be complete.
+**Why:** The author, 4 December 2026: that a reference can be a member and
+its referent is not destroyed, and that it is hard to speak of the
+reference apart from the referent, come from references in general. The
+language did not decide what they are, so they are several things, not
+entirely coherently. Of lifetime extension: a pragmatic choice, and
+everything was worse without it, but not well founded, one more special
+case because references are magic. Calling these out one at a time is the
+purpose. A theorem that holds without lifetime extension, or needs it,
+should say so by what it rests on.
+**Decided by:** the author, 4 December 2026, who added the last three to
+the proposed list.
+**Log:**
+
+- 2026-12-04 — Raised as an open entry with the draft of
+  [phase 17](plan.md#phase-17-owning-and-lending).
+- 2026-12-04 — Decided, in an interview with the author, one entry at a
+  time. Nothing is built.
+- 2026-12-04 — Stage references landed: `Object.Special`, fourteen
+  constructors, each cited. The four of [class.temporary]/6 share the
+  paragraph, since citations go no finer than a sentence and the
+  exceptions are bullets. "`#rests_on` names the ones a theorem used"
+  does not hold as written for a theorem about a run: every run rests
+  on all of `Machine.step`. So the machine records them instead.
+  `State.specials` is the list a run used, in order of first use, and a
+  theorem states it (`named_rvalue_binds_lvalue`,
+  `plain_reference_uses_no_special_case`). For the theorems that are
+  not runs, those of `Object.Reference`, `#rests_on` does name the
+  sentence. Recorded by runs so far: collapsing, the named rvalue, and
+  a reference member read through an rvalue holder. A reference member
+  deleting assignment is ill-formed before there is a state to record
+  it in.
+- 2026-12-04 — Stage temporaries landed. `Site` is the eight places a
+  reference is bound and `Site.fate` what each does with a temporary:
+  extend, leave to the full-expression, or refuse. The fate is a
+  function of the site alone, which is the incoherence stated as a
+  type: nothing about the reference or the temporary enters. A run
+  records extension and each exception it used; an ill-formed binding
+  carries its rule in the reason, `Why.bindsTemporary`. Three results
+  to carry to the model document. The same declared type owns or does
+  not by the value category of its initializer
+  (`extended_reference_owns`, `lvalue_reference_does_not_own`). A
+  temporary that passes through a function, `std::move` or one that
+  returns its parameter, is extended by nothing
+  (`moved_temporary_dangles`, `passed_through_dangles`). And the return
+  statement refuses a temporary and accepts a local, which dangles the
+  same (`returned_temporary`). Not modelled: the recursive extension of
+  a temporary bound to a reference member of a temporary aggregate, and
+  the contexts of [class.temporary]/7 to /10.
+
+---
+
+## lending-proxy
+
+**Question:** Which static rule is compared with which hazard, to say how
+far a type-level refusal is from preventing a dangling read?
+**Status:** DECIDED 4 December 2026.
+**Decision:** Two rule sets of one checker over traces. The refusal test:
+`reference_constructs_from_temporary` on the source alternative's template
+argument qualified as the wrapper is, which is what the deleted overloads
+of `optional<T&>` and `expected<T&, E>` implement. The lending
+declaration: `enable_borrowed_range` and P4270's
+`enable_borrowed_nullable`, which a consumer checks before letting a
+reference out of an rvalue. The hazard is a run in which a read through a
+handle or a binding is an access outside the referent's lifetime. Each
+rule set is compared with the hazard alone, in both directions on concrete
+traces, and then the two together.
+**Why:** They are written by different people for different purposes: the
+refusal test by the author of a wrapper, about construction; the
+declaration by the author of a type, for its consumers. Separately, the
+comparison shows which hazards each catches. Together, it shows whether
+the pair catches anything neither does alone, which is what would say
+whether a value result that is itself a handle is within reach of the
+declaration. The shape is `initialization-profile`'s, with P4222R3 and
+P4416R0 as two rule sets.
+**Decided by:** the author, 4 December 2026.
+**Log:**
+
+- 2026-12-04 — Raised as an open entry with the draft of
+  [phase 17](plan.md#phase-17-owning-and-lending).
+- 2026-12-04 — Decided, in an interview with the author, one entry at a
+  time. Nothing is built.
+- 2026-12-04 — Built, as [stage lending-proxy](plan.md#lending-proxy-stage).
+  The checker is over lends and not bare traces: a rule on types has to
+  be told the target, the source wrapper, its template argument and how
+  it is held, and a trace does not carry them. A handle in the traces is
+  a pointer name of the run. The hazard counts a read of a union member
+  that is not active, which is how a change of alternative shows. The
+  answer to the question about the pair: together the rules refuse what
+  either refuses and no more, by definition of asking both, and the
+  value result that is itself a handle is out of reach of both. The
+  declaration is true of it. What goes wrong there is that the referent
+  is gone, which the warrant never covered.
+- 2026-12-04 — Two results that were not planned. The rvalue owner that
+  dangles and the loan to a parameter that does not are the same lend to
+  any rule on these types, so no such rule is right about both. And the
+  trait reads the declared type of a conversion function, so a class
+  that converts to a reference into itself and a handle that converts to
+  its referent are one case to it.
+- 2026-12-04 — Owed. Emitted cases for the trait: Clang 18 has no
+  `__reference_constructs_from_temporary`, so a case would fail there
+  for want of the builtin and not as a finding, and the default
+  compilers of `make differential` include it. The trait between two
+  different scalar types is left to the oracle, as `is_convertible` is.
+  A trace with a class that converts, where the machine would run the
+  conversion: the lend that converts spells the conversion as the
+  temporary it makes.
+
+---
+
+## loan-ledger
+
+**Question:** What standing does the token ledger have in the model, and
+may a mutable loan be copied?
+**Status:** DECIDED 4 December 2026.
+**Decision:** The ledger is built, and quarantined: a second checker over
+traces, after Lisa Lippincott, *Balancing the Books*, C++Now 2025, with
+tokens for value, lifetime and storage held as a right or an immunity.
+Nothing outside its stage rests on it. It states the term of a loan, an
+immunity being out, and does not balance for a change of alternative under
+one. A mutable loan is shared and not exclusive, and the model says so
+outright. The warrant stands as written: a copy of a handle is as good as
+the original, mutable or not. That the ledger does not balance for two
+copies of a mutable handle both writing is a finding about the ledger
+against C++ lenders, and not a defect of either.
+**Why:** The ledger is the only candidate for stating the term of a loan,
+and a checker that is wrong is still informative when set against the
+machine. It was read from slides only, and the correspondence has not been
+checked with its author, which is the reason for the quarantine. On the
+mutable loan: the warrant already says it does not warrant exclusivity,
+`optional<T&>` is copyable, and so shared is what the text means today.
+Saying it costs nothing and turns the ledger's disagreement into a result.
+**Decided by:** the author, 4 December 2026, on both points.
+**Log:**
+
+- 2026-12-04 — Raised as an open entry with the draft of
+  [phase 17](plan.md#phase-17-owning-and-lending).
+- 2026-12-04 — Decided, in an interview with the author, one entry at a
+  time. Nothing is built.
+- 2026-12-04 — Built, as [stage loan-ledger](plan.md#loan-ledger-stage),
+  in `Overload/Lending/Ledger.lean`. The books are not computed from a
+  run. A booked trace is entries written beside the operations that
+  realize them, because that a pointer is a loan, and when it is given
+  back, is in no operation of the machine. So the ledger is told the
+  term of each loan by whoever writes the entries, and its verdict is
+  only as good as that booking. The three tokens move together except
+  for a mutable loan, which transfers the value right alone.
+- 2026-12-04 — Results. Read-only loans balance. The four lends that the
+  refusal test and the declaration both accept do not, and the loan to a
+  parameter that both refuse does. A copied mutable loan does not
+  balance and its run is defined, as decided above.
+- 2026-12-04 — A consequence of the reading, for the author to check
+  against the talk: an immunity goes back only to its issuer, a copy of
+  a handle is taken here to be issued by the handle copied, and so the
+  original cannot be given back before its copy
+  (`ledger_orders_the_returns`). The warrant's second fact says a copy
+  is as good as the original, and dropping the original first is
+  defined. If a copy is instead a second immunity from the owner, the
+  order is free and the theorem goes; nothing else depends on the
+  choice.
+- 2026-12-04 — The author, thinking aloud on that question. Not a
+  ruling; the status and the theorems stand. His points. Copy is the
+  strange operation. The value 5 is never created or destroyed: an
+  `int` that has the value 5 is in a sense a reference to a member of
+  the class of ints, spelled in the machine as `0x5`. Destruction
+  matters when a resource is involved, memory most often, and an object
+  with no resource is what "trivial" names. Asked how many 5s there are,
+  the reasonable answers are one or uncountably many, and one may be
+  the more tractable. The model sits between objects of classes that
+  always exist and the abstract machine of C++, which models a physical
+  one. The model is lowered to code, the lowering is not an isomorphism,
+  and code may be incorrect: in correct code a destructor models what
+  the type owns, and reading ownership back from a destructor assumes
+  the code is correct.
+- 2026-12-04 — What was drawn from that in the session, by the
+  assistant, and not confirmed by the author. With one 5, an object is
+  a place that denotes a value; values are immortal and places are
+  not. A handle is then a value type whose values are places, and a
+  dangling handle is a value that outlived the place it denotes. On the
+  ledger: an immunity reads as a fact, that a place keeps denoting its
+  value, and a fact has any number of holders, in no order; a right
+  reads as a capability to change what a place denotes, which is a
+  resource and cannot be duplicated. That is a third reading of the
+  copy, beside the two above: one immunity for the loan, any number of
+  handles that name it, and the term ends when the last goes. Under it
+  a copied read-only handle is no entry in the books and
+  `ledger_orders_the_returns` is an artefact of counting names, while
+  `ledger_rejects_copied_mutable_loan` stays a disagreement, since C++
+  duplicates a capability there. The term still has no home: the fact
+  holds for an interval and nothing in the value says which. If the
+  author takes this reading, `Entry.copy` posts nothing for an
+  immunity and the one theorem goes. The fuller account is in the
+  model document,
+  [Values and places](https://github.com/steve-downey/expected/blob/own-lend-give-warrant/docs/own-lend-give.md#values-and-places).
+- 2026-12-04 — The author took a third reading and dropped the theorem.
+  An immunity is a fact about the object, one per loan. A copy of the
+  handle is a second name for that one fact, not a second immunity, so
+  there is no issuer to return to and no order among the names. The
+  loan is out until the last name is given back
+  (`copied_immunity_is_one_loan`, `loan_is_out_until_the_last_name`). A
+  right is a capability with one holder and is still not copied.
+  `Imbalance.returnedWhileIssued` is gone. Decided by the author.

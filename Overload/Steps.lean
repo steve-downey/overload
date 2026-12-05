@@ -379,6 +379,25 @@ theorem dependent_stripConst (t : Ty) : t.stripConst.dependent = t.dependent := 
 argument's type, as an lvalue reference for an lvalue. -/
 def forwarded (a : CallArg) : Ty := if a.lvalue then .lref a.ty else a.ty
 
+/-- A forwarding reference is not an rvalue reference. `T&&` against an
+lvalue argument of type `A` deduces `T` as `A&`, and `T&&` with that
+`T` collapses to `A&`; against an rvalue it deduces `A` and stays
+`A&&`. No rule says a forwarding reference binds lvalues: deduction and
+collapsing do it between them. -/
+@[std theorem "temp.deduct.call#3" "dcl.ref#7"]
+theorem forwarding_reference_is_not_rvalue (i : ParamIdx) (a : CallArg) (hr : a.ty.isRef = false) :
+    (a.lvalue = true → adjustA (.rref (.param i)) a = .lref a.ty ∧
+      Ty.collapse (.rref (adjustA (.rref (.param i)) a)) = .lref a.ty) ∧
+    (a.lvalue = false → adjustA (.rref (.param i)) a = a.ty ∧
+      Ty.collapse (.rref (adjustA (.rref (.param i)) a)) = .rref a.ty) := by
+  constructor
+  · intro h; simp [adjustA, isForwardingRef, h, Ty.collapse]
+  · intro h
+    have : adjustA (.rref (.param i)) a = a.ty := by simp [adjustA, isForwardingRef, h, Ty.isRef]
+    rw [this]
+    refine ⟨rfl, ?_⟩
+    cases ht : a.ty <;> simp_all [Ty.collapse, Ty.isRef]
+
 theorem forwarded_formed (a : CallArg) (h : a.ty.formed = true) (hr : a.ty.isRef = false) :
     (forwarded a).formed = true := by
   unfold forwarded

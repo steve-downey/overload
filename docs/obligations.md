@@ -115,7 +115,22 @@ and `superclass_identity`, owe none.
 | `weakly-equality-comparable`, `equality-comparable-equal` | [concept.equalitycomparable]/1 to /3 | `equality_comparable`, and through it `regular` | `regular_laws` |
 | `regular-invocable-equality-preserving` | [concept.regularinvocable]/1 to /3 | `regular_invocable` | `regular_invocable_semantic_only` |
 | `functor-identity`, `functor-composition`, `applicative-identity`, `applicative-homomorphism`, `monad-left-identity`, `monad-right-identity`, `monad-associativity` | beman.transpose's laws, not the Standard | the encoding's Functor, Applicative and Monad concepts | `superclass_coherence_owed`, `shape_without_laws`, through Monad |
+| `lending-warrant` | not the Standard: [the plan's phase 17](plan.md#phase-17-owning-and-lending) | a type declared to lend, by a reference template argument or a trait such as `enable_borrowed_range` | `consumer_safe_under_warrant`, `false_warrant_is_the_fault` |
 | `superclass-agreement` | [the plan's inheritance section](plan.md#instance-inheritance), leak 3 | the encoding's Monad concept | `superclass_coherence_owed` |
+
+The lending warrant is the one row here that is about objects and not
+about values. What its author declares: that a reference read from an
+object of the type is good after the object is destroyed, moved from or
+assigned to. Two further facts go with it and need no declaration,
+since a run and the read's type decide them: a copy reads the same
+referent, and an rvalue reads as an lvalue. The first cannot be seen:
+`handle` and `owner` have the same members and the same read and
+differ in a destructor body (`owner_breaks_the_first_fact`). A consumer
+that keeps what it read past the wrapper is correct given the claim and
+reads released storage when the claim is false, and its trace is the
+same either way (`false_warrant_is_the_fault`). Under
+[res.on.requirements]/2 that is a program ill-formed with no diagnostic
+required, laid to whoever supplied the type.
 
 What the table does not and cannot say is whether any instance keeps a
 law. The model says which theorems would need it to, and which sentence

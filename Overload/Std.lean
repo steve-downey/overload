@@ -324,6 +324,25 @@ def inScope : List (String × Nat) :=
   , ("expr.prim.req.general", 5), ("expr.prim.req.simple", 1), ("expr.prim.req.type", 1)
   , ("expr.prim.req.compound", 1), ("expr.prim.req.nested", 1), ("expr.call", 15)
   , ("dcl.type.decltype", 1), ("temp.param", 9)
+  -- Phase 16: the object model (docs/plan.md, phase 16).
+  , ("intro.object", 1), ("intro.object", 2), ("intro.object", 3), ("intro.object", 4)
+  , ("intro.object", 13), ("intro.object", 14), ("intro.object", 16)
+  , ("basic.life", 2), ("basic.life", 7), ("basic.life", 8), ("basic.life", 9), ("basic.life", 10)
+  , ("basic.life", 11), ("basic.life", 12)
+  , ("basic.indet", 1), ("basic.indet", 2)
+  , ("basic.stc.general", 1), ("basic.stc.auto", 1), ("basic.start.static", 2)
+  , ("basic.compound", 3), ("basic.compound", 6), ("basic.compound", 7)
+  , ("basic.lval", 10), ("basic.lval", 11), ("conv.lval", 3), ("expr.unary.op", 1)
+  , ("basic.types.general", 2)
+  , ("dcl.init.general", 5), ("dcl.init.general", 6), ("dcl.init.general", 8), ("dcl.init.general", 11)
+  , ("dcl.init.aggr", 2), ("dcl.init.aggr", 6), ("dcl.attr.indet", 1), ("dcl.type.cv", 4)
+  , ("class.union.general", 2), ("class.union.general", 5)
+  , ("class.dtor", 14), ("class.dtor", 16), ("class.dtor", 18)
+  , ("ptr.launder", 2), ("ptr.launder", 3), ("ptr.launder", 5)
+  , ("obj.lifetime", 1), ("obj.lifetime", 2), ("obj.lifetime", 3), ("obj.lifetime", 4), ("obj.lifetime", 5)
+  , ("expr.const.core", 2), ("cstring.syn", 3)
+  , ("class.base.init", 11), ("class.base.init", 12), ("class.base.init", 15), ("class.base.init", 17)
+  , ("class.cdtor", 3)
   -- Phase 15: class templates and their members (docs/plan.md, phase 15).
   , ("temp.class.general", 1), ("basic.scope.class", 1)
   , ("temp.dep.type", 1), ("temp.dep.type", 3), ("temp.decls.general", 2), ("temp.local", 1)
@@ -355,6 +374,13 @@ def inScope : List (String × Nat) :=
   , ("except.spec", 6), ("except.spec", 7), ("except.spec", 8), ("except.spec", 9), ("utility.swap", 4)
   , ("dcl.init.aggr", 1), ("dcl.init.aggr", 2), ("dcl.init.aggr", 4), ("dcl.init.aggr", 6)
   , ("dcl.init.list", 3), ("dcl.init.general", 8)
-  , ("class.prop", 8) ]
+  , ("class.prop", 8)
+  -- Phase 17: owning and lending (docs/plan.md, phase 17).
+  , ("basic.life", 3), ("basic.lval", 1), ("basic.stc.dynamic.deallocation", 5), ("basic.stc.general", 4)
+  , ("class.base.init", 8), ("class.base.init", 13), ("class.cdtor", 1), ("class.copy.assign", 12)
+  , ("class.dtor", 13), ("class.temporary", 4), ("class.temporary", 6), ("dcl.init.ref", 2)
+  , ("dcl.init.ref", 4), ("dcl.ref", 4), ("dcl.ref", 5), ("dcl.ref", 6), ("dcl.ref", 7), ("expr.delete", 5)
+  , ("expr.prim.id.unqual", 12), ("expr.prim.id.unqual", 15), ("expr.ref", 8), ("expr.type", 1)
+  , ("stmt.return", 6), ("temp.deduct.call", 3) ]
 
 end Overload.Std

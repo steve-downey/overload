@@ -16,6 +16,9 @@ The Lean sources are one library, `Overload`, in two layers.
   definition, and theorems about those rules alone. Nothing here is about
   typeclasses. The examples use neutral names: a variable template is
   `trait<T>`, a class is `X`.
+  `Overload/Object/*.lean`, namespace `Overload.Object`, is the Standard
+  side's object model: storage, lifetime and initialization as an
+  abstract machine over the type system's classes.
 - **The typeclass side**, `Overload/Typeclass/*.lean`, namespace
   `Overload.Typeclass`. The encoding of beman.transpose, defined as
   programs and function templates of the Standard side's syntax, and the
@@ -1240,6 +1243,217 @@ residue of `decisions.md#trait-residue` closed.
 deleted and `cell<int>` has not; value nature is the specialization's,
 decided by the argument ([class.copy.assign]/7).
 
+### Object
+
+`Overload/Object/*.lean`, namespace `Overload.Object`, is the object
+model: storage, objects, lifetime, initialization and destruction as an
+abstract machine over the type system's classes. It is on the Standard
+side and imports `Aggregate` and `Traits` for what a class is; the
+typeclass side does not use it yet. Phase 16 of `plan.md` is its
+charter, and the decisions are `object-model`, `object-fragment`,
+`object-representation`, `implicit-creation` and
+`initialization-profile`.
+
+- `Storage`: `Duration`, the four storage durations; `Byte`,
+  indeterminate, erroneous or a value ([basic.indet]/1); `Value`, what
+  a scalar's bytes decode to; `Why`, the model's reasons, one per rule;
+  `Behavior`, the outcome type with `defined`, `erroneous` carrying the
+  next state, `undefined` and `illFormed`, and a `Monad` instance whose
+  bind keeps the first erroneous reason; `encode` and `decode`, the
+  object representation of an integer under `object-representation`.
+- `Model`: the program with the object model's additions, unions by
+  name and `ctorInits`, what a user-provided default constructor writes;
+  `elements`, `layout`, `leaves`, `sizeOf`; the type-system judgements
+  the lifetime rules consult, `implicitLifetime`, `aggregate`,
+  `triviallyCopyable`, `trivialDefaultCtor`, `nontrivialDtor`,
+  `standardLayout`.
+- `State`: `Region` with its bytes and the ranges an operation
+  implicitly created objects in; `Obj` with its type, storage, `Life`,
+  parent, base and union-member flags, replacement link and last use;
+  `Loc` and `Ptr`, the Standard's four pointer values with a static type;
+  the machine `State`; and the queries of [intro.object] and
+  [basic.life]: `resolve`, `providesStorage`, `nestedWithin`,
+  `completeObject`, `transparentlyReplaceable`, `typeAccessible`,
+  `pointerInterconvertible`, `liveObjectAt`.
+- `Syntax`: `Init`, the four initializers; `Op`, the operations, with
+  `Op.call` and `Op.nowInit`; `Trace`; `FunDef`, a function as a trace
+  with pointer parameters and an optional returned pointer.
+- `Machine`: `step` for every operation but a call; `call`, which binds
+  the parameters to the arguments' pointer values, runs the body in its
+  own block with its own names on the caller's objects, and reads the
+  returned pointer after that block ends; `exec`, the fuelled run; `run`. Read it by its three rules: creation
+  reuses storage (`reuse`, `createObject`, `linkReplacements`), an
+  access needs a live type-accessible object (`deref`, `readThrough`,
+  `writeThrough`), and some storage implicitly creates objects
+  (`implicitlyCreatable`, `pointAt`). `defaultInit` and `applyInit` are
+  [dcl.init.general]/5 to /8 on bytes; `activate`, `activateAlone` and
+  `unionActivation` are the union rules; `release` and `endBlock` end
+  durations.
+- `Access`: the lvalue-to-rvalue conversion as a relation, one cited
+  constructor per sentence, and `access_iff`, its agreement with
+  `Machine.access`; `readThrough_eq` says a read is indirection then
+  access.
+- `Relations`: the relation forms of the machine's rules, per
+  `decisions.md#spec-style`. `Deref` is indirection ([expr.unary.op]/1,
+  [basic.life]/7, [basic.compound]/6) and `Destroy` destruction through a
+  pointer ([class.dtor]/16, /18); `WriteTail` and `Write` are assignment,
+  with the union rule of [class.union.general]/5 as `Write.activated`;
+  `Reuse` is what creating an object does to the objects whose storage it
+  overlaps ([basic.life]/2, /12); `CreateAfter` and `CreateObject` are
+  creation. Each has a `_agrees` theorem against the function it
+  transcribes (`destroyThrough`, `writeThrough`, `reuse`, `createObject`),
+  and `deref_shape` and `reuse_shape` say which outcomes are possible.
+  The leaves are the executable parts that are definitions and not rules:
+  `pointAt`, `unionActivation`, `reuseState`, `applyInit`.
+- `Launder`: the theorems about `std::launder` and
+  `std::start_lifetime_as`, each a trace run by `decide`.
+  `ptr_launder_6_a`, `_b`, `_c` are [ptr.launder]/6: `b` is undefined
+  because a const complete object is not transparently replaceable, `c`
+  is 5. `basic_life_10_follows` and `_name` are [basic.life]/10: the
+  non-const `C` is replaced and the pointer and the name follow;
+  `launder_identity_when_replaceable` says `std::launder` changes
+  nothing then. `base_not_replaced` and `base_laundered` are the base
+  subobject case of [ptr.launder]/5. `reinterpret_without_lifetime`,
+  `start_lifetime_as_reads_bytes` and `start_lifetime_as_ends_old` are
+  an `int` reinterpreted as a `Pair`; `buffer_first_use`,
+  `buffer_reuse_undefined`, `buffer_reuse_start_lifetime_as` and
+  `buffer_reuse_memcpy` are the byte buffer, where the first type read
+  is implicitly created, the second is not until `start_lifetime_as`,
+  and `memcpy` makes the call unnecessary; `malloc_implicitly_creates`
+  is [intro.object]/15.
+- `Profile`: the initialization profile as `accepts` on operations and
+  `acceptsTrace`, the hazard as `hazard` and `uninitializedRead` on the
+  run, and the theorems: `not_sound` with the six `acceptedHazards`,
+  `not_complete` with the three `rejectedSafe`,
+  `vacuous_initialization_begins_lifetime`,
+  `vacuous_initialization_erroneous_value` and
+  `determinate_outside_lifetime`.
+- `P4222`: Stroustrup's initialization profile, P4222R3, as a checker
+  over traces. `Annotations` carries the `[[uninit]]` marks and the
+  `Rules`, the switches for the points where the design paper and the
+  wording differ; `check` folds the paper's rules
+  over a trace with a `Mark` per root and member path and a `Ref` per
+  pointer, `accepts` is an empty violation list, `classViolations` is
+  §5.1, and `hazard` is the run's. The paper's examples are theorems
+  (`loc_rejected` to `construct_twice_rejected`); `acceptedHazards` and
+  `rejectedSafe` are the table of disagreements with the object model,
+  `guarantee_fails` the headline, `now_init_identity` the statement
+  that the attributes change no execution.
+- `P4416`: the proposed wording, P4416R0, as `P4222.Rules.wording`.
+  The wording's examples from [profiles.init.decl], [profiles.init.use],
+  [profiles.init.life] and [profiles.init.ref] are theorems, one of them
+  (`ref8_now_init_after_construct_at`) ill-formed by the wording's own
+  rules; `start_lifetime_as_malloc_rejected`,
+  `start_lifetime_as_ends_old`, `destroy_then_delete`, `memcpy_init`,
+  `byte_fill` and `uninit_scope_exit` are what the wording changes; the
+  table is `acceptedHazards` and `rejectedSafe` again.
+- `Construction`: constructor bodies and the period of construction.
+  `W() : a(b), b(1)` reads `b` before it is initialized
+  (`w_reads_member_before_init`), the list's order is the declaration
+  order (`mem_init_order_is_declaration_order`), the object is alive when
+  the constructor returns (`alive_after_constructor`); under the profile
+  `w_accepted_undefined` is the trace the wording does not see, and
+  `q_read_outside_rejected` the marked member that stays uninitialized.
+  `Syntax` has `MemInit` and `CtorDef`; `Machine.construct` is the two
+  phases and `Life.constructing` the state in between.
+- `Destruction`: destructor bodies and the period of destruction. A
+  `DtorDef` is a body as a trace with `this` bound;
+  `Machine.destructWithin` ends the lifetime at invocation
+  (`Life.destructing`), runs the body with the members still alive, then
+  destroys the members in reverse order and the bases
+  ([class.dtor]/13, /18, [class.cdtor]/1). The theorems are the things a
+  body may and may not do: `body_reads_members`,
+  `body_cannot_destroy_again`, `member_destroyed_twice`,
+  `member_recreated_in_body`, `member_after_destructor`.
+  `Machine.destroyedBy` is the set of objects a destruction ends, which
+  the lending side builds owning on.
+- `Pointers`: a pointer held by an object. The value is one of the four
+  pointer values, kept beside the bytes in `Region.held`
+  (`decisions.md#pointer-members`); `Op.loadPtr`, `Op.storePtr`,
+  `Op.nullPtr` and `Op.assign` are the operations. The model has
+  `Handle { int* p; }` and `Owner { ~Owner() { delete p; } int* p; }`,
+  the same members with and without a destructor body. The theorems:
+  `stored_pointer_loads`, `value_initialized_is_null`,
+  `uninitialized_pointer`, `release_invalidates_held`,
+  `copy_carries_pointer`, `memcpy_carries_pointer`, `assignment_rebinds`,
+  `owner_deletes`, `handle_deletes_nothing`,
+  `copied_owner_deletes_twice`, `give_then_both_destroyed`.
+- `Reference`: what the language says of references before any state.
+  `Cat` is the value category. `Reference.memberAccess` is [expr.ref]/8,
+  `Reference.idExpression` and `Reference.moveEligible` are
+  [expr.prim.id.unqual]/12 and /15, and `Reference.bindsDirectly` is the
+  direct bindings of [dcl.init.ref]/5. `Special` lists the rules about
+  references that are cases of their own
+  (`decisions.md#reference-special-cases`), one cited constructor each.
+  The theorems hold for every type: `named_rvalue_reads_lvalue`,
+  `reference_member_reads_lvalue`, `reference_member_ignores_holder`,
+  `object_member_follows_holder`, `named_rvalue_does_not_bind_rvalue`,
+  `return_by_name_gives`, `collapse_table`. The module is imported by
+  `Storage`, below the state.
+- `References`: a reference as a binding
+  (`decisions.md#reference-representation`). `State.refs` and
+  `State.memberRefs` hold them, no `Obj` does, and a member of reference
+  type is in `Model.refMembers` and not in `elements`. `Op.ref`,
+  `Op.useRef`, `Op.varRefs` and `Op.refMember` are the operations; a
+  `RefInit` is the initializer, a glvalue whose category the machine
+  computes. `State.specials` records the special cases a run used. The
+  theorems: `reference_is_no_object`, `use_is_use_of_referent`,
+  `assignment_writes_referent`, `reference_member_has_no_layout`,
+  `reference_ends_with_block`, `dangling_reference`,
+  `dangling_reference_member`, `member_binding_ends_with_holder`,
+  `binds_outside_lifetime`, `null_reference`, `direct_binding`,
+  `const_reference_is_a_view`, `reference_member_must_be_bound`,
+  `reference_member_deletes_assignment`,
+  `named_rvalue_does_not_bind_rvalue`, `named_rvalue_binds_lvalue`,
+  `rvalue_member_of_rvalue_reads_lvalue`, `collapsed_declaration`.
+- `Temporaries`: temporary objects and the references bound to them.
+  `State.temps` holds the temporaries of the full-expression;
+  `Op.endFullExpression` destroys them, and `Op.temporary` makes one
+  with no reference declared here to bind it. A `RefInit` may be a
+  prvalue, a converted scalar, or a member of another initializer, and
+  `Machine.glvalue` returns the temporary a glvalue was obtained
+  through. `Site` and `Site.fate`, in `Reference`, are the rule of
+  [class.temporary]/6 with its exceptions and the three ill-formed
+  bindings; `Machine.bindRef` applies it. A function has `refParams` and
+  `retRef`, a constructor `refInits`, the model `refDefaults`. The
+  theorems: `temporary_ends_with_full_expression`,
+  `extended_temporary_persists`,
+  `extended_temporary_ends_with_reference`, `rvalue_reference_extends`,
+  `member_of_temporary_extends_whole`, `converted_binding_is_a_copy`,
+  `moved_temporary_dangles`, `parameter_binding_does_not_extend`,
+  `passed_through_dangles`, `braced_aggregate_extends`,
+  `new_initializer_dangles`, `parenthesized_aggregate_dangles`,
+  `mem_initializer_temporary`, `default_member_initializer_temporary`,
+  `mem_initializer_to_member`, `returned_temporary`.
+- `Functions`: the profile across calls. The model's functions include
+  `destroy(C* p)` with a plain parameter, `init(int* p [[must_init]])`,
+  `read_fn [[now_init]]`, `alloc [[ref_to_uninit]]()`, and `reset` and
+  `local`; `bodies` is what the body check says of them,
+  `must_init_works` and `ref_to_uninit_result` the attributes as
+  specified, `callee_destroys_then_destroy`, `callee_destroys_then_read`
+  and `callee_resets` what the caller is not told, `now_init_hole` the
+  declared hole, `dangling_return` the invalidation profile's case.
+- `Emit`: the differential cases, with constant evaluation as the
+  oracle. An `ObjectCase` is a trace, the model, and the `Case` the
+  harness compiles: a `constexpr` function that spells the trace and a
+  `static_assert` on it, expected well-formed exactly when `run` gives
+  the trace defined behaviour with no erroneous behaviour
+  ([expr.const.core]/2). `harnessCases` joins the emitter's lists in
+  `Tools/Emit.lean`.
+
+In C++ terms: `std::launder` is needed exactly when the old object was
+not transparently replaceable by the new one, a const complete object or
+a base class subobject; `std::start_lifetime_as` is needed when the
+bytes of a `T` sit where no operation created a `T`, which `malloc`,
+the creation of a byte buffer and `memcpy` do and a byte-by-byte store
+does not; and P4222R3's mark, "initialized memory", neither implies nor is
+implied by the absence of undefined behaviour, because the Standard's
+two notions are an object's lifetime and the state of its bytes, and
+the mark is neither: it survives the death of a const or base-subobject
+object, it covers a union whole where the Standard has one active
+member, and it is cleared by the member assignment that gives an
+aggregate or a union its value.
+
 ### Emit
 
 `Overload/Emit.lean`: the C++ emitter. Each declaration is rendered in
@@ -1680,6 +1894,114 @@ value is an instance, and the concepts `fmap_shape` and `fmap_call` are
 declared; the derivation-base cases declare the instances' values as
 specializations of the real base. Their expectations are computed in
 `Env.full` over `memberAtomics`.
+
+## The lending side
+
+`Overload/Lending/` is a third side, beside the Standard side and the
+typeclass side (`decisions.md#lending-side`). It holds definitions the
+Standard does not make: what owns, and later what a lender warrants.
+Nothing on the Standard side imports it and it imports nothing from
+`Overload/Typeclass`; `#check_layering` fails the build otherwise. The
+plan is [phase 17](plan.md#phase-17-owning-and-lending).
+
+### Owning
+
+`reach m s o` is `Machine.destroyedBy`: the objects whose lifetimes end
+when `o` is destroyed in state `s`, destructor bodies run. `owns` is
+membership in it (`decisions.md#owning-definition`). Namespace `Owning`
+has the theorems without pointers: an object owns itself and its
+subobjects (`owns_self`, `owns_subobjects`), not a sibling and not its
+holder (`does_not_own_sibling`, `member_does_not_own_holder`), and an
+ended object owns nothing (`ended_owns_nothing`). Namespace `Held` has
+the theorems with a pointer member, on the classes of
+`Overload/Object/Pointers.lean`: `Owner` owns what its pointer points
+to (`owns_through_pointer`), `Handle` does not (`handle_does_not_own`),
+and the two have the same members (`same_members_different_owning`), so
+owning is not read off a layout. Owning passes through an owned `Owner`
+(`ownership_transitive`) and stops at a `Handle`
+(`loan_cuts_ownership`). A give that nulls its source leaves one owner
+(`give_keeps_owner`); a copy leaves two (`copy_makes_two_owners`),
+which is the double delete of `copied_owner_deletes_twice`. Each is a
+`decide` on one trace: `reach` is computed in one state, and "always
+destroys" is a statement over every state that no theorem here makes.
+Namespace `Referred` has the reference member: `Ref { int& r; }` does
+not own its referent and its reach is itself alone
+(`reference_member_does_not_own`), the referent outlives it
+(`referent_outlives_holder`), and it differs from `Handle` in
+assignment, deleted for the one and rebinding for the other
+(`reference_and_handle_differ_in_assignment`). Namespace `Extended` has
+the reference that owns. A reference is no object and has no `reach`,
+so `endedBy` reads what an operation destroys off two runs. The end of
+`const int& r = 1;` destroys the temporary (`extended_reference_owns`),
+the end of `const int& r = x;` destroys nothing
+(`lvalue_reference_does_not_own`), and a reference parameter bound to a
+temporary does not own it (`parameter_reference_does_not_own`).
+
+### Warrant
+
+What a lender warrants (`Overload/Lending/Warrant.lean`). A `Read` is
+the type an accessor yields for `W&`, `const W&`, `W&&` and
+`const W&&`. `Read.supplied` computes the language's read of a member
+from `Reference.memberAccess`; `Read.handle` is `T&` four times. The
+theorems about reads hold for every type: `supplied_object_gives`,
+`supplied_reference_reads_lvalue`,
+`supplied_rvalue_reference_reads_lvalue`,
+`handle_read_ignores_qualification`.
+
+A `Wrapper` is a class of the model with the function that reads it.
+`Warrant.keeps w e` is the consumer: read from a wrapper, end the
+wrapper's hold in the way `e`, use what was read. `outlivesOn` is that
+run being defined, `copyAgreesOn` is a copy reading the same object,
+and `holdsOn` is all three facts. `handle_keeps_the_warrant`,
+`owner_breaks_the_first_fact`, `box_warrants_nothing`,
+`mutable_loan_is_shared`.
+
+`Lending.warrant` is the semantic requirement, and `declared claims w`
+is a claim of it, in the `Claims` of `Overload/Models.lean`.
+`consumer_safe_under_warrant`, `false_warrant_is_the_fault` and
+`unclaimed_is_refused` are the allocation of fault: the consumer's
+trace is the same in the first two, and the claim is what differs.
+
+### Proxy
+
+Two rules on types against a dangling read
+(`Overload/Lending/Proxy.lean`). The trait is on the Standard side:
+`Program.referenceConstructsFromTemporary` in `Overload/Traits.lean`,
+with `reference_constructs_from_temporary_cases`.
+
+`tested a h` is the type the refusal test asks about for a template
+argument `a` held as `h`, and `refuses` is the trait on it.
+`refusesOnAccessor` asks the same of what a `Read` yields. A `Lend` is
+the four things a rule sees and a trace. `Rule.accepts` is the refusal
+test, the declaration, or both. `hazard` is the run reading outside a
+lifetime or through released storage.
+
+The lends are in `Proxy`: `ownerBlockEnds`, `alternativeChanges`,
+`constRefParameter`, `valueResultHandle` are accepted and reach the
+hazard; `loanToParameter` and `lentUnit` are refused and do not;
+`rvalueOwner` is the case for testing the argument; `convertsIntoItself`
+and `convertsToReferent` are the blind spot; `convertsToTemporary` is
+what only the refusal test sees. The table in `OverloadTest/Lending.lean`
+has each lend under each rule. To add a case, write the `Lend` and add
+it to that table first.
+
+### Ledger
+
+The token ledger (`Overload/Lending/Ledger.lean`), a reading of
+Lippincott's slides that no other module imports. `Books` is the objects
+owned and the loans out, `Books.post` posts one `Entry`, and `audit`
+posts a list and closes the books. A `Booked` trace is a list of `Line`,
+each the entries and the operations that realize them; `Booked.trace` is
+the run and `Booked.entries` the books. The entries are written by hand,
+and `booked_are_the_lends` checks only that the operations are those of
+the `Proxy` lends.
+
+`ledger_accepts_read_only_loans`, `ledger_refuses_change_under_loan`,
+`ledger_refuses_destruction_under_loan`, `ledger_states_the_term`,
+`ledger_accepts_one_mutable_loan`,
+`ledger_rejects_copied_mutable_loan`, `shared_mutable_has_no_entry`,
+`copied_immunity_is_one_loan`, `loan_is_out_until_the_last_name`. Read each as a statement about this reading
+of the ledger.
 
 ## From theorems to obligations
 
