@@ -83,3 +83,12 @@ Record each run in `docs/probes.md` with the commit it was taken at.
 
 Docs follow the author's voice: short declarative sentences, concrete nouns, no stock transitions or enthusiasm words, state the result first and expand below it.
 A decision-log entry is Question / Status / Decision / Why / Log, with a slug named for the question.
+
+Markdown has no column limit.
+Write each sentence on its own line and separate paragraphs with a single blank line.
+Do not wrap a sentence, however long it is.
+Markdown is read rendered, where a line break inside a paragraph is a space, so wrapping shows only in a diff, where rewrapping a paragraph marks every line after an edit as changed.
+A bold label that opens a field, such as `**Status:**`, starts a line and stays with the sentence it introduces, and so does the date that opens a log entry.
+Inside a list item, continuation lines are indented to the item's text.
+`docs/citations.md` is generated and is not edited by hand.
+Code is different: it is read as written, so it keeps the column limit `.clang-format` gives it.
