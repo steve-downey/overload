@@ -1123,7 +1123,7 @@ Saying it costs nothing and turns the ledger's disagreement into a result.
   If a copy is instead a second immunity from the owner, the order is free and the theorem goes; nothing else depends on the choice.
 - 2026-12-04 — The author, thinking aloud on that question.
   Not a ruling; the status and the theorems stand.
-  His points.
+  The author's points.
   Copy is the strange operation.
   The value 5 is never created or destroyed: an `int` that has the value 5 is in a sense a reference to a member of the class of ints, spelled in the machine as `0x5`.
   Destruction matters when a resource is involved, memory most often, and an object with no resource is what "trivial" names.
