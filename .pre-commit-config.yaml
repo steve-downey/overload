@@ -29,6 +29,7 @@ repos:
 
   # Markdown linting
   # Config file: .markdownlint.yaml
+  # Markdown has no column limit: prose is one sentence per line (CLAUDE.md).
   - repo: https://github.com/igorshubovych/markdownlint-cli
     rev: v0.49.0
     hooks:
