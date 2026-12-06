@@ -826,6 +826,14 @@ A `Wrapper` is a class of the model with the function that reads it.
 `Lending.warrant` is the semantic requirement, and `declared claims w` is a claim of it, in the `Claims` of `Overload/Models.lean`.
 `consumer_safe_under_warrant`, `false_warrant_is_the_fault` and `unclaimed_is_refused` are the allocation of fault: the consumer's trace is the same in the first two, and the claim is what differs.
 
+### The first fact over every run
+
+The warrant's first fact for the model's handle, by induction over every trace of a grammar (`Overload/Lending/EveryRun.lean`, `decisions.md#warrant-induction`).
+`allowed` is the grammar, a predicate on single operations, and `handleNames` the pointer names the handle side writes; every other pointer name is a loan.
+`Grammar` has the handle's operations as fragments of it, and `Grammar.keeps_runs` runs a consumer for each way a hold ends.
+`Inv` is the invariant, one frame lemma per operation keeps it (`Inv.var`, `Inv.addr`, `Inv.member`, `Inv.loadPtr`, `Inv.storePtr`, `Inv.nullPtr`, `Inv.assign`, `Inv.read`, `Inv.beginBlock`, `Inv.endBlockPlain`, `Inv.call`), and `Inv.exec` is the induction over `exec`.
+`Outlives g` is the statement for the grammar `g`; `handle_outlives_every_run` proves it for `Handle` and `owner_fails_some_run` refutes it for `Owner` on `ownerRun`.
+
 ### Shared owners
 
 A shared owner is a handle onto a count (`Overload/Lending/Shared.lean`, `decisions.md#shared-owners`).

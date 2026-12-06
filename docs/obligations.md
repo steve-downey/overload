@@ -89,13 +89,15 @@ The headline theorems of lookup, `coherence` and `stability`, and `call_stabilit
 | `weakly-equality-comparable`, `equality-comparable-equal` | [concept.equalitycomparable]/1 to /3 | `equality_comparable`, and through it `regular` | `regular_laws` |
 | `regular-invocable-equality-preserving` | [concept.regularinvocable]/1 to /3 | `regular_invocable` | `regular_invocable_semantic_only` |
 | `functor-identity`, `functor-composition`, `applicative-identity`, `applicative-homomorphism`, `monad-left-identity`, `monad-right-identity`, `monad-associativity` | beman.transpose's laws, not the Standard | the encoding's Functor, Applicative and Monad concepts | `superclass_coherence_owed`, `shape_without_laws`, through Monad |
-| `lending-warrant` | not the Standard: [the plan's phase 17](plan.md#phase-17-owning-and-lending) | a type declared to lend, by a reference template argument or a trait such as `enable_borrowed_range` | `consumer_safe_under_warrant`, `false_warrant_is_the_fault`, `false_claim_books_a_loan`, `shared_copy_is_a_loan` |
+| `lending-warrant` | not the Standard: [the plan's phase 17](plan.md#phase-17-owning-and-lending) | a type declared to lend, by a reference template argument or a trait such as `enable_borrowed_range` | `consumer_safe_under_warrant`, `false_warrant_is_the_fault`, `false_claim_books_a_loan`, `shared_copy_is_a_loan`; discharged for the model's handle by `handle_outlives_every_run` |
 | `superclass-agreement` | [the plan's inheritance section](plan.md#instance-inheritance), leak 3 | the encoding's Monad concept | `superclass_coherence_owed` |
 
 The lending warrant is the one row here that is about objects and not about values.
 What its author declares: that a reference read from an object of the type is good after the object is destroyed, moved from or assigned to.
 Two further facts go with it and need no declaration, since a run and the read's type decide them: a copy reads the same referent, and an rvalue reads as an lvalue.
 The first cannot be seen: `handle` and `owner` have the same members and the same read and differ in a destructor body (`owner_breaks_the_first_fact`).
+For the model's handle the first is a theorem over every run of a grammar, not a requirement: `handle_outlives_every_run` proves it by induction, and `owner_fails_some_run` shows the same statement false of the `unique_ptr` shape ([warrant-induction](decisions.md#warrant-induction)).
+For any type the model does not define, it stays the requirement.
 A consumer that keeps what it read past the wrapper is correct given the claim and reads released storage when the claim is false, and its trace is the same either way (`false_warrant_is_the_fault`).
 Under [res.on.requirements]/2 that is a program ill-formed with no diagnostic required, laid to whoever supplied the type.
 The claim is also the one fact the derived books are told about a type: they book a loan for every object of a claimed type, so the `unique_ptr` shape claimed destroys its referent under its own loan and does not balance (`false_claim_books_a_loan`).
