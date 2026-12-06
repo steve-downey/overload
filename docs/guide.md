@@ -79,9 +79,10 @@ Constant arguments are structural values, trees with decidable equality, and tha
 
 `Overload/Types.lean`: the type categories of [basic.types] on the fragment, and the structural type traits as queries.
 `integerTypes` is the fragment's integer types with their ranges under LP64 (`decisions.md#integer-widths`) and `representable` whether a type holds a value.
+`floatingTypes` is the three standard floating-point types, named so that a conversion between arithmetic types can be; nothing reads a floating-point value, and the object model's scalars stay its integer types.
 `Ty.concrete` is a ground type the fragment can spell.
-The primary categories, `isVoid`, `isIntegral`, `isPointer`, `isLvalueReference`, `isRvalueReference`, `isClass`, `isFunction`, each look through a top-level `const`; `Ty.primaryCategory` names the one that holds, and `primary_category_unique` proves that exactly one does of every concrete type ([meta.unary.cat]/3).
-The composite categories follow [basic.types.general]/6 and /7: `isObject`, `isScalar`, `isReference`, `isCompound`, `isFundamental`; `isConst` is top-level only.
+The primary categories, `isVoid`, `isIntegral`, `isFloatingPoint`, `isPointer`, `isLvalueReference`, `isRvalueReference`, `isClass`, `isFunction`, each look through a top-level `const`; `Ty.primaryCategory` names the one that holds, and `primary_category_unique` proves that exactly one does of every concrete type ([meta.unary.cat]/3).
+The composite categories follow [basic.types.general]/6 and /7: `isObject`, `isArithmetic`, `isScalar`, `isReference`, `isCompound`, `isFundamental`; `isConst` is top-level only.
 `removeConst`, `removeReference`, `stripCvref` and `addLvalueReference` are the transformations.
 `Trait` is the queries a constraint can state.
 The structural ones (`Trait.structural`) are answered by `Trait.answer` from the types alone, `soft` for a dependent type or a wrong arity and never `hard` (`Trait.answer_not_hard`); the rest ask about a program's classes and are `Program.trait`'s (`Traits`).
@@ -302,7 +303,8 @@ Beneath them, `implicit_deleted` is the induction over fuel, and seven lemmas fr
 The `is_nothrow_` family is the base trait and the operations the definition invokes known not to throw ([except.spec]/6): the constructor or assignment resolution selects, by `Program.throwing`, and each parameter's initialization, by `initThrowing`; `is_nothrow_convertible` the conversion of [meta.rel]/6; `is_nothrow_invocable` the function type's own specification and its parameters' initializations; `is_nothrow_swappable` `std::swap`'s specification, the move constructor and move assignment non-throwing ([utility.swap]/4), with a program that declares a `swap` of its own left to the oracle.
 `nothrow_destructible_eq`: `is_nothrow_destructible` is `is_destructible` for a program whose destructors carry no `noexcept(false)`.
 `is_invocable` of a function type or a pointer to one checks each argument's conversion sequence.
-The residue (`decisions.md#trait-residue`) answers `soft`: a conversion between two different non-class types, which the fragment's sequences do not form, and `is_invocable` of a class callee, whose call is resolved above the environment, in `Overload/Requires.lean`.
+`reference_constructs_from_temporary` is `Program.referenceConstructsFromTemporary`: between two different scalar types it asks `standardConversion`, whose result is a `ScalarConversion`, one constructor for each promotion and conversion of [conv.prom] to [conv.bool], and is true when one exists and the reference binds a converted initializer (`bindsConverted`); `scalar_conversion_binds_temporary`.
+The residue (`decisions.md#trait-residue`) answers `soft`: a conversion between two different non-class types other than two scalar types, or between two pointer types, which the fragment's sequences do not form, and `is_invocable` of a class callee, whose call is resolved above the environment, in `Overload/Requires.lean`.
 
 ### Requires
 
@@ -592,6 +594,7 @@ Phase 16 of `plan.md` is its charter, and the decisions are `object-model`, `obj
   `Site` and `Site.fate`, in `Reference`, are the rule of [class.temporary]/6 with its exceptions and the three ill-formed bindings; `Machine.bindRef` applies it.
   A function has `refParams` and `retRef`, a constructor `refInits`, the model `refDefaults`.
   The theorems: `temporary_ends_with_full_expression`, `extended_temporary_persists`, `extended_temporary_ends_with_reference`, `rvalue_reference_extends`, `member_of_temporary_extends_whole`, `converted_binding_is_a_copy`, `moved_temporary_dangles`, `parameter_binding_does_not_extend`, `passed_through_dangles`, `braced_aggregate_extends`, `new_initializer_dangles`, `parenthesized_aggregate_dangles`, `mem_initializer_temporary`, `default_member_initializer_temporary`, `mem_initializer_to_member`, `returned_temporary`.
+  `bindScalar` is the machine's binding of a reference to `VAL<U>` for a scalar `U`, direct and then converted, and `trait_matches_machine` compares it with the trait on every pairing of `scalarTargets` and `scalarSources`.
 - `Functions`: the profile across calls.
   The model's functions include `destroy(C* p)` with a plain parameter, `init(int* p [[must_init]])`, `read_fn [[now_init]]`, `alloc [[ref_to_uninit]]()`, and `reset` and `local`; `bodies` is what the body check says of them, `must_init_works` and `ref_to_uninit_result` the attributes as specified, `callee_destroys_then_destroy`, `callee_destroys_then_read` and `callee_resets` what the caller is not told, `now_init_hole` the declared hole, `dangling_return` the invalidation profile's case.
 - `Emit`: the differential cases, with constant evaluation as the oracle.
@@ -821,7 +824,7 @@ A `Wrapper` is a class of the model with the function that reads it.
 ### Proxy
 
 Two rules on types against a dangling read (`Overload/Lending/Proxy.lean`).
-The trait is on the Standard side: `Program.referenceConstructsFromTemporary` in `Overload/Traits.lean`, with `reference_constructs_from_temporary_cases`.
+The trait is on the Standard side: `Program.referenceConstructsFromTemporary` in `Overload/Traits.lean`, with `reference_constructs_from_temporary_cases`, and between scalar types `scalar_conversion_binds_temporary`; `trait_matches_machine` in `Overload/Object/Temporaries.lean` checks it against the machine's binding.
 
 `tested a h` is the type the refusal test asks about for a template argument `a` held as `h`, and `refuses` is the trait on it.
 `refusesOnAccessor` asks the same of what a `Read` yields.

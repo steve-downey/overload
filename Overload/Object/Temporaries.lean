@@ -208,6 +208,72 @@ theorem parenthesized_aggregate_dangles :
     run model ([.varRefs "a" cS [("mp", pair)] true, .endFullExpression, .addr "pa" "a"] ++ readPair "pa") =
       .undefined .invalidPointer := by decide
 
+/-! ## The trait against the machine
+
+`reference_constructs_from_temporary` is a rule on types. Between two
+scalar types it says a temporary is bound when a standard conversion
+exists and the reference binds a converted initializer. The machine
+binds without asking it: it tries the initializer as written, and when
+that binding is ill-formed because the types differ, binds the
+converted initializer instead, which is the order of the bullets of
+[dcl.init.ref]/5. The two are compared on every pairing of the cases
+below. -/
+
+/-- The reference types of the scalar cases: `const D&`, `D&` and `D&&`
+for `D` among `int`, `long` and `bool`. -/
+def scalarTargets : List Ty :=
+  [int, long, .named "bool"].flatMap fun d => [.lref (.const d), .lref d, .rref d]
+
+/-- The `U` of the scalar cases: `S`, `S&` and `S&&` for `S` among `int`,
+`long` and `bool`, a prvalue, an lvalue and an xvalue. -/
+def scalarSources : List Ty :=
+  [int, long, .named "bool"].flatMap fun s => [s, .lref s, .rref s]
+
+/-- A source object of type `S` and the pointer `px` to it: a variable
+for an lvalue or an xvalue, a temporary of the full-expression for a
+prvalue. -/
+def scalarSource (u : Ty) : Trace :=
+  match u with
+  | .lref s | .rref s => [.var "x" s (.scalar 1), .addr "px" "x"]
+  | s => [.temporary "px" s (.scalar 1)]
+
+/-- `VAL<U>` as the reference's initializer, as written: `*px`, `std::move(*px)`,
+or the prvalue `S{1}`. -/
+def scalarInit (u : Ty) : RefInit :=
+  match u with
+  | .lref _ => .lvalue "px"
+  | .rref _ => .xvalue "px"
+  | s => .prvalue s (.scalar 1)
+
+/-- The machine's binding of a reference of type `t` to `VAL<U>`: directly to the initializer as written, and, when that is
+ill-formed because the reference cannot bind it, to the initializer
+converted to the referenced type ([dcl.init.ref]/5). -/
+@[std rule "dcl.init.ref#5"]
+def bindScalar (t u : Ty) : Behavior State :=
+  let bind (pre : Trace) (init : RefInit) : Behavior State :=
+    run model (pre ++ [.ref "r" t init, .endFullExpression])
+  let direct := match u with
+    | .lref _ | .rref _ => bind (scalarSource u) (scalarInit u)
+    | _ => bind [] (scalarInit u)
+  match direct with
+  | .illFormed .cannotBind => bind (scalarSource u) (.converted "px" t.referred.stripConst)
+  | b => b
+
+/-- Whether a run bound a temporary and extended it. -/
+def extendsTemporary (b : Behavior State) : Bool :=
+  (specials b).any (·.contains .lifetimeExtension)
+
+/-- On each scalar case, the trait is true exactly when the machine's
+binding makes a temporary and extends it. The trait computes the
+conversion from the types; the machine runs the binding, falls back to
+the converted initializer when the direct one is ill-formed, and records
+the extension it performs. -/
+@[std theorem "meta.unary.prop#5" "dcl.init.ref#5" "class.temporary#6"]
+theorem trait_matches_machine :
+    (scalarTargets.all fun t => scalarSources.all fun u =>
+      Program.temporaryProgram.referenceConstructsFromTemporary t u == .ok (extendsTemporary (bindScalar t u))) =
+      true := by decide
+
 /-! ## The ill-formed bindings -/
 
 /-- `A() : v(42) {}` for a member `const int& v` is ill-formed. -/
