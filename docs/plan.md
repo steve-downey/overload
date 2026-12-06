@@ -2028,6 +2028,12 @@ Each was raised open with this draft and decided with the author on 6 December 2
 
 Stages 2, 3 and 7 stand alone and can be taken in any order.
 
+The phase lands on its own feature branch, `term-of-a-loan`, cut from `main` on 6 December 2026, at the author's direction.
+Each stage is a pull request into it, stacked on the stage before while that one is open, and retargeted to `term-of-a-loan` as the ones below land.
+Stage 1 is this plan, as its first pull request.
+When the last stage lands, `term-of-a-loan` merges to `main` with a merge commit whose message describes the phase, and is deleted.
+If the phase outlives a week, `main` is merged into it; it is not rebased under open pull requests.
+
 ### What the phase should tell the model document
 
 Stated before the work so that the result can be checked against it.
