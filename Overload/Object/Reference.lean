@@ -70,6 +70,17 @@ inductive Special where
   /-- An rvalue reference to a cv-unqualified template parameter deduces
   an lvalue reference from an lvalue argument. -/
   | forwardingReference
+  /-- A temporary created in the for-range-initializer of a range-based
+  `for` persists for the lifetime of the reference the initializer
+  initializes, whether or not that reference is bound to it. -/
+  | forRangeInitializer
+  /-- A temporary created in a structured binding declaration and not
+  bound to its reference is destroyed at the end of the declaration. -/
+  | structuredBindingTemporaries
+  /-- Initializing an `initializer_list` object from its backing array
+  extends the array exactly as binding a reference to a temporary
+  would. -/
+  | backingArray
   deriving Repr, DecidableEq, Inhabited
 
 attribute [std rule "class.temporary#6"] Special.lifetimeExtension Special.parameterException
@@ -84,6 +95,9 @@ attribute [std rule "class.copy.assign#7"] Special.referenceMemberDeletesAssignm
 attribute [std rule "dcl.init.ref#5"] Special.convertedTemporary
 attribute [std rule "expr.prim.id.unqual#12" "expr.prim.id.unqual#15"] Special.implicitMove
 attribute [std rule "temp.deduct.call#3" "dcl.ref#7"] Special.forwardingReference
+attribute [std rule "class.temporary#7"] Special.forRangeInitializer
+attribute [std rule "class.temporary#10"] Special.structuredBindingTemporaries
+attribute [std rule "dcl.init.list#6"] Special.backingArray
 
 /-- Where a reference is bound. The site decides what becomes of a
 temporary the reference binds to ([class.temporary]/6): nothing else
@@ -108,6 +122,16 @@ inductive Site where
   | defaultMemberInitializer
   /-- The reference a function returns, in its return statement. -/
   | returned
+  /-- A reference element of a temporary aggregate initialized from a
+  braced list. The reference lives as long as the temporary that holds
+  it, and so does what it extends. -/
+  | temporaryAggregate
+  /-- The reference a range-based `for` declares for its
+  for-range-initializer, `auto&& range = init;`. -/
+  | forRange
+  /-- The reference a structured binding declaration with a
+  ref-qualifier declares for its initializer, `auto&& e = init;`. -/
+  | structuredBinding
   deriving Repr, DecidableEq, Inhabited
 
 attribute [std rule "class.temporary#6"] Site.variable Site.bracedAggregate Site.parenthesizedAggregate
@@ -115,11 +139,18 @@ attribute [std rule "class.temporary#6"] Site.variable Site.bracedAggregate Site
 attribute [std rule "class.base.init#8"] Site.memInitializer
 attribute [std rule "class.base.init#13"] Site.defaultMemberInitializer
 attribute [std rule "stmt.return#6"] Site.returned
+attribute [std rule "class.temporary#6" "basic.life#3"] Site.temporaryAggregate
+attribute [std rule "class.temporary#7" "stmt.ranged#1"] Site.forRange
+attribute [std rule "class.temporary#6" "dcl.struct.bind#1"] Site.structuredBinding
 
 /-- What becomes of a temporary a reference binds to. -/
 inductive Fate where
   /-- It persists for the lifetime of the reference. -/
   | extended
+  /-- It persists for the lifetime of the reference, which is that of the
+  temporary holding it: it is extended when its holder is, and destroyed
+  with its holder when it is not. -/
+  | withHolder
   /-- It is destroyed at the end of the full-expression, the reference
   outliving it or not. -/
   | fullExpression (exception : Special)
@@ -128,10 +159,13 @@ inductive Fate where
   deriving Repr, DecidableEq, Inhabited
 
 /-- The fate of a temporary bound at a site ([class.temporary]/6 with
-its three exceptions, [class.base.init]/8 and /13, [stmt.return]/6). -/
-@[std rule "class.temporary#6" "class.base.init#8" "class.base.init#13" "stmt.return#6"]
+its three exceptions and its note on reference members, /7 and /10,
+[class.base.init]/8 and /13, [stmt.return]/6). -/
+@[std rule "class.temporary#6" "class.temporary#7" "class.temporary#10" "class.base.init#8" "class.base.init#13"
+  "stmt.return#6"]
 def Site.fate : Site → Fate
-  | .variable | .bracedAggregate => .extended
+  | .variable | .bracedAggregate | .forRange | .structuredBinding => .extended
+  | .temporaryAggregate => .withHolder
   | .parenthesizedAggregate => .fullExpression .parenthesizedAggregateException
   | .parameter => .fullExpression .parameterException
   | .newInitializer => .fullExpression .newInitializerException
@@ -157,6 +191,15 @@ with the cv-qualification of `E1` added. -/
 def memberAccessType (holderConst : Bool) (member : Ty) : Ty :=
   if member.isRef then member.referred
   else if holderConst && !member.isConst then .const member else member
+
+/-- The value category of `static_cast<T>(v)` for a reference type `T`
+([expr.static.cast]/1): an lvalue for an lvalue reference and an xvalue
+for an rvalue reference to an object type. -/
+@[std rule "expr.static.cast#1"]
+def castCategory (ty : Ty) : Cat :=
+  match ty with
+  | .lref _ => .lvalue
+  | _ => .xvalue
 
 /-- The value category of an id-expression naming a variable
 ([expr.prim.id.unqual]/12): an lvalue, of whatever type the variable is
@@ -238,15 +281,17 @@ theorem collapse_table (t : Ty) :
     Ty.collapse (.rref (.lref t)) = .lref t ∧ Ty.collapse (.rref (.rref t)) = .rref t := by
   simp [Ty.collapse]
 
-/-- Of the eight sites a reference is bound at, two extend the lifetime
-of a temporary, three leave it to the full-expression, and three make
-the binding ill-formed. The declared type of the reference is no part
-of it. -/
-@[std theorem "class.temporary#6"]
+/-- Of the eleven sites a reference is bound at, four extend the
+lifetime of a temporary, one ties it to the temporary holding the
+reference, three leave it to the full-expression, and three make the
+binding ill-formed. The declared type of the reference is no part of
+it. -/
+@[std theorem "class.temporary#6" "class.temporary#7"]
 theorem fates :
-    [Site.variable, .bracedAggregate, .parenthesizedAggregate, .parameter, .newInitializer, .memInitializer,
-      .defaultMemberInitializer, .returned].map Site.fate =
-    [.extended, .extended, .fullExpression .parenthesizedAggregateException,
+    [Site.variable, .bracedAggregate, .forRange, .structuredBinding, .temporaryAggregate,
+      .parenthesizedAggregate, .parameter, .newInitializer, .memInitializer, .defaultMemberInitializer,
+      .returned].map Site.fate =
+    [.extended, .extended, .extended, .extended, .withHolder, .fullExpression .parenthesizedAggregateException,
       .fullExpression .parameterException, .fullExpression .newInitializerException,
       .illFormed .memInitializerTemporary, .illFormed .defaultMemberInitializerTemporary,
       .illFormed .returnedTemporary] := rfl
