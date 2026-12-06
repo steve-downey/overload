@@ -945,6 +945,9 @@ A reference that extends a temporary's lifetime owns it under this definition an
 - 2026-12-04 — Stage lending-warrant landed.
   The first fact of the warrant is the definition turned round, as the model document said: the owner fails `outlivesOn` exactly where its destructor reaches the referent.
   It fails nowhere else: assigning over an `Owner` copies the pointer and deletes nothing, the leak a real `unique_ptr` does not have, because the model's assignment is the implicit one.
+- 2026-12-06 — Phase 18, stage [loan-term](plan.md#loan-term-stage): `owns` orders the derived books.
+  A holder whose destruction reaches its referent gives its name back after that destruction, so the `unique_ptr` shape claimed as lending destroys its referent under its own loan (`false_claim_books_a_loan`).
+  Owning is what makes the false claim show in the books.
 
 ---
 
@@ -1115,6 +1118,9 @@ The shape is `initialization-profile`'s, with P4222R3 and P4416R0 as two rule se
   `trait_matches_machine` compares the trait with the machine on 81 pairings of `int`, `long` and `bool` as `const D&`, `D&` and `D&&` against a prvalue, an lvalue and an xvalue: the trait is true exactly when the machine's binding extends a temporary.
   The machine does not ask the trait: it binds the initializer as written and, when that is ill-formed, the converted initializer, the order of the bullets of [dcl.init.ref]/5.
   The refusal test's verdicts in `Proxy` are unchanged, since none of its lends is between two scalar types.
+- 2026-12-06 — Phase 18, stage [loan-term](plan.md#loan-term-stage): the lends are booked by the machine (`derived_proxy_books`).
+  The four accepted hazards do not balance and the two refused lends free of the hazard do, as booked by hand.
+  The value result that is itself a handle fails for another reason than by hand, a read by a name that holds nothing, since the books do not see inside the call that destroys the referent.
 
 ---
 
@@ -1175,13 +1181,17 @@ Saying it costs nothing and turns the ledger's disagreement into a result.
   A right is a capability with one holder and is still not copied.
   `Imbalance.returnedWhileIssued` is gone.
   Decided by the author.
+- 2026-12-06 — Phase 18, stage [loan-term](plan.md#loan-term-stage): the books are computed from a run, in `Overload/Lending/LoanTerm.lean`, and the hand-booked traces here are the check on them (see [loan-term](#loan-term)).
+  The quarantine extends to that module: it imports the ledger, and nothing imports it.
+  The trace of `copied_immunity_is_one_loan` became the definition `copiedImmunity`, so that it can be checked with the others.
+  Derived, a copied model handle still does not balance, for a duplicated right, and a moved one does: a move hands the right on (`handle_term_ends_with_last_name`).
 
 ---
 
 ## loan-term
 
 **Question:** What is a loan in a state of the machine, so that its term can be read off a run instead of written by hand?
-**Status:** DECIDED 6 December 2026, not yet built.
+**Status:** DECIDED 6 December 2026.
 **Decision:** A loan is a pair of a holder and a referent.
 The holder is an object of a type claimed to lend, `Lending.warrant`, whose pointer member points into the referent, or a binding that refers to it.
 Holders with the same pointer value are names of one loan, the third reading of [loan-ledger](#loan-ledger) as a definition.
@@ -1203,6 +1213,37 @@ The end on move is the author's, over the proposal that only destruction or over
   Nothing is built.
 - 2026-12-06 — A consequence for stage loan-term: the machine does not tell a move from a copy for a trivially copyable handle, since both are `Op.assign`.
   `derive` needs the source's value category, from the trace or an annotation on the operation, to end a name on a move.
+- 2026-12-06 — Built, as [stage loan-term](plan.md#loan-term-stage), in `Overload/Lending/LoanTerm.lean`, which imports the ledger and is imported by nothing but the root of the lending side.
+  `Ledger.Loan.of` reads the loans off a state, and `Ledger.derive` posts what each operation realizes; the ledger audits them unchanged.
+  A name is an object of a claimed type through its pointer member, a reference declared at block scope, a reference member, or a pointer name of the trace that stands for a handle.
+  The last is not in the decision: the hand-booked traces keep their handles in pointer names, as `Proxy` does, and the machine gives a pointer name a pointee type and no declared type.
+  So a trace says which of its pointer names are handles and what they refer to (`Handles`), the declaration `optional<const int&> h` that the trace's spelling lost; for a lend of `Proxy` it is the lend's target.
+  Nothing else about a loan is told.
+- 2026-12-06 — How a move is told from a copy.
+  A booked run is a list of `Act`, an operation and a flag that its source is an xvalue, and the machine runs the operation alone, so `Op.assign` and the Standard side are unchanged.
+  A move gives back the source's name and leaves the source idle, holding the pointer and naming nothing, until its pointer changes.
+  `Loan.of` takes the idle holders, since a state alone cannot show them (`handle_term_ends_with_last_name`).
+- 2026-12-06 — Where the run does not decide, `derive` follows rules stated in the module.
+  A pointer name has no lifetime in the machine, so its hold ends after its last use in the trace, the earliest point the handle it stands for could be destroyed without changing the run.
+  A hold is not ended by its pointer becoming invalid: a pointer into released storage still names the loan it was, which is how a destruction under a loan is seen at all.
+  Within one operation, names that end are given back before the objects it destroys, except a holder whose destruction reaches its referent, which gives it back after; `Lending.owns` decides which.
+  The run's outermost block is ended after the trace, so that what the trace leaves alive is destroyed.
+- 2026-12-06 — The provenance of a read or a write, ruled for this stage.
+  It is booked to the name the pointer was loaded from: the handle it is, the holder whose pointer member it was loaded from, the reference it was taken from, or, for a call's result, the first argument that holds the pointer value the call returns.
+  A write through a pointer loaded from no name is the owner's, a `change` of the complete object written.
+  The first argument wins when two hold the value; no trace of the phase has two.
+- 2026-12-06 — Results.
+  On the twelve hand-booked traces of the ledger the derived books balance exactly when the hand-written ones do (`derived_books_agree`), and the reason agrees on eleven.
+  The twelfth is the value result that is itself a handle: booked by hand as destroyed under a loan, derived as a read by a name that holds nothing (`derived_reasons`).
+  `derive` steps the operations of the trace and does not see inside a call, and the callee's pointer comes back already invalid, so the handle never names a loan.
+  The four lends both rules accept that reach the hazard do not balance, and the loan to a parameter and the lent unit do (`derived_proxy_books`).
+  A loan through two copies of the handle is out until the last is destroyed or overwritten, and a move ends it with the destination while the source is alive and holds the pointer (`handle_term_ends_with_last_name`).
+  A binding's loan is out while the binding is, and an extended temporary is given back and then destroyed at the end of its reference's block (`binding_term_is_reference_lifetime`, `extended_temporary_term`).
+  The `unique_ptr` shape claimed as lending destroys its referent under its own loan, and unclaimed it books no loan and balances (`false_claim_books_a_loan`).
+- 2026-12-06 — A finding.
+  A reference read from a handle is booked to the handle, so a read through it after the handle is destroyed is refused as a read by a name that holds nothing, though the run is defined and the warrant's first fact is that it is (`loaded_read_outlives_its_name`).
+  Counting the reference as a name of its own would make it a copy, which for a mutable loan duplicates a right.
+  So the ledger's reading and the warrant disagree about what a reference read from a lender is: to the warrant another name of the loan, to the ledger an action of the name it came from.
 
 ---
 

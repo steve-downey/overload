@@ -2027,6 +2027,12 @@ Each was raised open with this draft and decided with the author on 6 December 2
    A returned `initializer_list` is `Op.returnList`, a return statement into a result object given by pointer; the four new clauses of `step` have no relation forms yet, and `base_of_temporary_extends_whole` joined the five theorems.
 5. <a id="loan-term-stage"></a>loan-term: `Loan.of`, `Ledger.derive`, the term theorems, the agreement with the hand-booked traces, the proxy's lends booked by the machine.
    Needs 4 for the extended temporaries' terms.
+   Landed 6 December 2026.
+   The module is `Overload/Lending/LoanTerm.lean`, kept apart with the ledger, and the six theorems are there with three more: `derived_reasons`, `derived_copy_read` and `loaded_read_outlives_its_name`.
+   A name of a loan may also be a pointer name of the trace, since the hand-booked traces keep their handles there, and a trace says which of its pointer names are handles and what they refer to.
+   A move is a flag on the operation, `Act`, which the machine does not see, so `Op.assign` is unchanged; a pointer name's hold ends after its last use, the machine giving it no lifetime.
+   The derived books balance exactly when the hand-written ones do on all twelve hand-booked traces, and for the same reason on all but the value result that is itself a handle, refused as a read by a name that holds nothing, since `derive` does not see inside a call.
+   The finding is that a reference read from a handle is booked to the handle, and so is refused after the handle ends, where the warrant's first fact says it is good.
 6. <a id="shared-owners-stage"></a>shared-owners: the count, the `shared_ptr` handle, the owning and booking theorems.
    Needs 5.
 7. <a id="warrant-induction-stage"></a>warrant-induction: the grammar, the frame lemmas, `handle_outlives_every_run`, `owner_fails_some_run`.

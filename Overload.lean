@@ -437,6 +437,15 @@ is the map.
 #audit Overload.Lending.Ledger.shared_mutable_has_no_entry
 #audit Overload.Lending.Ledger.copied_immunity_is_one_loan
 #audit Overload.Lending.Ledger.loan_is_out_until_the_last_name
+#audit Overload.Lending.Ledger.derived_books_agree
+#audit Overload.Lending.Ledger.derived_reasons
+#audit Overload.Lending.Ledger.derived_copy_read
+#audit Overload.Lending.Ledger.derived_proxy_books
+#audit Overload.Lending.Ledger.handle_term_ends_with_last_name
+#audit Overload.Lending.Ledger.binding_term_is_reference_lifetime
+#audit Overload.Lending.Ledger.extended_temporary_term
+#audit Overload.Lending.Ledger.false_claim_books_a_loan
+#audit Overload.Lending.Ledger.loaded_read_outlives_its_name
 #owes Overload.Lending.Warrant.consumer_safe_under_warrant
 #owes Overload.Lending.Warrant.false_warrant_is_the_fault
 #owes Overload.Lending.Warrant.handle_keeps_the_warrant
