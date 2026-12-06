@@ -40,6 +40,9 @@ Every citation is read against N5054, tag `n5054` of the cplusplus/draft reposit
 | [[basic.def.odr]/16](https://eel.is/c++draft/basic.def.odr#16) | rule | `Overload.Units.odrVerdicts` | `Overload.Units` |
 | [[basic.fundamental]/1](https://eel.is/c++draft/basic.fundamental#1) | rule | `Overload.representable` | `Overload.Types` |
 | [[basic.fundamental]/4](https://eel.is/c++draft/basic.fundamental#4) | rule | `Overload.integerTypes` | `Overload.Types` |
+| [[basic.fundamental]/12](https://eel.is/c++draft/basic.fundamental#12) | rule | `Overload.Ty.isFloatingPoint` | `Overload.Types` |
+| [[basic.fundamental]/12](https://eel.is/c++draft/basic.fundamental#12) | rule | `Overload.floatingTypes` | `Overload.Types` |
+| [[basic.fundamental]/14](https://eel.is/c++draft/basic.fundamental#14) | rule | `Overload.Ty.isArithmetic` | `Overload.Types` |
 | [[basic.indet]/1](https://eel.is/c++draft/basic.indet#1) | example | `Overload.Object.Profile.new_int_undefined` | `Overload.Object.Profile` |
 | [[basic.indet]/1](https://eel.is/c++draft/basic.indet#1) | rule | `Overload.Object.Byte.erroneous` | `Overload.Object.Storage` |
 | [[basic.indet]/1](https://eel.is/c++draft/basic.indet#1) | rule | `Overload.Object.Byte.indeterminate` | `Overload.Object.Storage` |
@@ -433,6 +436,7 @@ Every citation is read against N5054, tag `n5054` of the cplusplus/draft reposit
 | [[class.temporary]/6](https://eel.is/c++draft/class.temporary#6) | theorem | `Overload.Object.Temporaries.parenthesized_aggregate_dangles` | `Overload.Object.Temporaries` |
 | [[class.temporary]/6](https://eel.is/c++draft/class.temporary#6) | theorem | `Overload.Object.Temporaries.passed_through_dangles` | `Overload.Object.Temporaries` |
 | [[class.temporary]/6](https://eel.is/c++draft/class.temporary#6) | theorem | `Overload.Object.Temporaries.rvalue_reference_extends` | `Overload.Object.Temporaries` |
+| [[class.temporary]/6](https://eel.is/c++draft/class.temporary#6) | theorem | `Overload.Object.Temporaries.trait_matches_machine` | `Overload.Object.Temporaries` |
 | [[class.union.general]/1](https://eel.is/c++draft/class.union.general#1) | rule | `Overload.Object.Model.isUnion` | `Overload.Object.Model` |
 | [[class.union.general]/2](https://eel.is/c++draft/class.union.general#2) | rule | `Overload.Object.Access.inactiveMember` | `Overload.Object.Access` |
 | [[class.union.general]/2](https://eel.is/c++draft/class.union.general#2) | rule | `Overload.Object.Life.notStarted` | `Overload.Object.State` |
@@ -516,6 +520,23 @@ Every citation is read against N5054, tag `n5054` of the cplusplus/draft reposit
 | [[concepts.object]/1](https://eel.is/c++draft/concepts.object#1) | theorem | `Overload.regular_refines` | `Overload.Concepts` |
 | [[concepts.object]/2](https://eel.is/c++draft/concepts.object#2) | rule | `Overload.Concepts.objectConcepts` | `Overload.Concepts` |
 | [[concepts.object]/3](https://eel.is/c++draft/concepts.object#3) | rule | `Overload.Concepts.objectConcepts` | `Overload.Concepts` |
+| [[conv.bool]/1 sentence 1](https://eel.is/c++draft/conv.bool#1.sentence-1) | rule | `Overload.ScalarConversion.boolean` | `Overload.Traits` |
+| [[conv.bool]/1 sentence 1](https://eel.is/c++draft/conv.bool#1.sentence-1) | rule | `Overload.standardConversion` | `Overload.Traits` |
+| [[conv.double]/1 sentence 2](https://eel.is/c++draft/conv.double#1.sentence-2) | rule | `Overload.ScalarConversion.floatingPoint` | `Overload.Traits` |
+| [[conv.double]/1 sentence 2](https://eel.is/c++draft/conv.double#1.sentence-2) | rule | `Overload.standardConversion` | `Overload.Traits` |
+| [[conv.double]/3](https://eel.is/c++draft/conv.double#3) | rule | `Overload.ScalarConversion.floatingPoint` | `Overload.Traits` |
+| [[conv.double]/3](https://eel.is/c++draft/conv.double#3) | rule | `Overload.standardConversion` | `Overload.Traits` |
+| [[conv.fpint]/1 sentence 1](https://eel.is/c++draft/conv.fpint#1.sentence-1) | rule | `Overload.ScalarConversion.floatingIntegral` | `Overload.Traits` |
+| [[conv.fpint]/1 sentence 1](https://eel.is/c++draft/conv.fpint#1.sentence-1) | rule | `Overload.standardConversion` | `Overload.Traits` |
+| [[conv.fpint]/2 sentence 1](https://eel.is/c++draft/conv.fpint#2.sentence-1) | rule | `Overload.ScalarConversion.floatingIntegral` | `Overload.Traits` |
+| [[conv.fpint]/2 sentence 1](https://eel.is/c++draft/conv.fpint#2.sentence-1) | rule | `Overload.standardConversion` | `Overload.Traits` |
+| [[conv.fpprom]/1](https://eel.is/c++draft/conv.fpprom#1) | rule | `Overload.ScalarConversion.floatingPointPromotion` | `Overload.Traits` |
+| [[conv.fpprom]/1](https://eel.is/c++draft/conv.fpprom#1) | rule | `Overload.standardConversion` | `Overload.Traits` |
+| [[conv.integral]/1 sentence 1](https://eel.is/c++draft/conv.integral#1.sentence-1) | rule | `Overload.ScalarConversion.integral` | `Overload.Traits` |
+| [[conv.integral]/1 sentence 1](https://eel.is/c++draft/conv.integral#1.sentence-1) | rule | `Overload.standardConversion` | `Overload.Traits` |
+| [[conv.integral]/2 sentence 1](https://eel.is/c++draft/conv.integral#2.sentence-1) | rule | `Overload.ScalarConversion.boolean` | `Overload.Traits` |
+| [[conv.integral]/4](https://eel.is/c++draft/conv.integral#4) | rule | `Overload.ScalarConversion.integral` | `Overload.Traits` |
+| [[conv.integral]/4](https://eel.is/c++draft/conv.integral#4) | rule | `Overload.standardConversion` | `Overload.Traits` |
 | [[conv.lval]/1](https://eel.is/c++draft/conv.lval#1) | rule | `Overload.Object.ConvertedGlvalue.read` | `Overload.Object.ReferenceRelations` |
 | [[conv.lval]/1](https://eel.is/c++draft/conv.lval#1) | rule | `Overload.Object.LoadPtrStep.loaded` | `Overload.Object.ReferenceRelations` |
 | [[conv.lval]/1](https://eel.is/c++draft/conv.lval#1) | rule | `Overload.Object.Op.loadPtr` | `Overload.Object.Syntax` |
@@ -532,6 +553,10 @@ Every citation is read against N5054, tag `n5054` of the cplusplus/draft reposit
 | [[conv.lval]/3](https://eel.is/c++draft/conv.lval#3) | rule | `Overload.Object.WriteTail.scalar` | `Overload.Object.Relations` |
 | [[conv.lval]/3](https://eel.is/c++draft/conv.lval#3) | rule | `Overload.Object.decode` | `Overload.Object.Storage` |
 | [[conv.lval]/3](https://eel.is/c++draft/conv.lval#3) | theorem | `Overload.Object.Pointers.stored_pointer_loads` | `Overload.Object.Pointers` |
+| [[conv.prom]/2](https://eel.is/c++draft/conv.prom#2) | rule | `Overload.ScalarConversion.integralPromotion` | `Overload.Traits` |
+| [[conv.prom]/2](https://eel.is/c++draft/conv.prom#2) | rule | `Overload.standardConversion` | `Overload.Traits` |
+| [[conv.prom]/7](https://eel.is/c++draft/conv.prom#7) | rule | `Overload.ScalarConversion.integralPromotion` | `Overload.Traits` |
+| [[conv.prom]/7](https://eel.is/c++draft/conv.prom#7) | rule | `Overload.standardConversion` | `Overload.Traits` |
 | [[conv.ptr]/3 sentence 2](https://eel.is/c++draft/conv.ptr#3.sentence-2) | rule | `Overload.Program.accessibleConversion` | `Overload.Access` |
 | [[conv.rval]/1](https://eel.is/c++draft/conv.rval#1) | rule | `Overload.Object.ConvertedValue.int` | `Overload.Object.ReferenceRelations` |
 | [[conv.rval]/1](https://eel.is/c++draft/conv.rval#1) | rule | `Overload.Object.Glvalue.prvalue` | `Overload.Object.ReferenceRelations` |
@@ -631,15 +656,19 @@ Every citation is read against N5054, tag `n5054` of the cplusplus/draft reposit
 | [[dcl.init.ref]/5](https://eel.is/c++draft/dcl.init.ref#5) | rule | `Overload.Object.RefInit.converted` | `Overload.Object.Syntax` |
 | [[dcl.init.ref]/5](https://eel.is/c++draft/dcl.init.ref#5) | rule | `Overload.Object.Reference.bindsDirectly` | `Overload.Object.Reference` |
 | [[dcl.init.ref]/5](https://eel.is/c++draft/dcl.init.ref#5) | rule | `Overload.Object.Special.convertedTemporary` | `Overload.Object.Reference` |
+| [[dcl.init.ref]/5](https://eel.is/c++draft/dcl.init.ref#5) | rule | `Overload.Object.Temporaries.bindScalar` | `Overload.Object.Temporaries` |
 | [[dcl.init.ref]/5](https://eel.is/c++draft/dcl.init.ref#5) | rule | `Overload.Program.ics` | `Overload.Ranking` |
 | [[dcl.init.ref]/5](https://eel.is/c++draft/dcl.init.ref#5) | rule | `Overload.Program.referenceConstructsFromTemporary` | `Overload.Traits` |
+| [[dcl.init.ref]/5](https://eel.is/c++draft/dcl.init.ref#5) | rule | `Overload.bindsConverted` | `Overload.Traits` |
 | [[dcl.init.ref]/5](https://eel.is/c++draft/dcl.init.ref#5) | theorem | `Overload.Object.Reference.named_rvalue_does_not_bind_rvalue` | `Overload.Object.Reference` |
 | [[dcl.init.ref]/5](https://eel.is/c++draft/dcl.init.ref#5) | theorem | `Overload.Object.References.const_reference_is_a_view` | `Overload.Object.References` |
 | [[dcl.init.ref]/5](https://eel.is/c++draft/dcl.init.ref#5) | theorem | `Overload.Object.References.direct_binding` | `Overload.Object.References` |
 | [[dcl.init.ref]/5](https://eel.is/c++draft/dcl.init.ref#5) | theorem | `Overload.Object.References.named_rvalue_does_not_bind_rvalue` | `Overload.Object.References` |
 | [[dcl.init.ref]/5](https://eel.is/c++draft/dcl.init.ref#5) | theorem | `Overload.Object.Temporaries.converted_binding_is_a_copy` | `Overload.Object.Temporaries` |
 | [[dcl.init.ref]/5](https://eel.is/c++draft/dcl.init.ref#5) | theorem | `Overload.Object.Temporaries.rvalue_reference_extends` | `Overload.Object.Temporaries` |
+| [[dcl.init.ref]/5](https://eel.is/c++draft/dcl.init.ref#5) | theorem | `Overload.Object.Temporaries.trait_matches_machine` | `Overload.Object.Temporaries` |
 | [[dcl.init.ref]/5](https://eel.is/c++draft/dcl.init.ref#5) | theorem | `Overload.Program.reference_constructs_from_temporary_cases` | `Overload.Traits` |
+| [[dcl.init.ref]/5](https://eel.is/c++draft/dcl.init.ref#5) | theorem | `Overload.Program.scalar_conversion_binds_temporary` | `Overload.Traits` |
 | [[dcl.ref]/1 sentence 3](https://eel.is/c++draft/dcl.ref#1.sentence-3) | rule | `Overload.formConst` | `Overload.Steps` |
 | [[dcl.ref]/4](https://eel.is/c++draft/dcl.ref#4) | rule | `Overload.Object.MemberRef` | `Overload.Object.State` |
 | [[dcl.ref]/4](https://eel.is/c++draft/dcl.ref#4) | rule | `Overload.Object.Model.refMembers` | `Overload.Object.Model` |
@@ -915,7 +944,9 @@ Every citation is read against N5054, tag `n5054` of the cplusplus/draft reposit
 | [[meta.unary.prop]/5](https://eel.is/c++draft/meta.unary.prop#5) | rule | `Overload.Trait.isTriviallyDestructible` | `Overload.Types` |
 | [[meta.unary.prop]/5](https://eel.is/c++draft/meta.unary.prop#5) | rule | `Overload.Trait.isTriviallyMoveAssignable` | `Overload.Types` |
 | [[meta.unary.prop]/5](https://eel.is/c++draft/meta.unary.prop#5) | rule | `Overload.Trait.isTriviallyMoveConstructible` | `Overload.Types` |
+| [[meta.unary.prop]/5](https://eel.is/c++draft/meta.unary.prop#5) | theorem | `Overload.Object.Temporaries.trait_matches_machine` | `Overload.Object.Temporaries` |
 | [[meta.unary.prop]/5](https://eel.is/c++draft/meta.unary.prop#5) | theorem | `Overload.Program.reference_constructs_from_temporary_cases` | `Overload.Traits` |
+| [[meta.unary.prop]/5](https://eel.is/c++draft/meta.unary.prop#5) | theorem | `Overload.Program.scalar_conversion_binds_temporary` | `Overload.Traits` |
 | [[meta.unary.prop]/9](https://eel.is/c++draft/meta.unary.prop#9) | rule | `Overload.Program.constructible` | `Overload.Traits` |
 | [[meta.unary.prop]/9](https://eel.is/c++draft/meta.unary.prop#9) | rule | `Overload.Trait.isConstructible` | `Overload.Types` |
 | [[meta.unary.prop]/9](https://eel.is/c++draft/meta.unary.prop#9) | theorem | `Overload.trait_is_resolution` | `Overload.Traits` |

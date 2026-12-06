@@ -2018,6 +2018,9 @@ Each was raised open with this draft and decided with the author on 6 December 2
    The end of a full-expression is a relation over `endBlockPlain`, which stays executable only with the other block operations.
 3. <a id="scalar-trait"></a>scalar-trait: standard conversions between the model's scalar types, the trait restated, `trait_matches_machine`.
    Needs nothing.
+   Landed 6 December 2026.
+   `standardConversion` and its outcome `ScalarConversion` are in `Overload/Traits.lean`, and have the promotions of [conv.prom]/2, /7 and [conv.fpprom]/1 beside the four conversions, since `bool` to `int` and `float` to `double` are promotions and the promotions are excluded from the conversions; the fragment gained `float`, `double` and `long double` as types with a category and no values, and the object model's scalars stay its integer types.
+   `trait_matches_machine` is in `Overload/Object/Temporaries.lean`, over 81 pairings of `int`, `long` and `bool`, with the machine binding as written and then converted; two pointer types and the two spellings of `unsigned` stay with the oracle.
 4. <a id="extension-paths"></a>extension-paths: the extension paths, recursion through reference members, the backing array, the two binding sites, with the Standard's examples as theorems.
 5. <a id="loan-term-stage"></a>loan-term: `Loan.of`, `Ledger.derive`, the term theorems, the agreement with the hand-booked traces, the proxy's lends booked by the machine.
    Needs 4 for the extended temporaries' terms.

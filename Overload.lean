@@ -373,6 +373,8 @@ is the map.
 #audit Overload.Object.Temporaries.default_member_initializer_temporary
 #audit Overload.Object.Temporaries.mem_initializer_to_member
 #audit Overload.Object.Temporaries.returned_temporary
+#audit Overload.Object.Temporaries.trait_matches_machine
+#audit Overload.Program.scalar_conversion_binds_temporary
 #audit Overload.Lending.Owning.owns_self
 #audit Overload.Lending.Owning.owns_subobjects
 #audit Overload.Lending.Owning.does_not_own_sibling
