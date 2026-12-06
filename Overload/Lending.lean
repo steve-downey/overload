@@ -2,6 +2,7 @@
 -- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 import Overload.Lending.Owning
 import Overload.Lending.Warrant
+import Overload.Lending.EveryRun
 import Overload.Lending.Shared
 import Overload.Lending.Proxy
 import Overload.Lending.Ledger
@@ -14,8 +15,9 @@ Owning, lending and what a lender warrants: `Overload.Lending.*`. None of
 it is the Standard's. It imports the Standard side and nothing on the
 Standard side imports it; `#check_layering` fails the build otherwise
 (`docs/decisions.md#lending-side`). `docs/plan.md` phase 17 is the
-charter, and phase 18 adds the shared owner (`Overload.Lending.Shared`)
-and the books computed from a run.
+charter, and phase 18 adds the shared owner (`Overload.Lending.Shared`),
+the books computed from a run, and the warrant's first fact over every
+run of a grammar (`Overload.Lending.EveryRun`).
 
 `Overload.Lending.Ledger` is kept apart within it: a reading of slides,
 which no other module imports but `Overload.Lending.LoanTerm`, the books

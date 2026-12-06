@@ -410,6 +410,10 @@ is the map.
 #audit Overload.Lending.Warrant.consumer_safe_under_warrant
 #audit Overload.Lending.Warrant.false_warrant_is_the_fault
 #audit Overload.Lending.Warrant.unclaimed_is_refused
+#audit Overload.Lending.EveryRun.handle_outlives_every_run
+#audit Overload.Lending.EveryRun.owner_fails_some_run
+#audit Overload.Lending.EveryRun.Inv.exec
+#audit Overload.Lending.EveryRun.Grammar.keeps_runs
 #audit Overload.Lending.Shared.shared_owner_reach
 #audit Overload.Lending.Shared.destruction_decrements
 #audit Overload.Lending.Shared.count_owns

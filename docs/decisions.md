@@ -1343,7 +1343,7 @@ Whether a `shared_ptr` lends is a result to find and not a premise: a reference 
 ## warrant-induction
 
 **Question:** Over which runs is the warrant's first fact stated, so that it is a theorem by induction and not a `decide` over three traces?
-**Status:** DECIDED 6 December 2026, not yet built.
+**Status:** DECIDED 6 December 2026, built 6 December 2026.
 **Decision:** Over every trace of a grammar: make a handle from an lvalue, copy it, assign one to another, move from it, read through it, destroy it, interleaved with operations that name neither the referent nor its storage.
 The invariant is that the referent is alive and every pointer member of a handle points to it or is null.
 Each operation the grammar allows has a frame lemma that `step` preserves the invariant.
@@ -1359,3 +1359,12 @@ If a frame lemma resists, the operation leaves the grammar, the theorem's docstr
 - 2026-12-05 — Raised with the draft of [phase 18](plan.md#phase-18-the-term-of-a-loan).
 - 2026-12-06 — Decided, in an interview with the author, one entry at a time.
   Nothing is built.
+- 2026-12-06 — Built, in `Overload/Lending/EveryRun.lean`: `handle_outlives_every_run` and `owner_fails_some_run`.
+  The grammar is `allowed`, a predicate on single operations, with the pointer names the handle side writes fixed by `handleNames` (`w`, `c`, their addresses and member pointers, and `get`'s own `w` and `pp`); every other pointer name is a loan's or the referent's `x`.
+  Its operations: `Op.var` of a `Handle` default- or value-initialized or of an `int`; `Op.addr`, `Op.member` and `Op.assign` with a handle-side name for the result or the destination; `Op.loadPtr` into a loan; `Op.storePtr` of a loan or of `x`; `Op.nullPtr`; `Op.read` through any pointer; `Op.call` of `get` into a loan from a handle-side name; `Op.beginBlock` and `Op.endBlock`.
+  The handle's operations are fragments of it in `Grammar`: make, copy, assign, move, read through `get`, and destroy at the block's end.
+  The invariant is as decided, with the loans added: every loan, every pointer named outside `handleNames`, points to the referent or is null, and the handle side's pointers point anywhere else; the rest is bookkeeping, that no other object is in the referent's region and no name, block or replacement link reaches it.
+  Every frame lemma was proved, and no operation was dropped because one resisted.
+  Out of the grammar, because the invariant fails across the operation or does not speak of it: the operations that end a lifetime or reuse storage but a block's end, a write through any pointer, a handle onto an object other than the referent, calls of other functions, and references.
+  The last but one narrows "assign one to another": an assignment is from a handle holding the referent or nothing, where `Warrant.keeps` assigns from a handle onto a second object.
+  The statement is over `run` of `fresh "x" 7` and the trace, and asks of the state it reaches that a read through any loan that is not null is defined and reads 7.
