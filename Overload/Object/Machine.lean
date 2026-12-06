@@ -1193,6 +1193,17 @@ def step (m : Model) (s : State) : Op → Behavior State
   | .returnList q backing vs =>
     ptr s q >>= fun p => deref m s p >>= fun (s, o) =>
       initListAt m s o backing vs >>= fun (s, _) => endBlockPlain m (fullExpressionBlock s)
+  | .addTo q k => do
+    let p ← ptr s q
+    let (s, v) ← readThrough m s p
+    match v with
+    | .int n => writeThrough m s p (n + k)
+    | _ => .undefined .indeterminateValue
+  | .ifZero v op =>
+    match s.val? v with
+    | some (.int 0) => step m s op
+    | some _ => .defined s
+    | none => .illFormed (.unbound v)
   | .beginBlock => .defined { s with blocks := [] :: s.blocks }
   | .endBlock => endBlockPlain m s
 
@@ -1456,6 +1467,13 @@ def exec (m : Model) : Nat → State → Trace → Behavior State
        | some (_, o, ob) => deleteWith m (exec m fuel) s o ob
        | none => step m s op
      | .endBlock => if blockRunsDtorBody m s then endBlockWith m (exec m fuel) s else step m s op
+     | .ifZero v op' =>
+       -- The guarded operation runs as the trace would run it, so that a
+       -- guarded `delete` runs the destructor body.
+       match s.val? v with
+       | some (.int 0) => exec m fuel s [op']
+       | some _ => .defined s
+       | none => .illFormed (.unbound v)
      | _ =>
        step m s op >>= fun s' =>
          match ctorTarget m s' op with

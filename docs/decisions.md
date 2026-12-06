@@ -88,6 +88,8 @@ The agreement theorem is what makes the executable side evidence about the trans
 - 2026-12-06 — Phase 18, stage [extension-paths](plan.md#extension-paths): `Glvalue` gained `base`, `cast` and three `aggregate` constructors, over the new relations `BaseGlvalue`, `CastGlvalue`, `TemporaryAggregate` and `HoldMember`, each with its `_agrees` theorem, and `BindGlvalue` gained `withHolder`.
   `BindGlvalue` now comes before `Glvalue` in `ReferenceRelations.lean`, since a temporary aggregate binds its member; `extendTemporary` is a new leaf.
   The four new clauses of `step`, `forRange`, `structuredBinding`, `initList` and `returnList`, are executable only, as the reference clauses of `call` and `construct` are.
+- 2026-12-06 — Phase 18, stage [shared-owners](plan.md#shared-owners-stage): `Op.addTo` and `Op.ifZero` are executable only.
+  `addTo` is `readThrough` then `writeThrough`, which the relations of `Access` and `Relations` already cover, and `ifZero` is a case on a value.
 
 ---
 
@@ -948,6 +950,10 @@ A reference that extends a temporary's lifetime owns it under this definition an
 - 2026-12-06 — Phase 18, stage [loan-term](plan.md#loan-term-stage): `owns` orders the derived books.
   A holder whose destruction reaches its referent gives its name back after that destruction, so the `unique_ptr` shape claimed as lending destroys its referent under its own loan (`false_claim_books_a_loan`).
   Owning is what makes the false claim show in the books.
+- 2026-12-06 — Phase 18, stage [shared-owners](plan.md#shared-owners-stage): shared owners are in the fragment, on the author's account, with the definition unchanged.
+  The count owns the pointee; a `shared_ptr` owns the count and the pointee when it is the last and owns neither otherwise (`shared_owner_reach`, `count_owns`).
+  So the word for joint owning is not needed: the count is one owner, and each `shared_ptr`'s `reach` depends on the state.
+  Read as what a destructor always destroys, the type `shared_ptr` owns only itself and its member, and the count's type owns the pointee.
 
 ---
 
@@ -1244,6 +1250,11 @@ The end on move is the author's, over the proposal that only destruction or over
   A reference read from a handle is booked to the handle, so a read through it after the handle is destroyed is refused as a read by a name that holds nothing, though the run is defined and the warrant's first fact is that it is (`loaded_read_outlives_its_name`).
   Counting the reference as a name of its own would make it a copy, which for a mutable loan duplicates a right.
   So the ledger's reading and the warrant disagree about what a reference read from a lender is: to the warrant another name of the loan, to the ledger an action of the name it came from.
+- 2026-12-06 — Phase 18, stage [shared-owners](plan.md#shared-owners-stage).
+  `derive` learns `Op.addTo` as a write and sees through `Op.ifZero` to the operation it guards.
+  The rule that a holder whose destruction reaches its referent gives its name back after that destruction asks `owns` in the state before the operation.
+  For two copies of a `shared_ptr` ended by one operation, neither is the last in that state, so both give back first and the books balance; ended one at a time, the last gives back after and they do not (`shared_copy_is_a_loan`).
+  The rule is right for a single holder and does not see that a shared owner's reach changes within the operation.
 
 ---
 
@@ -1282,7 +1293,7 @@ A class with one member per element is the nearest shape without arrays of class
 ## shared-owners
 
 **Question:** What is a shared owner under the definition of owning as the destructor's reach?
-**Status:** DECIDED 6 December 2026, not yet built.
+**Status:** DECIDED 6 December 2026, built 6 December 2026.
 **Decision:** The author's account in the log of [owning-definition](#owning-definition), built.
 `Shared.count` is a model class with a counter and a pointer to the pointee, and its destructor deletes the pointee.
 A `shared_ptr` is a handle onto the count: its copy increments the counter, and its destructor decrements it and destroys the count at zero, per [util.smartptr.shared.dest]/1 and /2.
@@ -1301,6 +1312,31 @@ Whether a `shared_ptr` lends is a result to find and not a premise: a reference 
   Nothing is built.
 - 2026-12-06 — A consequence: [loan-term](#loan-term) derives books only for claimed types, so without the claim a `shared_ptr` copy is booked as nothing.
   The stage runs both bookings and compares them.
+- 2026-12-06 — Built, as [stage shared-owners](plan.md#shared-owners-stage), in `Overload/Lending/Shared.lean`, with the booked runs in `Overload/Lending/LoanTerm.lean`.
+  The machine had no conditional and no arithmetic, and a destructor body is the same trace on every run, so it could not delete the count at zero alone.
+  Two operations came in on the Standard side: `Op.addTo`, `*p += k;` ([expr.assign]/6), and `Op.ifZero`, `if (v == 0) op` ([stmt.if]/1), which guards one operation.
+  `exec` runs the guarded operation as a trace would, so that a guarded `delete` runs the count's destructor body.
+  Neither has a relation form, and the profile checker of `P4222` passes both by.
+  The release is `if (--k->n == 0) delete k;`, read off the counter in the state, and no trace is written knowing which copy is the last.
+- 2026-12-06 — The shapes.
+  `Count` holds a counter, a pointer to the pointee and `Count* self`, a pointer to itself; `SharedPtr` holds a `const Count*`.
+  The copy is the model function `share` on a value-initialized `SharedPtr`, since the model's constructors take no arguments and `Op.assign` is the implicit copy; the copy assignment and the move are model functions too.
+  An empty `shared_ptr` is out: its destructor would need a second conditional, on a null pointer, and no run here destroys one.
+- 2026-12-06 — How the count is booked as its own owner.
+  A `shared_ptr` reaches the count through a pointer to `const`, so it is a read-only name and its copies are names of one immunity.
+  The counter is changed only through `self`, the count's own pointer to itself, inside the bodies of the copy and the destructor, and `derive` does not step into a body, so the changes post no entry (`count_updates_are_the_owners`).
+  Written into the trace, the change through `self` is booked to no name, as the owner's `change` of the count, and refused as a change under loan; through the `shared_ptr`'s pointer it is a write under an immunity, and ill-formed C++, which the machine runs because its member access does not carry the `const` of the pointer.
+  So the count's books balance because its changes are hidden in bodies the books do not open: the ledger reads a read-only loan as a promise that the object keeps its value, and the counter is part of the count's value.
+- 2026-12-06 — Results.
+  The reach of a `shared_ptr` with a copy beside it is itself and its member, the last one's contains the count and the pointee, and the count's contains the pointee (`shared_owner_reach`); the counter reads 1, 2 and 1 as a copy is made and destroyed (`destruction_decrements`).
+  `owns`, unchanged, says the count owns the pointee as the `unique_ptr` shape does, and a `shared_ptr` that is not the last owns neither (`count_owns`).
+  Of the three facts, a `shared_ptr` keeps the second and the third, and the first only while it is not the last: a reference read through the only one does not outlive its destruction or its assignment, and survives a move (`shared_ptr_warrant`).
+  Booked with the claim, the first `shared_ptr` is lent the count read-only and a copy is another name of that loan, given back when it is destroyed; the last copy's destruction destroys the count under its own loan and the books do not balance, as for the `unique_ptr` shape claimed (`shared_copy_is_a_loan`).
+  When the last two copies end in one operation the claimed books balance, because [loan-term](#loan-term) asks `owns` in the state before the operation, where neither is the last.
+  Without the claim every run balances and nothing is lent.
+- 2026-12-06 — The answer to whether a `shared_ptr` lends.
+  Under the warrant as stated, no: its type cannot make the claim truly, since the first fact fails at the last copy.
+  A `shared_ptr` lends while another copy holds the count and owns when it is the last, and which it is is a fact of the state and not of the type.
 
 ---
 

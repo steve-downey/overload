@@ -545,6 +545,8 @@ Phase 16 of `plan.md` is its charter, and the decisions are `object-model`, `obj
 - `Machine`: `step` for every operation but a call; `call`, which binds the parameters to the arguments' pointer values, runs the body in its own block with its own names on the caller's objects, and reads the returned pointer after that block ends; `exec`, the fuelled run; `run`.
   Read it by its three rules: creation reuses storage (`reuse`, `createObject`, `linkReplacements`), an access needs a live type-accessible object (`deref`, `readThrough`, `writeThrough`), and some storage implicitly creates objects (`implicitlyCreatable`, `pointAt`).
   `defaultInit` and `applyInit` are [dcl.init.general]/5 to /8 on bytes; `activate`, `activateAlone` and `unionActivation` are the union rules; `release` and `endBlock` end durations.
+  `Op.addTo` is `*p += k;` and `Op.ifZero` is `if (v == 0) op`, the machine's one conditional, which guards a single operation; `exec` runs the guarded operation as a trace would, so a guarded `delete` runs the destructor body.
+  They came in for the shared owner, whose destructor deletes the count at zero, and have no relation forms.
 - `Access`: the lvalue-to-rvalue conversion as a relation, one cited constructor per sentence, and `access_iff`, its agreement with `Machine.access`; `readThrough_eq` says a read is indirection then access.
 - `Relations`: the relation forms of the machine's rules, per `decisions.md#spec-style`.
   `Deref` is indirection ([expr.unary.op]/1, [basic.life]/7, [basic.compound]/6) and `Destroy` destruction through a pointer ([class.dtor]/16, /18); `WriteTail` and `Write` are assignment, with the union rule of [class.union.general]/5 as `Write.activated`; `Reuse` is what creating an object does to the objects whose storage it overlaps ([basic.life]/2, /12); `CreateAfter` and `CreateObject` are creation.
@@ -824,6 +826,15 @@ A `Wrapper` is a class of the model with the function that reads it.
 `Lending.warrant` is the semantic requirement, and `declared claims w` is a claim of it, in the `Claims` of `Overload/Models.lean`.
 `consumer_safe_under_warrant`, `false_warrant_is_the_fault` and `unclaimed_is_refused` are the allocation of fault: the consumer's trace is the same in the first two, and the claim is what differs.
 
+### Shared owners
+
+A shared owner is a handle onto a count (`Overload/Lending/Shared.lean`, `decisions.md#shared-owners`).
+`Shared.count` is a model class with a counter, a pointer to the pointee and a pointer to itself, and its destructor deletes the pointee; `Shared.sharedPtr` holds a `const Count*`.
+`Shared.model` adds them to `Warrant.model` with the copy `share`, the copy assignment `assignShared`, the move `moveShared` and the read `getShared`; `retain` and `release` are the counter's update, through the count's own `self` pointer, and `release` deletes the count when the counter reads zero.
+`made`, `holder` and `copyOf` build a count, the first `shared_ptr` onto it and a copy; `start`, `twoCopies` and `lastCopy` are the runs the theorems use.
+`shared_owner_reach`, `destruction_decrements` and `count_owns` are owning; `Shared.keeps`, `outlivesOn`, `copyAgreesOn` and `holdsOn` are the warrant's checks on a `shared_ptr`, the only one or with a copy beside it, and `shared_ptr_warrant` their results.
+The booked runs are in `LoanTerm`, below.
+
 ### Proxy
 
 Two rules on types against a dangling read (`Overload/Lending/Proxy.lean`).
@@ -861,6 +872,7 @@ The module's docstring states the rules `derive` follows where the run does not 
 `checked` pairs each hand-booked trace with its handles.
 `derived_books_agree` and `derived_reasons` compare the derived books with the hand-written ones, `derived_copy_read` shows one in full, and `derived_proxy_books` books the lends of `Proxy`.
 `handle_term_ends_with_last_name`, `binding_term_is_reference_lifetime` and `extended_temporary_term` are the term; `false_claim_books_a_loan` and `loaded_read_outlives_its_name` are where the claim and the books meet.
+`shared_copy_is_a_loan` books the shared owner's runs with the claim `sharedClaims` and without, and `count_updates_are_the_owners` shows where the count's updates go, with `retainedBySelf` and `retainedThrough` the copy written into the trace.
 To check a new trace, add it with its handles to `checked`.
 
 ## From theorems to obligations

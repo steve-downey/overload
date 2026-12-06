@@ -410,6 +410,10 @@ is the map.
 #audit Overload.Lending.Warrant.consumer_safe_under_warrant
 #audit Overload.Lending.Warrant.false_warrant_is_the_fault
 #audit Overload.Lending.Warrant.unclaimed_is_refused
+#audit Overload.Lending.Shared.shared_owner_reach
+#audit Overload.Lending.Shared.destruction_decrements
+#audit Overload.Lending.Shared.count_owns
+#audit Overload.Lending.Shared.shared_ptr_warrant
 #audit Overload.Program.reference_constructs_from_temporary_cases
 #audit Overload.Lending.lent_source_tested_as_lvalue
 #audit Overload.Lending.Proxy.accepted_hazards_accepted
@@ -446,6 +450,8 @@ is the map.
 #audit Overload.Lending.Ledger.extended_temporary_term
 #audit Overload.Lending.Ledger.false_claim_books_a_loan
 #audit Overload.Lending.Ledger.loaded_read_outlives_its_name
+#audit Overload.Lending.Ledger.shared_copy_is_a_loan
+#audit Overload.Lending.Ledger.count_updates_are_the_owners
 #owes Overload.Lending.Warrant.consumer_safe_under_warrant
 #owes Overload.Lending.Warrant.false_warrant_is_the_fault
 #owes Overload.Lending.Warrant.handle_keeps_the_warrant
