@@ -19,6 +19,7 @@ import Overload.Object.Pointers
 import Overload.Object.References
 import Overload.Object.Temporaries
 import Overload.Object.Emit
+import Overload.Object.ReferenceEmit
 
 /-!
 # The object model

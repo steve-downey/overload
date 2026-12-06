@@ -2057,6 +2057,10 @@ Each was raised open with this draft and decided with the author on 6 December 2
    What differed: the assignment the grammar can make is from a handle holding the referent or nothing, where `Warrant.keeps` assigns from a handle onto a second object.
 8. <a id="lending-differential"></a>lending-differential: the emitted cases for references, temporaries, extension and the trait, on the four compilers.
    Needs 3 and 4.
+   Landed 6 December 2026.
+   The module is `Overload/Object/ReferenceEmit.lean`: 25 reference cases, 32 temporary and extension cases, and 218 trait cases, 275 in all, with the value each `static_assert` compares with computed from the run as well as the expectation.
+   On GCC 15 and 16 and Clang 21 and 23 there are four disagreements, all filed in `findings.md`: GCC accepts the two reference members bound to temporaries in a constructor, Clang 19 to 21 bind a reference through a null pointer, and every version of both rejects an `int` destroyed by `std::destroy_at` and again at its block's exit, a new object-model case, `object_scalar_destroyed_at_block_exit`, which the model runs since no sentence makes it undefined.
+   The trait agrees on all 218, and every extension path and hazard agrees.
 9. <a id="loan-term-docs"></a>loan-term-docs: the guide, the obligations, the findings, `citations.md`, `make drift-check-current`, the handoff, and the results cited back into the model document.
 
 Stages 2, 3 and 7 stand alone and can be taken in any order.
