@@ -796,6 +796,7 @@ Every citation is read against N5054, tag `n5054` of the cplusplus/draft reposit
 | [[except.spec]/9](https://eel.is/c++draft/except.spec#9) | theorem | `Overload.implicit_noexcept_from_subobjects` | `Overload.Traits` |
 | [[expr.assign]/2](https://eel.is/c++draft/expr.assign#2) | rule | `Overload.Object.StorePointer.stored` | `Overload.Object.ReferenceRelations` |
 | [[expr.assign]/2](https://eel.is/c++draft/expr.assign#2) | rule | `Overload.Object.StorePtrStep.stored` | `Overload.Object.ReferenceRelations` |
+| [[expr.assign]/6 sentence 1](https://eel.is/c++draft/expr.assign#6.sentence-1) | rule | `Overload.Object.Op.addTo` | `Overload.Object.Syntax` |
 | [[expr.call]/4](https://eel.is/c++draft/expr.call#4) | rule | `Overload.Object.Op.destroy` | `Overload.Object.Syntax` |
 | [[expr.call]/7](https://eel.is/c++draft/expr.call#7) | rule | `Overload.Program.abstractParameter` | `Overload.Access` |
 | [[expr.call]/7](https://eel.is/c++draft/expr.call#7) | rule | `Overload.Program.call` | `Overload.Access` |
@@ -1153,6 +1154,7 @@ Every citation is read against N5054, tag `n5054` of the cplusplus/draft reposit
 | [[special]/6](https://eel.is/c++draft/special#6) | rule | `Overload.Program.eligible` | `Overload.Special` |
 | [[special]/7](https://eel.is/c++draft/special#7) | rule | `Overload.Program.subobjectsOf` | `Overload.Special` |
 | [[stmt.dcl]/1](https://eel.is/c++draft/stmt.dcl#1) | rule | `Overload.Object.RefStep.noBlock` | `Overload.Object.ReferenceRelations` |
+| [[stmt.if]/1 sentence 1](https://eel.is/c++draft/stmt.if#1.sentence-1) | rule | `Overload.Object.Op.ifZero` | `Overload.Object.Syntax` |
 | [[stmt.if]/2 sentence 2](https://eel.is/c++draft/stmt.if#2.sentence-2) | rule | `Overload.ifConstexpr` | `Overload.Dispatch` |
 | [[stmt.ranged]/1](https://eel.is/c++draft/stmt.ranged#1) | rule | `Overload.Object.Op.forRange` | `Overload.Object.Syntax` |
 | [[stmt.ranged]/1](https://eel.is/c++draft/stmt.ranged#1) | rule | `Overload.Object.Site.forRange` | `Overload.Object.Reference` |
@@ -1326,6 +1328,8 @@ Every citation is read against N5054, tag `n5054` of the cplusplus/draft reposit
 | [[temp.type]/2](https://eel.is/c++draft/temp.type#2) | rule | `Overload.Val.Equivalent.param` | `Overload.Syntax` |
 | [[temp.type]/2](https://eel.is/c++draft/temp.type#2) | theorem | `Overload.aggregate_elements_are_value` | `Overload.Ranking` |
 | [[temp.type]/2](https://eel.is/c++draft/temp.type#2) | theorem | `Overload.reference_keeps_identity` | `Overload.Identity` |
+| [[util.smartptr.shared.dest]/1](https://eel.is/c++draft/util.smartptr.shared.dest#1) | rule | `Overload.Lending.Shared.release` | `Overload.Lending.Shared` |
+| [[util.smartptr.shared.dest]/2](https://eel.is/c++draft/util.smartptr.shared.dest#2) | note | `Overload.Lending.Shared.destruction_decrements` | `Overload.Lending.Shared` |
 | [[utility.swap]/4](https://eel.is/c++draft/utility.swap#4) | rule | `Overload.Program.nothrowSwappable` | `Overload.Traits` |
 
 ## In scope, no counterpart yet

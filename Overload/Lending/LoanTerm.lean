@@ -1,6 +1,7 @@
 -- Overload/Lending/LoanTerm.lean                                     -*-lean-*-
 -- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 import Overload.Lending.Ledger
+import Overload.Lending.Shared
 
 /-!
 # The term of a loan, read off the run
@@ -172,6 +173,8 @@ def uses : Op → List String
   | .ref _ _ i | .forRange _ _ i | .structuredBinding _ _ i _ => initNames i
   | .varRefs _ _ is _ | .newRefs _ _ is => is.flatMap (initNames ·.2)
   | .call _ _ args refs => args ++ refs.flatMap initNames
+  | .addTo p _ => [p]
+  | .ifZero _ op => uses op
   | _ => []
 
 /-- The pointer name an operation binds, if it binds one. -/
@@ -180,11 +183,13 @@ def binds : Op → Option String
   | .addr x _ | .member x _ _ | .nowInit x _ | .nullPtr x _ | .loadPtr x _ | .useRef x _ | .newRefs x _ _
   | .temporary x _ _ | .refMember x _ _ _ => some x
   | .call x _ _ _ => x
+  | .ifZero _ op => binds op
   | _ => none
 
 /-- The pointer name an operation writes through, if it writes. -/
 def writes : Op → Option String
-  | .write q _ | .storePtr q _ | .assign q _ | .memcpy q _ _ | .storeBytes q _ => some q
+  | .write q _ | .storePtr q _ | .assign q _ | .memcpy q _ _ | .storeBytes q _ | .addTo q _ => some q
+  | .ifZero _ op => writes op
   | _ => none
 
 /-- What the bookkeeper keeps between operations: the state, the names
@@ -494,6 +499,76 @@ name of its own, a copy, but for a mutable loan that duplicates a right. -/
 theorem loaded_read_outlives_its_name :
     derivedImbalance Proxy.model Proxy.claims [] (acts (keeps handle .destroyed)) = some .notHeld ∧
     (run Proxy.model (keeps handle .destroyed)).isDefined = true ∧ outlivesOn handle .destroyed = true := by
+  decide +kernel
+
+/-! ## The shared owner, booked -/
+
+/-- The claim that `shared_ptr` lends. `docs/decisions.md#shared-owners`
+does not make it up front; the runs are booked with it and without. -/
+def sharedClaims : Program.Claims := [(warrant, [Shared.sharedPtr])]
+
+/-- The copy of `copyOf` written into the trace, so that `derive` sees
+the counter's update: `b.c = a.c; ++b.c->self->n;`, through the count's
+own pointer to itself. -/
+def retainedBySelf : List Act :=
+  acts (Shared.start ++ [.var "b" Shared.sharedPtr .value, .addr "b_" "b", .member "b_c" "b_" 0,
+    .member "a_c2" "a_" 0, .loadPtr "c" "a_c2", .storePtr "b_c" "c"] ++ Shared.retain "c")
+
+/-- The same, with the update through the `shared_ptr`'s own pointer,
+`++b.c->n`. The pointer is to `const`, so this is ill-formed C++; the
+machine runs it, because its member access does not carry the `const`
+of the pointer to the member. -/
+def retainedThrough : List Act :=
+  acts (Shared.start ++ [.var "b" Shared.sharedPtr .value, .addr "b_" "b", .member "b_c" "b_" 0, .member "a_c2" "a_" 0,
+    .loadPtr "c" "a_c2", .storePtr "b_c" "c", .member "cn" "c" 0, .addTo "cn" 1])
+
+/-- Booked by `derive` with the claim, a copy of a `shared_ptr` is a loan
+from the count: the first `shared_ptr` (`#5`) is lent the count (`#1`)
+read-only, and the copy (`#7`) is booked as another name of that loan.
+The copy's destruction gives its name back and balances. The books do
+not balance at the last copy: its destruction releases the count, the
+count's destructor deletes the pointee, and its name goes back after,
+since `owns` says that copy reaches the count. That is the `unique_ptr`
+shape's result under the false claim (`false_claim_books_a_loan`), and a
+lone `shared_ptr` gets it too.
+
+When the last two copies end in one operation, here the run's outermost
+block, the books balance. Which name goes back after the destruction is
+asked of the state before the operation, and there neither copy is the
+last, so both go back first. So the claimed books balance on a run that
+destroys every copy only when the last two go together.
+
+Without the claim nothing is lent, and every run balances: objects made,
+changed by their owner and destroyed. -/
+theorem shared_copy_is_a_loan :
+    derive Shared.model sharedClaims [] (acts Shared.lastCopy) =
+      [ .own "#0", .own "#1", .change "#1", .change "#1", .change "#1", .own "#5", .change "#5"
+      , .lend "#1" "#5" false, .own "#7", .copy "#5" "#7", .giveBack "#7", .destroy "#7", .destroy "#5", .destroy "#1"
+      , .destroy "#0", .giveBack "#5" ] ∧
+    derivedImbalance Shared.model sharedClaims [] (acts Shared.lastCopy) = some .destroyedUnderLoan ∧
+    derivedImbalance Shared.model sharedClaims [] (acts Shared.start) = some .destroyedUnderLoan ∧
+    derivedImbalance Shared.model sharedClaims [] (acts Shared.twoCopies) = none ∧
+    derive Shared.model [] [] (acts Shared.lastCopy) =
+      [ .own "#0", .own "#1", .change "#1", .change "#1", .change "#1", .own "#5", .change "#5", .own "#7"
+      , .destroy "#7", .destroy "#5", .destroy "#1", .destroy "#0" ] ∧
+    [Shared.start, Shared.twoCopies, Shared.lastCopy].all
+      (fun t => derivedBalances Shared.model [] [] (acts t)) = true := by decide +kernel
+
+/-- The count is its own owner in the books. Its counter is changed
+inside the bodies of the copy and the destructor, which `derive` does
+not step into, so the claimed books of `shared_copy_is_a_loan` hold no
+write to it. Written into the trace through the count's `self` pointer,
+the update is booked to no name, as the owner's `change` of the count,
+and refused as a change under loan: a read-only loan says the count
+keeps its value, and the counter is part of it. Written through the
+`shared_ptr`'s pointer to `const`, it is booked as a write by that name,
+and refused as a write under an immunity. -/
+theorem count_updates_are_the_owners :
+    (derive Shared.model sharedClaims [] (acts Shared.lastCopy)).all
+      (fun e => match e with | .write _ => false | _ => true) = true ∧
+    derivedImbalance Shared.model sharedClaims [] retainedBySelf = some .changeUnderLoan ∧
+    (derive Shared.model sharedClaims [] retainedBySelf).contains (.change "#1") = true ∧
+    derivedImbalance Shared.model sharedClaims [] retainedThrough = some .writeUnderImmunity := by
   decide +kernel
 
 end Overload.Lending.Ledger

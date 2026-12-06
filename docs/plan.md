@@ -2035,6 +2035,15 @@ Each was raised open with this draft and decided with the author on 6 December 2
    The finding is that a reference read from a handle is booked to the handle, and so is refused after the handle ends, where the warrant's first fact says it is good.
 6. <a id="shared-owners-stage"></a>shared-owners: the count, the `shared_ptr` handle, the owning and booking theorems.
    Needs 5.
+   Landed 6 December 2026.
+   The module is `Overload/Lending/Shared.lean`, and the booked runs are in `Overload/Lending/LoanTerm.lean` with the ledger.
+   The machine gained `Op.addTo` and `Op.ifZero`, a compound assignment and an `if` guarding one operation, since a destructor body with no conditional cannot delete the count at zero alone.
+   The count holds a pointer to itself, through which alone its counter changes, and a `shared_ptr` holds a `const Count*`; the copy, the copy assignment and the move are model functions, and an empty `shared_ptr` is out.
+   Beside the three plan theorems are `destruction_decrements`, `shared_ptr_warrant` and `count_updates_are_the_owners`.
+   What differed: the claimed books do not balance on a run that destroys every copy one at a time, since the last copy destroys the count under its own loan, as the `unique_ptr` shape claimed does; they balance when the last two end in one operation, because `owns` is asked in the state before it.
+   The count's changes post no entry because they are inside bodies `derive` does not open; written into the trace they are refused.
+   Whether a `shared_ptr` lends: not under the warrant as stated.
+   It keeps the second and third facts and the first only while another copy holds the count, so it lends while it is not the last and owns when it is, and that is a fact of the state and not of the type.
 7. <a id="warrant-induction-stage"></a>warrant-induction: the grammar, the frame lemmas, `handle_outlives_every_run`, `owner_fails_some_run`.
    Needs nothing but the phase 17 handle, and is the riskiest stage.
 8. <a id="lending-differential"></a>lending-differential: the emitted cases for references, temporaries, extension and the trait, on the four compilers.
