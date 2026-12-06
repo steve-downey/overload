@@ -220,7 +220,7 @@ call-site overload resolution exists. Phase 9 was added on 20 October
 23 October 2026, phases 12 to 14 on 24 October 2026, phase 15 on 25 October 2026,
 phase 16 on 11 November 2026,
 phase 17 on 4 December 2026,
-and phase 18, as a draft, on 5 December 2026.
+and phase 18 on 5 December 2026.
 
 | Phase | Builds | Exit criterion | Needs |
 |---|---|---|---|
@@ -242,7 +242,7 @@ and phase 18, as a draft, on 5 December 2026.
 | 15 Class templates and their members | Class templates with bases and members declared for the current instantiation; a specialization's members by substitution when it is looked into, the implicit instantiation of declarations; member templates of class templates; member lookup, the call on an object, the special members and the traits over specializations; the member call with its implied object argument; the point of instantiation of a specialization; the encoding's derivation base as the class template it is, and the operation object's constraint as a resolved member call. See [below](#phase-15-class-templates-and-their-members). | The member search of a specialization is computed from the template's declarations by cited rules; `is_invocable` of a specialization callee is computed and the class-callee residue is closed; the traits of specializations agree with GCC and Clang on the emitted cases; the operation object's constraint is resolved, not assumed, and the accurate-members obligation is a theorem for the reduced encoding. Settles class-template-members. | 9, 12 |
 | 16 The object model | Storage, objects and their lifetime, initialization and destruction, as an abstract machine over the type system's classes: storage durations, bytes with indeterminate and erroneous values, storage reuse and transparent replacement, implicit object creation, unions, `std::launder`, `std::start_lifetime_as` and `std::start_lifetime`, block exit. See [below](#phase-16-the-object-model). | The Standard's examples for `std::launder` and transparent replacement run through the machine with their stated outcomes; the access judgement has both forms and they agree; the initialization profile is stated against the hazard it is meant to prevent and shown neither sound nor complete, each direction a trace. Settles object-model, object-fragment, object-representation, implicit-creation, initialization-profile. | 12, 14 |
 | 17 Owning and lending | All nine stages landed 4 December 2026. On the object model: destructors with bodies and the period of destruction, pointers held by objects, references as bindings, temporaries with lifetime extension and its exceptions; then, apart from the Standard side, owning as the destructor's reach, a handle, the three facts a lender warrants, the refusal test as a checker over traces, and a token ledger. See [below](#phase-17-owning-and-lending). | Owning is a definition on runs and separates two classes with the same members; the Standard's examples for lifetime extension run with their stated outcomes; the lending declaration is a semantic requirement that `#owes` reports; the refusal test is shown neither sound nor complete against dangling, each direction a trace. Settles owning-definition, lending-side, pointer-members, reference-representation, reference-special-cases, lending-proxy, loan-ledger. | 16 |
-| 18 The term of a loan | Planned 5 December 2026; decisions open. A loan read off the state and its term computed from the run, so the ledger audits books the machine wrote; lifetime extension through reference members, casts, the backing array of `initializer_list`, the range-based `for` and structured bindings; a shared owner as a count with handles onto it; the warrant's first fact for the model's handle over every run of a grammar, by induction; the trait over standard conversions between scalar types; relation forms and differential cases for phase 17's operations. See [below](#phase-18-the-term-of-a-loan). | The derived books agree with the hand-booked traces of phase 17 and refuse the same lends; the Standard's examples for the new extension paths run with their stated outcomes; owning holds unchanged of a shared owner; the first fact is a theorem over every run of the grammar, not a `decide`. Settles loan-term, lifetime-extension-reach, shared-owners, warrant-induction. | 17 |
+| 18 The term of a loan | Planned 5 December 2026; decisions settled 6 December. A loan read off the state and its term computed from the run, so the ledger audits books the machine wrote; lifetime extension through reference members, casts, the backing array of `initializer_list`, the range-based `for` and structured bindings; a shared owner as a count with handles onto it; the warrant's first fact for the model's handle over every run of a grammar, by induction; the trait over standard conversions between scalar types; relation forms and differential cases for phase 17's operations. See [below](#phase-18-the-term-of-a-loan). | The derived books agree with the hand-booked traces of phase 17 and refuse the same lends; the Standard's examples for the new extension paths run with their stated outcomes; owning holds unchanged of a shared owner; the first fact is a theorem over every run of the grammar, not a `decide`. Settles loan-term, lifetime-extension-reach, shared-owners, warrant-induction. | 17 |
 
 Phase 6 can begin as soon as phase 4 closes. Phase 5 is on the critical
 path only for the function-call surface and the by-value explicit-instance
@@ -3564,8 +3564,8 @@ mostly be filed and not agreed.
 
 ## Phase 18: the term of a loan
 
-Planned 5 December 2026, as a draft. Its decisions are open. Nothing is
-built.
+Planned 5 December 2026. The four decisions it raised were settled with
+the author on 6 December 2026. Nothing is built.
 
 Phase 17 left a loan's term where only a person could write it. The
 ledger of `Overload/Lending/Ledger.lean` is told when each loan goes
@@ -3660,7 +3660,8 @@ deleters; threads, and so the atomicity of the count.
   lists the loans in a state. A loan is read-only when the pointee type
   is `const` and mutable otherwise. Two holders that hold the same
   pointer value are two names of one loan, which is the third reading of
-  [loan-ledger](decisions.md#loan-ledger) taken as a definition. Which
+  [loan-ledger](decisions.md#loan-ledger) taken as a definition. A name
+  stops being one when it is destroyed, overwritten or moved from. Which
   types lend is the claim `Lending.warrant`, so the books are only
   computed for types whose authors made it, and a false claim books a
   loan that is not one. ([loan-term](decisions.md#loan-term))
@@ -3703,7 +3704,9 @@ deleters; threads, and so the atomicity of the count.
   is empty except for the last one destroyed, `reach` of the count is the
   pointee, and the definition of owning holds unchanged: the count owns,
   each `shared_ptr` lends from it, and the last to go gives the count
-  back. ([shared-owners](decisions.md#shared-owners))
+  back. Whether a `shared_ptr` lends is not assumed: it is not claimed
+  up front, its runs are booked with the claim and without, and the three
+  facts are checked on it. ([shared-owners](decisions.md#shared-owners))
 - **The first fact over every run.** `outlivesOn` is a `decide` over one
   trace for each of three ends. The general statement is over every
   trace in a grammar: make a handle from an lvalue, copy it, assign one
@@ -3766,8 +3769,8 @@ says otherwise.
 
 ### Decisions to record (`docs/decisions.md`)
 
-Each is an entry with `Status: OPEN` now, with the proposed direction,
-and is decided with the author before its stage starts.
+Each was raised open with this draft and decided with the author on 6
+December 2026, one at a time.
 
 - [loan-term](decisions.md#loan-term): what a loan is in a state, so its
   term can be read off the run, and whether the books are derived for
@@ -3785,9 +3788,9 @@ and is decided with the author before its stage starts.
 ### Stages
 
 1. <a id="record-loan-term-phase"></a>record-loan-term-phase, docs only:
-   this section, the phase row, the open decision entries. The decisions,
-   `Overload.Std.inScope` and the theorem rows follow once the author has
-   settled them.
+   this section, the phase row, the decision entries, settled with the
+   author on 6 December 2026. `Overload.Std.inScope` and the theorem rows
+   come with stage loan-term-docs.
 2. <a id="relation-forms-lending"></a>relation-forms-lending: the
    relation forms of phase 17's operations. Needs nothing.
 3. <a id="scalar-trait"></a>scalar-trait: standard conversions between
@@ -3835,7 +3838,9 @@ Stated before the work so that the result can be checked against it.
 ### Risks, recorded so the stages can watch for them
 
 `derive` needs to know which name a pointer was loaded from, to say who
-wrote. The machine keeps pointer values and not their provenance through
+wrote, and to end a name on a move it needs to tell a move from a copy,
+which `Op.assign` does not for a trivially copyable handle. The machine
+keeps pointer values and not their provenance through
 names, so a write through a pointer copied from two handles may be
 ambiguous, and the books would then need a rule for it. The induction
 needs frame lemmas over `step`, which is 1300 lines with matches nested
