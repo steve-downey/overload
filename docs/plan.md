@@ -2046,6 +2046,15 @@ Each was raised open with this draft and decided with the author on 6 December 2
    It keeps the second and third facts and the first only while another copy holds the count, so it lends while it is not the last and owns when it is, and that is a fact of the state and not of the type.
 7. <a id="warrant-induction-stage"></a>warrant-induction: the grammar, the frame lemmas, `handle_outlives_every_run`, `owner_fails_some_run`.
    Needs nothing but the phase 17 handle, and is the riskiest stage.
+   Landed 6 December 2026.
+   The module is `Overload/Lending/EveryRun.lean`.
+   The grammar is a predicate on single operations, `allowed`, with names fixed by `handleNames`, the pointer names the handle side writes: a definition of a `Handle` or an `int`, an address or a member pointer into a handle-side name, an assignment to one, a load into a loan, a store of a loan or of `x`, a null pointer, a read through any pointer, `int& r = get(&h)`, and a block's entry and exit.
+   In the handle's words it is make, copy, assign, move, read and destroy, with `Grammar.keeps_runs` running one consumer for each way a hold ends.
+   The invariant is the decision's, with the loans added: the referent is alive with its value and its storage not released, every pointer value an object holds and every loan points to it or is null, and the handle side's pointers point elsewhere.
+   One frame lemma per operation, and `Inv.exec` by induction on the fuel; the call of `get` uses the induction for its body.
+   No frame lemma resisted, so no operation left the grammar for that reason.
+   What is out is out because the invariant fails across it or does not speak of it: `new`, `delete`, `free`, `memcpy` and the other operations that end a lifetime or reuse storage, a write through any pointer, a handle onto an object other than the referent, a call of any function but `get`, and references.
+   What differed: the assignment the grammar can make is from a handle holding the referent or nothing, where `Warrant.keeps` assigns from a handle onto a second object.
 8. <a id="lending-differential"></a>lending-differential: the emitted cases for references, temporaries, extension and the trait, on the four compilers.
    Needs 3 and 4.
 9. <a id="loan-term-docs"></a>loan-term-docs: the guide, the obligations, the findings, `citations.md`, `make drift-check-current`, the handoff, and the results cited back into the model document.
