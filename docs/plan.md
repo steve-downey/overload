@@ -169,7 +169,7 @@ Phase 9 was added on 20 October 2026, after the others closed, phase 10 on 21 Oc
 | 15 Class templates and their members | Class templates with bases and members declared for the current instantiation; a specialization's members by substitution when it is looked into, the implicit instantiation of declarations; member templates of class templates; member lookup, the call on an object, the special members and the traits over specializations; the member call with its implied object argument; the point of instantiation of a specialization; the encoding's derivation base as the class template it is, and the operation object's constraint as a resolved member call. See [below](#phase-15-class-templates-and-their-members). | The member search of a specialization is computed from the template's declarations by cited rules; `is_invocable` of a specialization callee is computed and the class-callee residue is closed; the traits of specializations agree with GCC and Clang on the emitted cases; the operation object's constraint is resolved, not assumed, and the accurate-members obligation is a theorem for the reduced encoding. Settles class-template-members. | 9, 12 |
 | 16 The object model | Storage, objects and their lifetime, initialization and destruction, as an abstract machine over the type system's classes: storage durations, bytes with indeterminate and erroneous values, storage reuse and transparent replacement, implicit object creation, unions, `std::launder`, `std::start_lifetime_as` and `std::start_lifetime`, block exit. See [below](#phase-16-the-object-model). | The Standard's examples for `std::launder` and transparent replacement run through the machine with their stated outcomes; the access judgement has both forms and they agree; the initialization profile is stated against the hazard it is meant to prevent and shown neither sound nor complete, each direction a trace. Settles object-model, object-fragment, object-representation, implicit-creation, initialization-profile. | 12, 14 |
 | 17 Owning and lending | All nine stages landed 4 December 2026. On the object model: destructors with bodies and the period of destruction, pointers held by objects, references as bindings, temporaries with lifetime extension and its exceptions; then, apart from the Standard side, owning as the destructor's reach, a handle, the three facts a lender warrants, the refusal test as a checker over traces, and a token ledger. See [below](#phase-17-owning-and-lending). | Owning is a definition on runs and separates two classes with the same members; the Standard's examples for lifetime extension run with their stated outcomes; the lending declaration is a semantic requirement that `#owes` reports; the refusal test is shown neither sound nor complete against dangling, each direction a trace. Settles owning-definition, lending-side, pointer-members, reference-representation, reference-special-cases, lending-proxy, loan-ledger. | 16 |
-| 18 The term of a loan | Planned 5 December 2026; decisions settled 6 December. A loan read off the state and its term computed from the run, so the ledger audits books the machine wrote; lifetime extension through reference members, casts, the backing array of `initializer_list`, the range-based `for` and structured bindings; a shared owner as a count with handles onto it; the warrant's first fact for the model's handle over every run of a grammar, by induction; the trait over standard conversions between scalar types; relation forms and differential cases for phase 17's operations. See [below](#phase-18-the-term-of-a-loan). | The derived books agree with the hand-booked traces of phase 17 and refuse the same lends; the Standard's examples for the new extension paths run with their stated outcomes; owning holds unchanged of a shared owner; the first fact is a theorem over every run of the grammar, not a `decide`. Settles loan-term, lifetime-extension-reach, shared-owners, warrant-induction. | 17 |
+| 18 The term of a loan | All nine stages landed 6 December 2026, on the feature branch `term-of-a-loan`. A loan read off the state and its term computed from the run, so the ledger audits books the machine wrote; lifetime extension through reference members, casts, the backing array of `initializer_list`, the range-based `for` and structured bindings; a shared owner as a count with handles onto it; the warrant's first fact for the model's handle over every run of a grammar, by induction; the trait over standard conversions between scalar types; relation forms and differential cases for phase 17's operations. See [below](#phase-18-the-term-of-a-loan). | The derived books agree with the hand-booked traces of phase 17 and refuse the same lends; the Standard's examples for the new extension paths run with their stated outcomes; owning holds unchanged of a shared owner; the first fact is a theorem over every run of the grammar, not a `decide`. Settles loan-term, lifetime-extension-reach, shared-owners, warrant-induction. | 17 |
 
 Phase 6 can begin as soon as phase 4 closes.
 Phase 5 is on the critical path only for the function-call surface and the by-value explicit-instance route.
@@ -498,10 +498,19 @@ Status, 15 October 2026:
   Two are cited first in this phase and both are editorial: [dcl.init.ref]/5 is set out as a list, and [expr.type]/1 has a different cross-reference.
   What the phase leaves owed is in [the handoff](handoff.md).
   The answers to [what the phase should tell the model document](#what-the-phase-should-tell-the-model-document) are below that heading.
+- Phase 18, stage loan-term-docs, landed 6 December 2026, and the phase with it, on the feature branch `term-of-a-loan`.
+  Stages [relation-forms-lending](#relation-forms-lending) to [lending-differential](#lending-differential) landed the same day, and each stage's note says what it built and what differed from the plan.
+  `Overload.Std.inScope` has the thirty-one paragraphs the phase cites for the first time, all cited; the citation index still reports the two uncovered paragraphs it did before.
+  The target theorems have ten rows for the phase.
+  `findings.md` has a section on the term of a loan.
+  `make drift-check-current`, against the draft's main at `b43bf1d`, reports twenty-seven cited paragraphs that differ.
+  One is cited first in this phase, [conv.integral]/2, and it is editorial: the sentence on a `bool` source is reworded with the same meaning.
+  What the phase leaves owed is in [the handoff](handoff.md).
+  The answers to what the phase should tell the model document are under that heading in [phase 18](#phase-18-the-term-of-a-loan).
 
 ## Target theorems
 
-Sixty-nine theorems carry the results.
+Eighty-seven theorems carry the results.
 A theorem that fails is recorded with its counterexample and is a finding, not a setback.
 
 | Theorem | Statement | Phase |
@@ -583,6 +592,16 @@ A theorem that fails is recorded with its counterexample and is a finding, not a
 | refusal-not-complete | It refuses lends whose runs are defined: a loan to a parameter from a temporary and a lent unit (`Proxy.proxy_not_complete`). Added 4 December 2026. | 17 |
 | term-in-no-type | The rvalue owner that dangles and the loan to a parameter that does not are the same lend to any rule on the target, the wrapper, its argument and how it is held (`Proxy.same_types_different_term`). Added 4 December 2026. | 17 |
 | mutable-loan-shared | Two copies of a mutable handle are one loan: a write through one is read through the other, and each meets the warrant (`Warrant.mutable_loan_is_shared`). The quarantined ledger does not balance on that trace (`Ledger.ledger_rejects_copied_mutable_loan`). Added 4 December 2026. | 17 |
+| derived-books-agree | The books computed from a run balance exactly when the hand-written ones do on the twelve hand-booked traces of the ledger (`Ledger.derived_books_agree`), for the same reason on all but the value result that is itself a handle (`derived_reasons`); the four lends the refusal test accepts do not balance, and the loan to a parameter and the lent unit do (`derived_proxy_books`). Added 6 December 2026. | 18 |
+| term-from-the-run | The term of a loan is read off the run once the type is claimed: through two copies of the handle it is out until the last is destroyed or overwritten, and a move ends it with the destination (`handle_term_ends_with_last_name`); a binding's loan is out while the binding is (`binding_term_is_reference_lifetime`), and an extended temporary's ends with its reference (`extended_temporary_term`). Added 6 December 2026. | 18 |
+| false-claim-books | The `unique_ptr` shape claimed as lending destroys its referent under its own loan, and unclaimed it books nothing and balances (`Ledger.false_claim_books_a_loan`). Added 6 December 2026. | 18 |
+| reference-read-booked | A reference read from a handle is booked to the handle, so a read through it after the handle ends is refused though the run is defined: the ledger and the warrant disagree about what a reference read from a lender is (`Ledger.loaded_read_outlives_its_name`). Added 6 December 2026. | 18 |
+| extension-paths | The Standard's examples for the paths and contexts added run with their stated outcomes: recursion through a reference member of a temporary aggregate, a cast, a base, the backing array of an `initializer_list` kept for a variable and not when returned, the for-range-initializer, and the structured binding ([class.temporary]/6, /7, /10, [dcl.init.list]/6; `reference_member_extends_recursively`, `cast_extends`, `base_of_temporary_extends_whole`, `backing_array_extends`, `for_range_extends`, `structured_binding_temporaries_end`). Added 6 December 2026. | 18 |
+| count-owns | A shared owner is a handle onto a count, and owning holds of it unchanged: the count owns the pointee, the last `shared_ptr`'s `reach` contains the count and the pointee, and every other's is itself and its member ([util.smartptr.shared.dest]/1, /2; `Lending.Shared.shared_owner_reach`, `count_owns`). Added 6 December 2026. | 18 |
+| shared-ptr-lends-while-not-last | A `shared_ptr` keeps the second and third facts of the warrant and the first only while another copy holds the count (`Shared.shared_ptr_warrant`); claimed, its books do not balance when the last copy is destroyed alone (`shared_copy_is_a_loan`). Added 6 December 2026. | 18 |
+| handle-outlives-every-run | Not a `decide`. For every trace of a grammar of make, copy, assign, move, read and destroy, a read through any loan the model's handle gave that is not null is defined and reads the referent's value, by induction with one frame lemma per operation (`Lending.EveryRun.handle_outlives_every_run`); the `unique_ptr` shape fails the same statement (`owner_fails_some_run`). Added 6 December 2026. | 18 |
+| scalar-conversion-binds | `reference_constructs_from_temporary` between two scalar types is true when a standard conversion exists and the reference binds the converted temporary ([dcl.init.ref]/5, [meta.unary.prop]/5; `scalar_conversion_binds_temporary`), and on 81 pairings it is true exactly when the machine's binding makes a temporary (`trait_matches_machine`). Added 6 December 2026. | 18 |
+| reference-ops-agree | The relation forms of `storePtr` and `loadPtr`, of `ref`, and of `temporary` and `endFullExpression` agree with `step` (`Object.pointer_ops_agree`, `binding_ops_agree`, `temporary_ops_agree`). Added 6 December 2026. | 18 |
 
 Stability is the theorem that says open polymorphism has no surprises.
 Its hypotheses are expected to include soft failure of a missing instance and the single translation unit axiom.
@@ -1615,7 +1634,7 @@ The machine's theorems are proved by `decide`, so a definition that is not kerne
 
 Planned 4 December 2026.
 The seven decisions it raised were settled with the author the same day.
-Nothing is built.
+All nine stages landed on 4 December 2026.
 
 The question is what a programmer takes on by making a type lendable.
 `optional<T&>`, `expected<T&, E>`, `reference_wrapper`, `span` and the views each hold a pointer to an object something else owns, hand out references to it, and refuse some constructions that would dangle.
@@ -1873,7 +1892,7 @@ The constant evaluators disagree with the text about replaced objects already (`
 
 Planned 5 December 2026.
 The four decisions it raised were settled with the author on 6 December 2026.
-Nothing is built.
+All nine stages landed on 6 December 2026, on the feature branch `term-of-a-loan`.
 
 Phase 17 left a loan's term where only a person could write it.
 The ledger of `Overload/Lending/Ledger.lean` is told when each loan goes back, by entries written beside the operations, because nothing in the machine says that a pointer is a loan or when it ends (`Proxy.same_types_different_term`).
@@ -2010,21 +2029,60 @@ Each was raised open with this draft and decided with the author on 6 December 2
 ### Stages
 
 1. <a id="record-loan-term-phase"></a>record-loan-term-phase, docs only: this section, the phase row, the decision entries, settled with the author on 6 December 2026.
-   `Overload.Std.inScope` and the theorem rows come with stage loan-term-docs.
+   `Overload.Std.inScope` and the theorem rows came with stage loan-term-docs.
 2. <a id="relation-forms-lending"></a>relation-forms-lending: the relation forms of phase 17's operations.
    Needs nothing.
+   Landed 6 December 2026.
+   The relations are in a module of their own, `Overload/Object/ReferenceRelations.lean`, and `glvalue` and `materialize` got relation forms of their own rather than staying leaves; the three plan theorems are conjunctions of per-clause agreement theorems.
+   The end of a full-expression is a relation over `endBlockPlain`, which stays executable only with the other block operations.
 3. <a id="scalar-trait"></a>scalar-trait: standard conversions between the model's scalar types, the trait restated, `trait_matches_machine`.
    Needs nothing.
+   Landed 6 December 2026.
+   `standardConversion` and its outcome `ScalarConversion` are in `Overload/Traits.lean`, and have the promotions of [conv.prom]/2, /7 and [conv.fpprom]/1 beside the four conversions, since `bool` to `int` and `float` to `double` are promotions and the promotions are excluded from the conversions; the fragment gained `float`, `double` and `long double` as types with a category and no values, and the object model's scalars stay its integer types.
+   `trait_matches_machine` is in `Overload/Object/Temporaries.lean`, over 81 pairings of `int`, `long` and `bool`, with the machine binding as written and then converted; two pointer types and the two spellings of `unsigned` stay with the oracle.
 4. <a id="extension-paths"></a>extension-paths: the extension paths, recursion through reference members, the backing array, the two binding sites, with the Standard's examples as theorems.
+   Landed 6 December 2026.
+   The recursion needed a third new site, `Site.temporaryAggregate`, whose fate leaves a temporary with the temporary aggregate holding the reference, and `RefInit.aggregate` has one reference member, so that `RefInit` stays an ordinary inductive.
+   A returned `initializer_list` is `Op.returnList`, a return statement into a result object given by pointer; the four new clauses of `step` have no relation forms yet, and `base_of_temporary_extends_whole` joined the five theorems.
 5. <a id="loan-term-stage"></a>loan-term: `Loan.of`, `Ledger.derive`, the term theorems, the agreement with the hand-booked traces, the proxy's lends booked by the machine.
    Needs 4 for the extended temporaries' terms.
+   Landed 6 December 2026.
+   The module is `Overload/Lending/LoanTerm.lean`, kept apart with the ledger, and the six theorems are there with three more: `derived_reasons`, `derived_copy_read` and `loaded_read_outlives_its_name`.
+   A name of a loan may also be a pointer name of the trace, since the hand-booked traces keep their handles there, and a trace says which of its pointer names are handles and what they refer to.
+   A move is a flag on the operation, `Act`, which the machine does not see, so `Op.assign` is unchanged; a pointer name's hold ends after its last use, the machine giving it no lifetime.
+   The derived books balance exactly when the hand-written ones do on all twelve hand-booked traces, and for the same reason on all but the value result that is itself a handle, refused as a read by a name that holds nothing, since `derive` does not see inside a call.
+   The finding is that a reference read from a handle is booked to the handle, and so is refused after the handle ends, where the warrant's first fact says it is good.
 6. <a id="shared-owners-stage"></a>shared-owners: the count, the `shared_ptr` handle, the owning and booking theorems.
    Needs 5.
+   Landed 6 December 2026.
+   The module is `Overload/Lending/Shared.lean`, and the booked runs are in `Overload/Lending/LoanTerm.lean` with the ledger.
+   The machine gained `Op.addTo` and `Op.ifZero`, a compound assignment and an `if` guarding one operation, since a destructor body with no conditional cannot delete the count at zero alone.
+   The count holds a pointer to itself, through which alone its counter changes, and a `shared_ptr` holds a `const Count*`; the copy, the copy assignment and the move are model functions, and an empty `shared_ptr` is out.
+   Beside the three plan theorems are `destruction_decrements`, `shared_ptr_warrant` and `count_updates_are_the_owners`.
+   What differed: the claimed books do not balance on a run that destroys every copy one at a time, since the last copy destroys the count under its own loan, as the `unique_ptr` shape claimed does; they balance when the last two end in one operation, because `owns` is asked in the state before it.
+   The count's changes post no entry because they are inside bodies `derive` does not open; written into the trace they are refused.
+   Whether a `shared_ptr` lends: not under the warrant as stated.
+   It keeps the second and third facts and the first only while another copy holds the count, so it lends while it is not the last and owns when it is, and that is a fact of the state and not of the type.
 7. <a id="warrant-induction-stage"></a>warrant-induction: the grammar, the frame lemmas, `handle_outlives_every_run`, `owner_fails_some_run`.
    Needs nothing but the phase 17 handle, and is the riskiest stage.
+   Landed 6 December 2026.
+   The module is `Overload/Lending/EveryRun.lean`.
+   The grammar is a predicate on single operations, `allowed`, with names fixed by `handleNames`, the pointer names the handle side writes: a definition of a `Handle` or an `int`, an address or a member pointer into a handle-side name, an assignment to one, a load into a loan, a store of a loan or of `x`, a null pointer, a read through any pointer, `int& r = get(&h)`, and a block's entry and exit.
+   In the handle's words it is make, copy, assign, move, read and destroy, with `Grammar.keeps_runs` running one consumer for each way a hold ends.
+   The invariant is the decision's, with the loans added: the referent is alive with its value and its storage not released, every pointer value an object holds and every loan points to it or is null, and the handle side's pointers point elsewhere.
+   One frame lemma per operation, and `Inv.exec` by induction on the fuel; the call of `get` uses the induction for its body.
+   No frame lemma resisted, so no operation left the grammar for that reason.
+   What is out is out because the invariant fails across it or does not speak of it: `new`, `delete`, `free`, `memcpy` and the other operations that end a lifetime or reuse storage, a write through any pointer, a handle onto an object other than the referent, a call of any function but `get`, and references.
+   What differed: the assignment the grammar can make is from a handle holding the referent or nothing, where `Warrant.keeps` assigns from a handle onto a second object.
 8. <a id="lending-differential"></a>lending-differential: the emitted cases for references, temporaries, extension and the trait, on the four compilers.
    Needs 3 and 4.
+   Landed 6 December 2026.
+   The module is `Overload/Object/ReferenceEmit.lean`: 25 reference cases, 32 temporary and extension cases, and 218 trait cases, 275 in all, with the value each `static_assert` compares with computed from the run as well as the expectation.
+   On GCC 15 and 16 and Clang 21 and 23 there are four disagreements, all filed in `findings.md`: GCC accepts the two reference members bound to temporaries in a constructor, Clang 19 to 21 bind a reference through a null pointer, and every version of both rejects an `int` destroyed by `std::destroy_at` and again at its block's exit, a new object-model case, `object_scalar_destroyed_at_block_exit`, which the model runs since no sentence makes it undefined.
+   The trait agrees on all 218, and every extension path and hazard agrees.
 9. <a id="loan-term-docs"></a>loan-term-docs: the guide, the obligations, the findings, `citations.md`, `make drift-check-current`, the handoff, and the results cited back into the model document.
+   Landed 6 December 2026.
+   The guide and the obligations row were written with their stages, and the differential disagreements were filed in `findings.md` with stage lending-differential.
 
 Stages 2, 3 and 7 stand alone and can be taken in any order.
 
@@ -2043,6 +2101,36 @@ Stated before the work so that the result can be checked against it.
 - What a shared owner is under the definition of owning, as a theorem, and whether `shared_ptr` lends in the model document's sense.
 - Whether the warrant's first fact holds of the model's handle in general, and what the grammar of runs had to leave out to prove it.
 - The extension paths the Standard has that the rule on types cannot see, beside the scalar conversion it now can.
+
+What it told, 6 December 2026, in the same order.
+
+- The term can be computed from the run.
+  `Ledger.derive` steps the machine and posts what each operation realizes, the ledger audits it unchanged, and on the twelve hand-booked traces of phase 17 the derived books balance exactly when the hand-written ones do (`derived_books_agree`).
+  The term is a theorem and not an entry: through two copies of the handle the loan is out until the last is destroyed or overwritten, a move ends it with the destination (`handle_term_ends_with_last_name`), a binding's loan is out while the binding is (`binding_term_is_reference_lifetime`), and an extended temporary's is its reference's (`extended_temporary_term`).
+  A false claim shows in the books: the `unique_ptr` shape claimed as lending destroys its referent under its own loan (`false_claim_books_a_loan`).
+  Beside the claim the books were told two things the machine does not carry, and both are in a C++ program's text: which pointer names of a trace stand for handles, the declared type the trace's spelling lost (`Handles`), and whether an assignment's source is an xvalue (`Act`), since `Op.assign` does not tell a move from a copy.
+  So the claim is the only thing the language would need to be told that it does not already say.
+  What the books compute is not everything the warrant says: a reference read from a handle is booked to the handle, and a read through it after the handle ends is refused, though the run is defined and the first fact says it is good (`loaded_read_outlives_its_name`).
+- Yes, on both.
+  Booked by `derive`, the four lends the refusal test accepts do not balance, and the loan to a parameter and the lent unit do (`derived_proxy_books`).
+  The reason differs from the hand booking on one: the value result that is itself a handle is refused as a read by a name that holds nothing, not as a destruction under a loan, since `derive` does not see inside the call that destroys the referent (`derived_reasons`).
+- A shared owner is a handle onto a count, and owning holds of it unchanged.
+  The count owns the pointee, as the `unique_ptr` shape does, and a `shared_ptr` that is not the last owns neither (`count_owns`); the last one's `reach` contains the count and the pointee, and every other's is itself and its member (`shared_owner_reach`).
+  `shared_ptr` does not lend under the warrant as stated.
+  It keeps the second and third facts, and the first only while another copy holds the count (`shared_ptr_warrant`).
+  It lends while it is not the last and owns when it is, and which it is is a fact of the state and not of the type.
+  Claimed, its books do not balance when the last copy is destroyed alone, for the reason the `unique_ptr` shape's do not (`shared_copy_is_a_loan`).
+- It holds of the model's handle over every trace of a grammar, by induction (`handle_outlives_every_run`), and the `unique_ptr` shape fails the same statement (`owner_fails_some_run`).
+  The grammar is make, copy, assign, move, read through `get` and destroy at a block's end, interleaved with operations that name neither the referent nor its storage.
+  No frame lemma resisted, so no operation left for that reason.
+  What it leaves out, because the invariant fails across the operation or does not speak of it: the operations that end a lifetime or reuse storage but a block's end, `new`, `delete`, `free` and `memcpy` among them; a write through any pointer; a handle onto an object other than the referent; calls of any function but `get`; and references.
+  Assignment is narrowed to one from a handle holding the referent or nothing.
+  For any other type the first fact stays the semantic requirement `Lending.warrant`.
+- The trait now sees the conversion between scalar types: `const long&` from `int` binds a temporary (`scalar_conversion_binds_temporary`), and on 81 pairings the trait is true exactly when the machine's binding makes a temporary (`trait_matches_machine`); its 218 emitted cases agree with GCC 15 and 16 and Clang 21 and 23.
+  What it cannot see is how long that temporary lives, which the site and the path decide.
+  The paths added are recursion through a reference member of a temporary aggregate (`reference_member_extends_recursively`), a cast (`cast_extends`), a base (`base_of_temporary_extends_whole`), the backing array of an `initializer_list`, kept for a variable and dangling when returned (`backing_array_extends`), the for-range-initializer (`for_range_extends`), and the structured binding, whose other temporaries end with the declaration (`structured_binding_temporaries_end`).
+  Each runs with the outcome the Standard states, and each agrees with the four compilers.
+  Subscripting, `.*`, the conditional and the comma extend too, and are out of the model, which has no expressions.
 
 ### Risks, recorded so the stages can watch for them
 

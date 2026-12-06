@@ -215,3 +215,48 @@ trait_implicit_lifetime_reference.cpp g++-13
 trait_implicit_lifetime_scalar.cpp g++-13
 trait_implicit_lifetime_user_ctor.cpp g++-13
 trait_implicit_lifetime_user_dtor.cpp g++-13
+# GCC 16 and Clang 23, run on 6 December 2026 for phase 18, accept both
+# as every other version does.
+object_base_subobject_not_replaced.cpp g++-16
+object_base_subobject_not_replaced.cpp clang++-23
+object_base_destroyed_replaced_complete.cpp g++-16
+object_base_destroyed_replaced_complete.cpp clang++-23
+#
+# Phase 18, the term of a loan (docs/findings.md, "Compiler disagreements",
+# 6 December 2026).
+# An int destroyed with std::destroy_at and then destroyed again at block
+# exit ([stmt.dcl]/2). [basic.life]/11 makes that undefined only for a
+# non-trivial destructor and [class.dtor]/18 is about destructors, so the
+# model runs it; GCC 14 to 16 and Clang 19 to 24 reject it in constant
+# evaluation as destroying an object outside its lifetime.
+object_scalar_destroyed_at_block_exit.cpp g++
+object_scalar_destroyed_at_block_exit.cpp g++-14
+object_scalar_destroyed_at_block_exit.cpp g++-15
+object_scalar_destroyed_at_block_exit.cpp g++-16
+object_scalar_destroyed_at_block_exit.cpp clang++
+object_scalar_destroyed_at_block_exit.cpp clang++-19
+object_scalar_destroyed_at_block_exit.cpp clang++-20
+object_scalar_destroyed_at_block_exit.cpp clang++-21
+object_scalar_destroyed_at_block_exit.cpp clang++-22
+object_scalar_destroyed_at_block_exit.cpp clang++-23
+object_scalar_destroyed_at_block_exit.cpp clang++-24
+# int& r = *n; with n null, in constant evaluation: undefined
+# ([dcl.ref]/6, [expr.unary.op]/1). Clang 19 to 21 accept it; GCC 13 to
+# 16 and Clang 22 to 24 reject it.
+reference_null.cpp clang++-19
+reference_null.cpp clang++-20
+reference_null.cpp clang++-21
+# A reference member bound to a temporary in a mem-initializer or by a
+# default member initializer is ill-formed ([class.base.init]/8, /13).
+# GCC 13 to 16 accept both, with a warning under -Wextra for the first;
+# Clang 19 to 24 reject both.
+temporary_mem_initializer.cpp g++
+temporary_mem_initializer.cpp g++-13
+temporary_mem_initializer.cpp g++-14
+temporary_mem_initializer.cpp g++-15
+temporary_mem_initializer.cpp g++-16
+temporary_default_member_initializer.cpp g++
+temporary_default_member_initializer.cpp g++-13
+temporary_default_member_initializer.cpp g++-14
+temporary_default_member_initializer.cpp g++-15
+temporary_default_member_initializer.cpp g++-16

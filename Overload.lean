@@ -242,6 +242,9 @@ is the map.
 -- initialization profile.
 #audit Overload.Object.access_iff
 #audit Overload.Object.Machine.readThrough_eq
+#audit Overload.Object.pointer_ops_agree
+#audit Overload.Object.binding_ops_agree
+#audit Overload.Object.temporary_ops_agree
 #audit Overload.Object.Launder.ptr_launder_6_b
 #audit Overload.Object.Launder.ptr_launder_6_c
 #audit Overload.Object.Launder.basic_life_10_follows
@@ -370,6 +373,14 @@ is the map.
 #audit Overload.Object.Temporaries.default_member_initializer_temporary
 #audit Overload.Object.Temporaries.mem_initializer_to_member
 #audit Overload.Object.Temporaries.returned_temporary
+#audit Overload.Object.Temporaries.trait_matches_machine
+#audit Overload.Object.Temporaries.reference_member_extends_recursively
+#audit Overload.Object.Temporaries.cast_extends
+#audit Overload.Object.Temporaries.base_of_temporary_extends_whole
+#audit Overload.Object.Temporaries.backing_array_extends
+#audit Overload.Object.Temporaries.for_range_extends
+#audit Overload.Object.Temporaries.structured_binding_temporaries_end
+#audit Overload.Program.scalar_conversion_binds_temporary
 #audit Overload.Lending.Owning.owns_self
 #audit Overload.Lending.Owning.owns_subobjects
 #audit Overload.Lending.Owning.does_not_own_sibling
@@ -399,6 +410,14 @@ is the map.
 #audit Overload.Lending.Warrant.consumer_safe_under_warrant
 #audit Overload.Lending.Warrant.false_warrant_is_the_fault
 #audit Overload.Lending.Warrant.unclaimed_is_refused
+#audit Overload.Lending.EveryRun.handle_outlives_every_run
+#audit Overload.Lending.EveryRun.owner_fails_some_run
+#audit Overload.Lending.EveryRun.Inv.exec
+#audit Overload.Lending.EveryRun.Grammar.keeps_runs
+#audit Overload.Lending.Shared.shared_owner_reach
+#audit Overload.Lending.Shared.destruction_decrements
+#audit Overload.Lending.Shared.count_owns
+#audit Overload.Lending.Shared.shared_ptr_warrant
 #audit Overload.Program.reference_constructs_from_temporary_cases
 #audit Overload.Lending.lent_source_tested_as_lvalue
 #audit Overload.Lending.Proxy.accepted_hazards_accepted
@@ -426,6 +445,17 @@ is the map.
 #audit Overload.Lending.Ledger.shared_mutable_has_no_entry
 #audit Overload.Lending.Ledger.copied_immunity_is_one_loan
 #audit Overload.Lending.Ledger.loan_is_out_until_the_last_name
+#audit Overload.Lending.Ledger.derived_books_agree
+#audit Overload.Lending.Ledger.derived_reasons
+#audit Overload.Lending.Ledger.derived_copy_read
+#audit Overload.Lending.Ledger.derived_proxy_books
+#audit Overload.Lending.Ledger.handle_term_ends_with_last_name
+#audit Overload.Lending.Ledger.binding_term_is_reference_lifetime
+#audit Overload.Lending.Ledger.extended_temporary_term
+#audit Overload.Lending.Ledger.false_claim_books_a_loan
+#audit Overload.Lending.Ledger.loaded_read_outlives_its_name
+#audit Overload.Lending.Ledger.shared_copy_is_a_loan
+#audit Overload.Lending.Ledger.count_updates_are_the_owners
 #owes Overload.Lending.Warrant.consumer_safe_under_warrant
 #owes Overload.Lending.Warrant.false_warrant_is_the_fault
 #owes Overload.Lending.Warrant.handle_keeps_the_warrant

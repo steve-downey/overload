@@ -76,6 +76,20 @@ The agreement theorem is what makes the executable side evidence about the trans
   `Site.fate` is a function with no relation beside it.
 - 2026-12-04 — The lending side has no relations.
   `outlivesOn` and `copyAgreesOn` are runs, `Read` is data, and the warrant is a `Semantic` with no decision procedure, as every semantic requirement is.
+- 2026-12-06 — Phase 18, stage relation-forms-lending: phase 17's operations have their relation forms, in `Overload/Object/ReferenceRelations.lean`.
+  `LoadPointer` and `StorePointer` transcribe `loadThrough` and `storeThrough`, `Materialize` transcribes `materialize`, `Glvalue` transcribes `glvalue`, and `BindGlvalue` and `BindRef` transcribe `bindRef`, each with an `_agrees` theorem.
+  The clauses of `step` for `loadPtr`, `storePtr`, `ref`, `temporary` and `endFullExpression` are `LoadPtrStep`, `StorePtrStep`, `RefStep`, `TemporaryStep` and `EndFullExpressionStep`, and `pointer_ops_agree`, `binding_ops_agree` and `temporary_ops_agree` are their agreement with `step`.
+  The executable side was factored to name the pieces, with no change of behaviour: `convertedValue`, `convertedGlvalue` and `subobjectGlvalue` out of `glvalue`, and `bindGlvalue` out of `bindRef`.
+  A step that can be erroneous is followed by a relation through `Behavior.Then`, the relational form of `>>=`, proved to agree with it once for every relation.
+  The leaves are `ptr`, `refMemberThrough`, `readThrough`, `Site.fate` and `endBlockPlain`, so the block exit that ends a full-expression is still executable only, with the other block operations.
+  Still executable only from phase 17: `assignThrough`, `refMemberThrough`, `bindMembers`, `destructWithin` and the reference clauses of `call` and `construct`.
+- 2026-12-06 — Phase 18, stage [scalar-trait](plan.md#scalar-trait): `standardConversion` is a function with no relation beside it.
+  Its outcome, `ScalarConversion`, is a specification type with one cited constructor per kind of conversion, and the function is a case split on two type names that a relation would restate, as `bindsDirectly` is.
+- 2026-12-06 — Phase 18, stage [extension-paths](plan.md#extension-paths): `Glvalue` gained `base`, `cast` and three `aggregate` constructors, over the new relations `BaseGlvalue`, `CastGlvalue`, `TemporaryAggregate` and `HoldMember`, each with its `_agrees` theorem, and `BindGlvalue` gained `withHolder`.
+  `BindGlvalue` now comes before `Glvalue` in `ReferenceRelations.lean`, since a temporary aggregate binds its member; `extendTemporary` is a new leaf.
+  The four new clauses of `step`, `forRange`, `structuredBinding`, `initList` and `returnList`, are executable only, as the reference clauses of `call` and `construct` are.
+- 2026-12-06 — Phase 18, stage [shared-owners](plan.md#shared-owners-stage): `Op.addTo` and `Op.ifZero` are executable only.
+  `addTo` is `readThrough` then `writeThrough`, which the relations of `Access` and `Relations` already cover, and `ifZero` is a case on a value.
 
 ---
 
@@ -579,6 +593,10 @@ The residue is named so that a constraint written with it is visibly an assumpti
 - 2026-10-26 — Closed.
   Phase 15's specialization-lookup stage keys the member search by type and instantiates the template's declarations for a specialization, so `classCallee` returns the type and `is_invocable` of a specialization callee is the call on the object through its call operators and surrogates (`specialization_callee_invocable`).
   Still residue: conversion functions declared in a base class.
+- 2026-12-06 — Phase 18, stage [scalar-trait](plan.md#scalar-trait): `reference_constructs_from_temporary` between two different scalar types is computed, and is no longer residue.
+  `standardConversion` gives the promotion or conversion of [conv.prom] to [conv.bool] from one scalar type to another, and the trait is true when there is one and the reference binds a converted initializer.
+  The fragment gained the three standard floating-point types for it, as types with a category and no values.
+  Still residue for this trait: two different pointer types, which need a pointer or qualification conversion, and the two spellings `unsigned` and `unsigned int` of one type, which the table lists separately.
 
 ---
 
@@ -929,6 +947,13 @@ A reference that extends a temporary's lifetime owns it under this definition an
 - 2026-12-04 — Stage lending-warrant landed.
   The first fact of the warrant is the definition turned round, as the model document said: the owner fails `outlivesOn` exactly where its destructor reaches the referent.
   It fails nowhere else: assigning over an `Owner` copies the pointer and deletes nothing, the leak a real `unique_ptr` does not have, because the model's assignment is the implicit one.
+- 2026-12-06 — Phase 18, stage [loan-term](plan.md#loan-term-stage): `owns` orders the derived books.
+  A holder whose destruction reaches its referent gives its name back after that destruction, so the `unique_ptr` shape claimed as lending destroys its referent under its own loan (`false_claim_books_a_loan`).
+  Owning is what makes the false claim show in the books.
+- 2026-12-06 — Phase 18, stage [shared-owners](plan.md#shared-owners-stage): shared owners are in the fragment, on the author's account, with the definition unchanged.
+  The count owns the pointee; a `shared_ptr` owns the count and the pointee when it is the last and owns neither otherwise (`shared_owner_reach`, `count_owns`).
+  So the word for joint owning is not needed: the count is one owner, and each `shared_ptr`'s `reach` depends on the state.
+  Read as what a destructor always destroys, the type `shared_ptr` owns only itself and its member, and the count's type owns the pointee.
 
 ---
 
@@ -1012,6 +1037,9 @@ A const pointer object with sugar is how compilers implement one, and it would m
   An extended temporary joins the innermost block at the binding, so it is destroyed with the reference and in reverse order with the block's objects; the binding keeps no record of it.
   A reference parameter is a named reference of the callee's block, bound in the caller.
   A returned reference is bound before the callee's block ends and read after, so one to a local comes back referring to nothing.
+- 2026-12-06 — Phase 18, stage [extension-paths](plan.md#extension-paths): `MemberRef` gained `temporary`, the temporary a reference member of a temporary aggregate was bound to.
+  The binding still has no object, and the temporary is still an object of the full-expression; the field is what lets extension find it when the aggregate is extended.
+  A temporary aggregate is created as `Op.varRefs` creates its aggregate, members bound first.
 
 ---
 
@@ -1050,6 +1078,11 @@ A theorem that holds without lifetime extension, or needs it, should say so by w
   A temporary that passes through a function, `std::move` or one that returns its parameter, is extended by nothing (`moved_temporary_dangles`, `passed_through_dangles`).
   And the return statement refuses a temporary and accepts a local, which dangles the same (`returned_temporary`).
   Not modelled: the recursive extension of a temporary bound to a reference member of a temporary aggregate, and the contexts of [class.temporary]/7 to /10.
+- 2026-12-06 — Phase 18, stage [extension-paths](plan.md#extension-paths) landed: three more constructors of `Special`, `forRangeInitializer` ([class.temporary]/7), `structuredBindingTemporaries` (/10) and `backingArray` ([dcl.init.list]/6).
+  `Site` has eleven constructors: `forRange` and `structuredBinding`, which extend, and `temporaryAggregate`, which leaves a temporary with the temporary aggregate holding the reference (`Fate.withHolder`).
+  The fate is still a function of the site alone (`Reference.fates`).
+  The recursion through a reference member is not a constructor of `Special`: it is a note, and a run that uses it records lifetime extension once.
+  Of what the last entry left out, only the expansion statements of [class.temporary]/8 and /9 remain.
 
 ---
 
@@ -1086,6 +1119,19 @@ The shape is `initialization-profile`'s, with P4222R3 and P4416R0 as two rule se
   Emitted cases for the trait: Clang 18 has no `__reference_constructs_from_temporary`, so a case would fail there for want of the builtin and not as a finding, and the default compilers of `make differential` include it.
   The trait between two different scalar types is left to the oracle, as `is_convertible` is.
   A trace with a class that converts, where the machine would run the conversion: the lend that converts spells the conversion as the temporary it makes.
+- 2026-12-06 — Phase 18, stage [scalar-trait](plan.md#scalar-trait): the trait between two different scalar types is no longer left to the oracle.
+  `Program.referenceConstructsFromTemporary` asks `standardConversion`, so `const long&` from `int` is true and from `long&` false (`scalar_conversion_binds_temporary`).
+  `trait_matches_machine` compares the trait with the machine on 81 pairings of `int`, `long` and `bool` as `const D&`, `D&` and `D&&` against a prvalue, an lvalue and an xvalue: the trait is true exactly when the machine's binding extends a temporary.
+  The machine does not ask the trait: it binds the initializer as written and, when that is ill-formed, the converted initializer, the order of the bullets of [dcl.init.ref]/5.
+  The refusal test's verdicts in `Proxy` are unchanged, since none of its lends is between two scalar types.
+- 2026-12-06 — Phase 18, stage [loan-term](plan.md#loan-term-stage): the lends are booked by the machine (`derived_proxy_books`).
+  The four accepted hazards do not balance and the two refused lends free of the hazard do, as booked by hand.
+  The value result that is itself a handle fails for another reason than by hand, a read by a name that holds nothing, since the books do not see inside the call that destroys the referent.
+- 2026-12-06 — Phase 18, stage [lending-differential](plan.md#lending-differential): the trait's cases owed on 2026-12-04 are emitted.
+  Each is `static_assert(__reference_constructs_from_temporary(T, U) == b)` with `b` what `Program.referenceConstructsFromTemporary` computes over `Program.temporaryProgram`, in `Overload/Object/ReferenceEmit.lean`.
+  There are 218: `const D&`, `D&` and `D&&` against `S`, `S&` and `S&&` for `D` and `S` among `int`, `long`, `bool` and `double`, two pointers to `bool`, and the converting constructor and the two conversion functions of phase 17 from each category.
+  GCC 15 and 16 and Clang 21 and 23 agree with the model on all 218.
+  Clang 18 still lacks the builtin, and a run with it fails every trait case for that reason; the cases are not listed as known for it, since that is no finding, and the compilers phase 18 names, the CI pins among them, all have it.
 
 ---
 
@@ -1146,13 +1192,17 @@ Saying it costs nothing and turns the ledger's disagreement into a result.
   A right is a capability with one holder and is still not copied.
   `Imbalance.returnedWhileIssued` is gone.
   Decided by the author.
+- 2026-12-06 — Phase 18, stage [loan-term](plan.md#loan-term-stage): the books are computed from a run, in `Overload/Lending/LoanTerm.lean`, and the hand-booked traces here are the check on them (see [loan-term](#loan-term)).
+  The quarantine extends to that module: it imports the ledger, and nothing imports it.
+  The trace of `copied_immunity_is_one_loan` became the definition `copiedImmunity`, so that it can be checked with the others.
+  Derived, a copied model handle still does not balance, for a duplicated right, and a moved one does: a move hands the right on (`handle_term_ends_with_last_name`).
 
 ---
 
 ## loan-term
 
 **Question:** What is a loan in a state of the machine, so that its term can be read off a run instead of written by hand?
-**Status:** DECIDED 6 December 2026, not yet built.
+**Status:** DECIDED 6 December 2026.
 **Decision:** A loan is a pair of a holder and a referent.
 The holder is an object of a type claimed to lend, `Lending.warrant`, whose pointer member points into the referent, or a binding that refers to it.
 Holders with the same pointer value are names of one loan, the third reading of [loan-ledger](#loan-ledger) as a definition.
@@ -1174,13 +1224,49 @@ The end on move is the author's, over the proposal that only destruction or over
   Nothing is built.
 - 2026-12-06 — A consequence for stage loan-term: the machine does not tell a move from a copy for a trivially copyable handle, since both are `Op.assign`.
   `derive` needs the source's value category, from the trace or an annotation on the operation, to end a name on a move.
+- 2026-12-06 — Built, as [stage loan-term](plan.md#loan-term-stage), in `Overload/Lending/LoanTerm.lean`, which imports the ledger and is imported by nothing but the root of the lending side.
+  `Ledger.Loan.of` reads the loans off a state, and `Ledger.derive` posts what each operation realizes; the ledger audits them unchanged.
+  A name is an object of a claimed type through its pointer member, a reference declared at block scope, a reference member, or a pointer name of the trace that stands for a handle.
+  The last is not in the decision: the hand-booked traces keep their handles in pointer names, as `Proxy` does, and the machine gives a pointer name a pointee type and no declared type.
+  So a trace says which of its pointer names are handles and what they refer to (`Handles`), the declaration `optional<const int&> h` that the trace's spelling lost; for a lend of `Proxy` it is the lend's target.
+  Nothing else about a loan is told.
+- 2026-12-06 — How a move is told from a copy.
+  A booked run is a list of `Act`, an operation and a flag that its source is an xvalue, and the machine runs the operation alone, so `Op.assign` and the Standard side are unchanged.
+  A move gives back the source's name and leaves the source idle, holding the pointer and naming nothing, until its pointer changes.
+  `Loan.of` takes the idle holders, since a state alone cannot show them (`handle_term_ends_with_last_name`).
+- 2026-12-06 — Where the run does not decide, `derive` follows rules stated in the module.
+  A pointer name has no lifetime in the machine, so its hold ends after its last use in the trace, the earliest point the handle it stands for could be destroyed without changing the run.
+  A hold is not ended by its pointer becoming invalid: a pointer into released storage still names the loan it was, which is how a destruction under a loan is seen at all.
+  Within one operation, names that end are given back before the objects it destroys, except a holder whose destruction reaches its referent, which gives it back after; `Lending.owns` decides which.
+  The run's outermost block is ended after the trace, so that what the trace leaves alive is destroyed.
+- 2026-12-06 — The provenance of a read or a write, ruled for this stage.
+  It is booked to the name the pointer was loaded from: the handle it is, the holder whose pointer member it was loaded from, the reference it was taken from, or, for a call's result, the first argument that holds the pointer value the call returns.
+  A write through a pointer loaded from no name is the owner's, a `change` of the complete object written.
+  The first argument wins when two hold the value; no trace of the phase has two.
+- 2026-12-06 — Results.
+  On the twelve hand-booked traces of the ledger the derived books balance exactly when the hand-written ones do (`derived_books_agree`), and the reason agrees on eleven.
+  The twelfth is the value result that is itself a handle: booked by hand as destroyed under a loan, derived as a read by a name that holds nothing (`derived_reasons`).
+  `derive` steps the operations of the trace and does not see inside a call, and the callee's pointer comes back already invalid, so the handle never names a loan.
+  The four lends both rules accept that reach the hazard do not balance, and the loan to a parameter and the lent unit do (`derived_proxy_books`).
+  A loan through two copies of the handle is out until the last is destroyed or overwritten, and a move ends it with the destination while the source is alive and holds the pointer (`handle_term_ends_with_last_name`).
+  A binding's loan is out while the binding is, and an extended temporary is given back and then destroyed at the end of its reference's block (`binding_term_is_reference_lifetime`, `extended_temporary_term`).
+  The `unique_ptr` shape claimed as lending destroys its referent under its own loan, and unclaimed it books no loan and balances (`false_claim_books_a_loan`).
+- 2026-12-06 — A finding.
+  A reference read from a handle is booked to the handle, so a read through it after the handle is destroyed is refused as a read by a name that holds nothing, though the run is defined and the warrant's first fact is that it is (`loaded_read_outlives_its_name`).
+  Counting the reference as a name of its own would make it a copy, which for a mutable loan duplicates a right.
+  So the ledger's reading and the warrant disagree about what a reference read from a lender is: to the warrant another name of the loan, to the ledger an action of the name it came from.
+- 2026-12-06 — Phase 18, stage [shared-owners](plan.md#shared-owners-stage).
+  `derive` learns `Op.addTo` as a write and sees through `Op.ifZero` to the operation it guards.
+  The rule that a holder whose destruction reaches its referent gives its name back after that destruction asks `owns` in the state before the operation.
+  For two copies of a `shared_ptr` ended by one operation, neither is the last in that state, so both give back first and the books balance; ended one at a time, the last gives back after and they do not (`shared_copy_is_a_loan`).
+  The rule is right for a single holder and does not see that a shared owner's reach changes within the operation.
 
 ---
 
 ## lifetime-extension-reach
 
 **Question:** Which paths and contexts of lifetime extension come into the model without an expression language, and how is a backing array modelled without arrays of class type?
-**Status:** DECIDED 6 December 2026, not yet built.
+**Status:** DECIDED 6 December 2026.
 **Decision:** Of the paths in [class.temporary]/6, the subobject already modelled (`RefInit.sub`), a direct base, and a cast that does not use a user-defined conversion; recursion through a reference member of a temporary aggregate, per the note to that paragraph.
 Not subscripting, `.*`, the conditional or the comma.
 Of the contexts, the range-based `for` ([class.temporary]/7) and the structured binding (/10), as two `Reference.Site`s.
@@ -1194,13 +1280,30 @@ A class with one member per element is the nearest shape without arrays of class
 - 2026-12-05 — Raised with the draft of [phase 18](plan.md#phase-18-the-term-of-a-loan).
 - 2026-12-06 — Decided, in an interview with the author, one entry at a time.
   Nothing is built.
+- 2026-12-06 — Stage [extension-paths](plan.md#extension-paths) landed, in `Overload/Object/Temporaries.lean` with the machinery in `Machine.lean`.
+  The two paths are `RefInit.base`, the leading element `i` of a class glvalue, and `RefInit.cast`, a `static_cast` to a reference type that binds its operand directly, so that a cast to a base is a base and then a cast.
+  The recursion needed a site the plan did not name: a temporary aggregate's member is bound at `Site.temporaryAggregate`, whose fate, `Fate.withHolder`, leaves the member's temporary with the aggregate, and `MemberRef.temporary` records which temporary that is.
+  Extension is `extendTemporary`, which moves the temporary and every temporary its members hold, recursively, into the block; so a temporary aggregate that is not extended takes its member's temporary with it at the end of the full-expression (`reference_member_extends_recursively`).
+  `RefInit.aggregate` has one reference member: a list of initializers would make `RefInit` a nested inductive, and the induction in `glvalue_agrees` would no longer be an ordinary one.
+  The backing array is `Op.initList`, and the handle's pointer points to the array and not to its first element, since the model has no pointer arithmetic and reaches element `i` as member `i`.
+  The returned case is `Op.returnList`, a return statement that initializes a result object through a pointer: the Standard does not say in so many words that the array is not extended there, and the model reads [stmt.return]/5, under which it is a temporary of the return statement's full-expression and ends with it.
+  `Op.forRange` extends every temporary of its full-expression, bound to the range reference or not, which is what /7 says.
+  `Op.structuredBinding` is the ref-qualified form over a class with no bases; the tuple-like case, whose `get` calls are what /10 was written for, needs calls returning class objects, and is not modelled.
+  What /10 then says in the model is that the declaration ends its own full-expression (`structured_binding_temporaries_end`).
+  Three rules joined `Special`: `forRangeInitializer`, `structuredBindingTemporaries` and `backingArray`.
+  Beside the plan's five theorems, `base_of_temporary_extends_whole`.
+- 2026-12-06 — Phase 18, stage [lending-differential](plan.md#lending-differential): the paths and contexts are emitted with constant evaluation as the oracle, in `Overload/Object/ReferenceEmit.lean`.
+  The backing array as a class with one member per element is not what a compiler sees, so the case spells it with `std::initializer_list<int>` and reads element 1 through `begin()`: GCC 15 and 16 and Clang 21 and 23 agree that it is extended for a variable and dangles when returned from a function.
+  The recursion through a reference member, the cast, the base, the range-based `for` and the structured binding agree on all four, and so does each hazard: a read after the extended temporary's block ends, or through a reference the path does not extend, is rejected.
+  The range-based `for` is spelled over `P` given `begin` and `end`, since `pass(1)` is not a range, and needs C++23's P2718R0, which GCC 15 and Clang 19 implement.
+  The disagreements are in the rules beside extension: GCC accepts a reference member bound to a temporary in a mem-initializer and in a default member initializer, which [class.base.init]/8 and /13 make ill-formed (`findings.md`).
 
 ---
 
 ## shared-owners
 
 **Question:** What is a shared owner under the definition of owning as the destructor's reach?
-**Status:** DECIDED 6 December 2026, not yet built.
+**Status:** DECIDED 6 December 2026, built 6 December 2026.
 **Decision:** The author's account in the log of [owning-definition](#owning-definition), built.
 `Shared.count` is a model class with a counter and a pointer to the pointee, and its destructor deletes the pointee.
 A `shared_ptr` is a handle onto the count: its copy increments the counter, and its destructor decrements it and destroys the count at zero, per [util.smartptr.shared.dest]/1 and /2.
@@ -1219,13 +1322,38 @@ Whether a `shared_ptr` lends is a result to find and not a premise: a reference 
   Nothing is built.
 - 2026-12-06 — A consequence: [loan-term](#loan-term) derives books only for claimed types, so without the claim a `shared_ptr` copy is booked as nothing.
   The stage runs both bookings and compares them.
+- 2026-12-06 — Built, as [stage shared-owners](plan.md#shared-owners-stage), in `Overload/Lending/Shared.lean`, with the booked runs in `Overload/Lending/LoanTerm.lean`.
+  The machine had no conditional and no arithmetic, and a destructor body is the same trace on every run, so it could not delete the count at zero alone.
+  Two operations came in on the Standard side: `Op.addTo`, `*p += k;` ([expr.assign]/6), and `Op.ifZero`, `if (v == 0) op` ([stmt.if]/1), which guards one operation.
+  `exec` runs the guarded operation as a trace would, so that a guarded `delete` runs the count's destructor body.
+  Neither has a relation form, and the profile checker of `P4222` passes both by.
+  The release is `if (--k->n == 0) delete k;`, read off the counter in the state, and no trace is written knowing which copy is the last.
+- 2026-12-06 — The shapes.
+  `Count` holds a counter, a pointer to the pointee and `Count* self`, a pointer to itself; `SharedPtr` holds a `const Count*`.
+  The copy is the model function `share` on a value-initialized `SharedPtr`, since the model's constructors take no arguments and `Op.assign` is the implicit copy; the copy assignment and the move are model functions too.
+  An empty `shared_ptr` is out: its destructor would need a second conditional, on a null pointer, and no run here destroys one.
+- 2026-12-06 — How the count is booked as its own owner.
+  A `shared_ptr` reaches the count through a pointer to `const`, so it is a read-only name and its copies are names of one immunity.
+  The counter is changed only through `self`, the count's own pointer to itself, inside the bodies of the copy and the destructor, and `derive` does not step into a body, so the changes post no entry (`count_updates_are_the_owners`).
+  Written into the trace, the change through `self` is booked to no name, as the owner's `change` of the count, and refused as a change under loan; through the `shared_ptr`'s pointer it is a write under an immunity, and ill-formed C++, which the machine runs because its member access does not carry the `const` of the pointer.
+  So the count's books balance because its changes are hidden in bodies the books do not open: the ledger reads a read-only loan as a promise that the object keeps its value, and the counter is part of the count's value.
+- 2026-12-06 — Results.
+  The reach of a `shared_ptr` with a copy beside it is itself and its member, the last one's contains the count and the pointee, and the count's contains the pointee (`shared_owner_reach`); the counter reads 1, 2 and 1 as a copy is made and destroyed (`destruction_decrements`).
+  `owns`, unchanged, says the count owns the pointee as the `unique_ptr` shape does, and a `shared_ptr` that is not the last owns neither (`count_owns`).
+  Of the three facts, a `shared_ptr` keeps the second and the third, and the first only while it is not the last: a reference read through the only one does not outlive its destruction or its assignment, and survives a move (`shared_ptr_warrant`).
+  Booked with the claim, the first `shared_ptr` is lent the count read-only and a copy is another name of that loan, given back when it is destroyed; the last copy's destruction destroys the count under its own loan and the books do not balance, as for the `unique_ptr` shape claimed (`shared_copy_is_a_loan`).
+  When the last two copies end in one operation the claimed books balance, because [loan-term](#loan-term) asks `owns` in the state before the operation, where neither is the last.
+  Without the claim every run balances and nothing is lent.
+- 2026-12-06 — The answer to whether a `shared_ptr` lends.
+  Under the warrant as stated, no: its type cannot make the claim truly, since the first fact fails at the last copy.
+  A `shared_ptr` lends while another copy holds the count and owns when it is the last, and which it is is a fact of the state and not of the type.
 
 ---
 
 ## warrant-induction
 
 **Question:** Over which runs is the warrant's first fact stated, so that it is a theorem by induction and not a `decide` over three traces?
-**Status:** DECIDED 6 December 2026, not yet built.
+**Status:** DECIDED 6 December 2026, built 6 December 2026.
 **Decision:** Over every trace of a grammar: make a handle from an lvalue, copy it, assign one to another, move from it, read through it, destroy it, interleaved with operations that name neither the referent nor its storage.
 The invariant is that the referent is alive and every pointer member of a handle points to it or is null.
 Each operation the grammar allows has a frame lemma that `step` preserves the invariant.
@@ -1241,3 +1369,12 @@ If a frame lemma resists, the operation leaves the grammar, the theorem's docstr
 - 2026-12-05 — Raised with the draft of [phase 18](plan.md#phase-18-the-term-of-a-loan).
 - 2026-12-06 — Decided, in an interview with the author, one entry at a time.
   Nothing is built.
+- 2026-12-06 — Built, in `Overload/Lending/EveryRun.lean`: `handle_outlives_every_run` and `owner_fails_some_run`.
+  The grammar is `allowed`, a predicate on single operations, with the pointer names the handle side writes fixed by `handleNames` (`w`, `c`, their addresses and member pointers, and `get`'s own `w` and `pp`); every other pointer name is a loan's or the referent's `x`.
+  Its operations: `Op.var` of a `Handle` default- or value-initialized or of an `int`; `Op.addr`, `Op.member` and `Op.assign` with a handle-side name for the result or the destination; `Op.loadPtr` into a loan; `Op.storePtr` of a loan or of `x`; `Op.nullPtr`; `Op.read` through any pointer; `Op.call` of `get` into a loan from a handle-side name; `Op.beginBlock` and `Op.endBlock`.
+  The handle's operations are fragments of it in `Grammar`: make, copy, assign, move, read through `get`, and destroy at the block's end.
+  The invariant is as decided, with the loans added: every loan, every pointer named outside `handleNames`, points to the referent or is null, and the handle side's pointers point anywhere else; the rest is bookkeeping, that no other object is in the referent's region and no name, block or replacement link reaches it.
+  Every frame lemma was proved, and no operation was dropped because one resisted.
+  Out of the grammar, because the invariant fails across the operation or does not speak of it: the operations that end a lifetime or reuse storage but a block's end, a write through any pointer, a handle onto an object other than the referent, calls of other functions, and references.
+  The last but one narrows "assign one to another": an assignment is from a handle holding the referent or nothing, where `Warrant.keeps` assigns from a handle onto a second object.
+  The statement is over `run` of `fresh "x" 7` and the trace, and asks of the state it reaches that a read through any loan that is not null is defined and reads 7.

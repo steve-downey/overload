@@ -7,6 +7,7 @@ import Overload.Object.State
 import Overload.Object.Machine
 import Overload.Object.Access
 import Overload.Object.Relations
+import Overload.Object.ReferenceRelations
 import Overload.Object.Launder
 import Overload.Object.Profile
 import Overload.Object.P4222
@@ -18,6 +19,7 @@ import Overload.Object.Pointers
 import Overload.Object.References
 import Overload.Object.Temporaries
 import Overload.Object.Emit
+import Overload.Object.ReferenceEmit
 
 /-!
 # The object model

@@ -33,12 +33,16 @@ private def cInt : Ty := .named "int"
 #guard !(Ty.named "void").isClass
 #guard (Ty.fn' [cInt] cInt).isFunction
 #guard (Ty.named "void").isVoid
+#guard (Ty.const (.named "double")).isFloatingPoint
+#guard !(Ty.named "double").isClass
+#guard !cInt.isFloatingPoint
 
 -- Exactly one primary category holds.
 #guard cInt.primaryCategory == some .integral
 #guard (Ty.const (.ptr cInt)).primaryCategory == some .pointer
 #guard (Ty.fn' [] cInt).primaryCategory == some .function
 #guard (Ty.named "auto").primaryCategory == none
+#guard (Ty.named "long double").primaryCategory == some .floatingPoint
 
 -- Composite categories.
 #guard (Ty.lref cInt).isReference
@@ -48,6 +52,8 @@ private def cInt : Ty := .named "int"
 #guard cA.isObject
 #guard (Ty.ptr cA).isScalar
 #guard !cA.isScalar
+#guard (Ty.named "float").isScalar
+#guard (Ty.named "float").isFundamental
 #guard (Ty.named "void").isFundamental
 #guard !cA.isFundamental
 #guard cA.isCompound

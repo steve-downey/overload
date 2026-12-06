@@ -60,17 +60,44 @@ private def traitsAgree (cs : List Case) : Bool :=
 #guard traitsAgree Typeclass.Emit.cases
 #guard lookupsAgree Typeclass.Emit.cases
 
--- Names are unique across both lists, so the emitted files do not collide.
-#guard ((cases ++ Typeclass.Emit.cases ++ Object.Emit.harnessCases).map (·.name)).eraseDups.length ==
-  (cases ++ Typeclass.Emit.cases ++ Object.Emit.harnessCases).length
+-- Names are unique across every list, so the emitted files do not collide.
+#guard ((cases ++ Typeclass.Emit.cases ++ Object.Emit.harnessCases ++ Object.ReferenceEmit.harnessCases).map
+  (·.name)).eraseDups.length ==
+  (cases ++ Typeclass.Emit.cases ++ Object.Emit.harnessCases ++ Object.ReferenceEmit.harnessCases).length
 
 -- The object model's cases: the emitted expectation is the machine's.
 #guard Object.Emit.cases.all fun oc =>
   oc.case.wellFormed == ((Object.Machine.run oc.model oc.trace) matches .defined _)
-#guard Object.Emit.cases.length == 22
+#guard Object.Emit.cases.length == 23
 -- The const cases are not emitted but their expectations still match the machine.
 #guard Object.Emit.constCases.all fun oc =>
   oc.case.wellFormed == ((Object.Machine.run oc.model oc.trace) matches .defined _)
+
+-- References, temporaries and extension: the emitted expectation is the
+-- machine's, and the value the `static_assert` compares with is the value
+-- the run read.
+#guard Object.ReferenceEmit.cases.all fun oc =>
+  oc.case.wellFormed == ((Object.Machine.run oc.model oc.trace) matches .defined _)
+#guard Object.ReferenceEmit.cases.all fun oc =>
+  match oc.case.query with
+  | .raw cpp _ =>
+    (cpp.splitOn s!"static_assert(f() == {Object.ReferenceEmit.resultOf oc.model oc.trace (some "v")});").length == 2
+  | _ => false
+#guard Object.ReferenceEmit.referenceCases.length == 25
+#guard Object.ReferenceEmit.temporaryCases.length == 32
+#guard (Object.ReferenceEmit.cases.filter (·.case.wellFormed)).length == 24
+-- The trait: every emitted answer is what `referenceConstructsFromTemporary`
+-- computes, and every pair asked is answered, so none was dropped as soft.
+#guard Object.ReferenceEmit.traitCases.all fun tc =>
+  Program.temporaryProgram.referenceConstructsFromTemporary tc.target tc.source == .ok tc.expected &&
+  match tc.case.query with
+  | .raw cpp true =>
+    (cpp.splitOn s!"static_assert(__reference_constructs_from_temporary({ty tc.target}, {ty tc.source}) == {tc.expected});").length == 2
+  | _ => false
+#guard Object.ReferenceEmit.traitCases.length ==
+  (Object.ReferenceEmit.scalarPairs ++ Object.ReferenceEmit.classPairs).length
+#guard Object.ReferenceEmit.traitCases.length == 218
+#guard (Object.ReferenceEmit.traitCases.filter (·.expected)).length == 96
 
 -- The first line carries the expectation the harness reads.
 #guard (render draftDeductCall3_rvalue).startsWith "// expect: well-formed\n"

@@ -174,6 +174,16 @@ def destroyRecreateBlockExit : ObjectCase :=
      .addr "p3" "e", .member "pe" "p3" 0, .read "v" "pe", .endBlock]
     "  int v;\n  {\n    E e{1};\n    std::destroy_at(&e);\n    std::construct_at(&e, 2);\n    v = e.e;\n  }\n  return v;\n" 2
 
+/-- `{ int x = 1; std::destroy_at(&x); }`: the block's exit destroys
+`x` again ([stmt.dcl]/2). `int` has no destructor, so [basic.life]/11,
+which makes the implicit destructor call undefined when no object of
+the original type is there, does not apply, and [class.dtor]/18 is about
+destructors. No sentence makes it undefined, and the machine runs it. -/
+def scalarDestroyedAtBlockExit : ObjectCase :=
+  mk "object_scalar_destroyed_at_block_exit" "basic.life#11"
+    [.beginBlock, .var "x" int (.scalar 1), .addr "p" "x", .destroy "p", .endBlock]
+    "  {\n    int x = 1;\n    std::destroy_at(&x);\n  }\n  return 0;\n" 0
+
 /-- `int* p = new int; int v = *p; delete p;`: dynamic storage is
 indeterminate. -/
 def newIntUninit : ObjectCase :=
@@ -302,7 +312,7 @@ def cases : List ObjectCase :=
   [ uninitRead, assignedBeforeRead, valueInitZero, userCtorLeavesMember
   , unionInactiveRead, unionAssignmentActivates
   , destroyThenRead, doubleDestroy, transparentReplacement
-  , implicitDestructor, destroyRecreateBlockExit
+  , implicitDestructor, destroyRecreateBlockExit, scalarDestroyedAtBlockExit
   , newIntUninit, newIntInit
   , launderBase true, launderBase false
   , unionInitializedInactiveRead, baseDestroyedReplacedComplete, calleeDestroys

@@ -79,9 +79,10 @@ Constant arguments are structural values, trees with decidable equality, and tha
 
 `Overload/Types.lean`: the type categories of [basic.types] on the fragment, and the structural type traits as queries.
 `integerTypes` is the fragment's integer types with their ranges under LP64 (`decisions.md#integer-widths`) and `representable` whether a type holds a value.
+`floatingTypes` is the three standard floating-point types, named so that a conversion between arithmetic types can be; nothing reads a floating-point value, and the object model's scalars stay its integer types.
 `Ty.concrete` is a ground type the fragment can spell.
-The primary categories, `isVoid`, `isIntegral`, `isPointer`, `isLvalueReference`, `isRvalueReference`, `isClass`, `isFunction`, each look through a top-level `const`; `Ty.primaryCategory` names the one that holds, and `primary_category_unique` proves that exactly one does of every concrete type ([meta.unary.cat]/3).
-The composite categories follow [basic.types.general]/6 and /7: `isObject`, `isScalar`, `isReference`, `isCompound`, `isFundamental`; `isConst` is top-level only.
+The primary categories, `isVoid`, `isIntegral`, `isFloatingPoint`, `isPointer`, `isLvalueReference`, `isRvalueReference`, `isClass`, `isFunction`, each look through a top-level `const`; `Ty.primaryCategory` names the one that holds, and `primary_category_unique` proves that exactly one does of every concrete type ([meta.unary.cat]/3).
+The composite categories follow [basic.types.general]/6 and /7: `isObject`, `isArithmetic`, `isScalar`, `isReference`, `isCompound`, `isFundamental`; `isConst` is top-level only.
 `removeConst`, `removeReference`, `stripCvref` and `addLvalueReference` are the transformations.
 `Trait` is the queries a constraint can state.
 The structural ones (`Trait.structural`) are answered by `Trait.answer` from the types alone, `soft` for a dependent type or a wrong arity and never `hard` (`Trait.answer_not_hard`); the rest ask about a program's classes and are `Program.trait`'s (`Traits`).
@@ -302,7 +303,8 @@ Beneath them, `implicit_deleted` is the induction over fuel, and seven lemmas fr
 The `is_nothrow_` family is the base trait and the operations the definition invokes known not to throw ([except.spec]/6): the constructor or assignment resolution selects, by `Program.throwing`, and each parameter's initialization, by `initThrowing`; `is_nothrow_convertible` the conversion of [meta.rel]/6; `is_nothrow_invocable` the function type's own specification and its parameters' initializations; `is_nothrow_swappable` `std::swap`'s specification, the move constructor and move assignment non-throwing ([utility.swap]/4), with a program that declares a `swap` of its own left to the oracle.
 `nothrow_destructible_eq`: `is_nothrow_destructible` is `is_destructible` for a program whose destructors carry no `noexcept(false)`.
 `is_invocable` of a function type or a pointer to one checks each argument's conversion sequence.
-The residue (`decisions.md#trait-residue`) answers `soft`: a conversion between two different non-class types, which the fragment's sequences do not form, and `is_invocable` of a class callee, whose call is resolved above the environment, in `Overload/Requires.lean`.
+`reference_constructs_from_temporary` is `Program.referenceConstructsFromTemporary`: between two different scalar types it asks `standardConversion`, whose result is a `ScalarConversion`, one constructor for each promotion and conversion of [conv.prom] to [conv.bool], and is true when one exists and the reference binds a converted initializer (`bindsConverted`); `scalar_conversion_binds_temporary`.
+The residue (`decisions.md#trait-residue`) answers `soft`: a conversion between two different non-class types other than two scalar types, or between two pointer types, which the fragment's sequences do not form, and `is_invocable` of a class callee, whose call is resolved above the environment, in `Overload/Requires.lean`.
 
 ### Requires
 
@@ -543,11 +545,18 @@ Phase 16 of `plan.md` is its charter, and the decisions are `object-model`, `obj
 - `Machine`: `step` for every operation but a call; `call`, which binds the parameters to the arguments' pointer values, runs the body in its own block with its own names on the caller's objects, and reads the returned pointer after that block ends; `exec`, the fuelled run; `run`.
   Read it by its three rules: creation reuses storage (`reuse`, `createObject`, `linkReplacements`), an access needs a live type-accessible object (`deref`, `readThrough`, `writeThrough`), and some storage implicitly creates objects (`implicitlyCreatable`, `pointAt`).
   `defaultInit` and `applyInit` are [dcl.init.general]/5 to /8 on bytes; `activate`, `activateAlone` and `unionActivation` are the union rules; `release` and `endBlock` end durations.
+  `Op.addTo` is `*p += k;` and `Op.ifZero` is `if (v == 0) op`, the machine's one conditional, which guards a single operation; `exec` runs the guarded operation as a trace would, so a guarded `delete` runs the destructor body.
+  They came in for the shared owner, whose destructor deletes the count at zero, and have no relation forms.
 - `Access`: the lvalue-to-rvalue conversion as a relation, one cited constructor per sentence, and `access_iff`, its agreement with `Machine.access`; `readThrough_eq` says a read is indirection then access.
 - `Relations`: the relation forms of the machine's rules, per `decisions.md#spec-style`.
   `Deref` is indirection ([expr.unary.op]/1, [basic.life]/7, [basic.compound]/6) and `Destroy` destruction through a pointer ([class.dtor]/16, /18); `WriteTail` and `Write` are assignment, with the union rule of [class.union.general]/5 as `Write.activated`; `Reuse` is what creating an object does to the objects whose storage it overlaps ([basic.life]/2, /12); `CreateAfter` and `CreateObject` are creation.
   Each has a `_agrees` theorem against the function it transcribes (`destroyThrough`, `writeThrough`, `reuse`, `createObject`), and `deref_shape` and `reuse_shape` say which outcomes are possible.
   The leaves are the executable parts that are definitions and not rules: `pointAt`, `unionActivation`, `reuseState`, `applyInit`.
+- `ReferenceRelations`: the relation forms of the operations that reach an object through another, per `decisions.md#spec-style`.
+  `LoadPointer` and `StorePointer` are the lvalue-to-rvalue conversion of an object of pointer type and assignment to one; `Materialize` is the temporary materialization conversion ([conv.rval]/1); `Glvalue`, over `ConvertedGlvalue`, `ConvertedValue`, `SubobjectGlvalue`, `BaseGlvalue`, `CastGlvalue`, and `TemporaryAggregate` with `HoldMember`, is the glvalue a reference initializer denotes; `BindGlvalue` and `BindRef` are reference binding ([dcl.init.ref]/5, [class.temporary]/6).
+  Each has a `_agrees` theorem against the function it transcribes (`loadThrough`, `storeThrough`, `materialize`, `glvalue`, `bindRef` and the pieces factored out of them).
+  `LoadPtrStep`, `StorePtrStep`, `RefStep`, `TemporaryStep` and `EndFullExpressionStep` are the clauses of `step`, and `pointer_ops_agree`, `binding_ops_agree` and `temporary_ops_agree` their agreement with it.
+  `Behavior.Then` runs a relation after a step that may be erroneous, as `>>=` runs a function; the leaves are `ptr`, `refMemberThrough`, `readThrough`, `Site.fate`, `extendTemporary` and `endBlockPlain`.
 - `Launder`: the theorems about `std::launder` and `std::start_lifetime_as`, each a trace run by `decide`.
   `ptr_launder_6_a`, `_b`, `_c` are [ptr.launder]/6: `b` is undefined because a const complete object is not transparently replaceable, `c` is 5.
   `basic_life_10_follows` and `_name` are [basic.life]/10: the non-const `C` is replaced and the pointer and the name follow; `launder_identity_when_replaceable` says `std::launder` changes nothing then.
@@ -572,7 +581,7 @@ Phase 16 of `plan.md` is its charter, and the decisions are `object-model`, `obj
   The theorems: `stored_pointer_loads`, `value_initialized_is_null`, `uninitialized_pointer`, `release_invalidates_held`, `copy_carries_pointer`, `memcpy_carries_pointer`, `assignment_rebinds`, `owner_deletes`, `handle_deletes_nothing`, `copied_owner_deletes_twice`, `give_then_both_destroyed`.
 - `Reference`: what the language says of references before any state.
   `Cat` is the value category.
-  `Reference.memberAccess` is [expr.ref]/8, `Reference.idExpression` and `Reference.moveEligible` are [expr.prim.id.unqual]/12 and /15, and `Reference.bindsDirectly` is the direct bindings of [dcl.init.ref]/5.
+  `Reference.memberAccess` is [expr.ref]/8, `Reference.idExpression` and `Reference.moveEligible` are [expr.prim.id.unqual]/12 and /15, `Reference.castCategory` is [expr.static.cast]/1, and `Reference.bindsDirectly` is the direct bindings of [dcl.init.ref]/5.
   `Special` lists the rules about references that are cases of their own (`decisions.md#reference-special-cases`), one cited constructor each.
   The theorems hold for every type: `named_rvalue_reads_lvalue`, `reference_member_reads_lvalue`, `reference_member_ignores_holder`, `object_member_follows_holder`, `named_rvalue_does_not_bind_rvalue`, `return_by_name_gives`, `collapse_table`.
   The module is imported by `Storage`, below the state.
@@ -583,15 +592,23 @@ Phase 16 of `plan.md` is its charter, and the decisions are `object-model`, `obj
   The theorems: `reference_is_no_object`, `use_is_use_of_referent`, `assignment_writes_referent`, `reference_member_has_no_layout`, `reference_ends_with_block`, `dangling_reference`, `dangling_reference_member`, `member_binding_ends_with_holder`, `binds_outside_lifetime`, `null_reference`, `direct_binding`, `const_reference_is_a_view`, `reference_member_must_be_bound`, `reference_member_deletes_assignment`, `named_rvalue_does_not_bind_rvalue`, `named_rvalue_binds_lvalue`, `rvalue_member_of_rvalue_reads_lvalue`, `collapsed_declaration`.
 - `Temporaries`: temporary objects and the references bound to them.
   `State.temps` holds the temporaries of the full-expression; `Op.endFullExpression` destroys them, and `Op.temporary` makes one with no reference declared here to bind it.
-  A `RefInit` may be a prvalue, a converted scalar, or a member of another initializer, and `Machine.glvalue` returns the temporary a glvalue was obtained through.
-  `Site` and `Site.fate`, in `Reference`, are the rule of [class.temporary]/6 with its exceptions and the three ill-formed bindings; `Machine.bindRef` applies it.
+  A `RefInit` may be a prvalue, a converted scalar, a member or a direct base of another initializer, a `static_cast` of one to a reference type, or a temporary aggregate whose one reference member is bound to another initializer; `Machine.glvalue` returns the temporary a glvalue was obtained through (`decisions.md#lifetime-extension-reach`).
+  `Site` and `Site.fate`, in `Reference`, are the rule of [class.temporary]/6 with its exceptions, the three ill-formed bindings, the range-based `for` of /7 and the structured binding of /10; `Machine.bindRef` applies it.
+  `Machine.extendTemporary` is extension: the temporary joins the innermost block, and with it every temporary its reference members hold, which `MemberRef.temporary` records for a temporary aggregate (`Site.temporaryAggregate`, `Fate.withHolder`).
+  `Op.forRange` is the range reference, which extends every temporary of its full-expression (`Machine.extendAll`); `Op.structuredBinding` binds the reference `e` and names the elements of what it refers to (`Machine.bindStructured`), then ends the declaration's other temporaries.
+  `Op.initList` declares an `initializer_list`, a model class with a pointer and a length, onto a backing array, a model class with one member per element (`Machine.initListAt`), and extends the array; `Op.returnList` is `return {…};` into a result object, where the array ends with the return statement.
   A function has `refParams` and `retRef`, a constructor `refInits`, the model `refDefaults`.
-  The theorems: `temporary_ends_with_full_expression`, `extended_temporary_persists`, `extended_temporary_ends_with_reference`, `rvalue_reference_extends`, `member_of_temporary_extends_whole`, `converted_binding_is_a_copy`, `moved_temporary_dangles`, `parameter_binding_does_not_extend`, `passed_through_dangles`, `braced_aggregate_extends`, `new_initializer_dangles`, `parenthesized_aggregate_dangles`, `mem_initializer_temporary`, `default_member_initializer_temporary`, `mem_initializer_to_member`, `returned_temporary`.
+  The theorems: `temporary_ends_with_full_expression`, `extended_temporary_persists`, `extended_temporary_ends_with_reference`, `rvalue_reference_extends`, `member_of_temporary_extends_whole`, `converted_binding_is_a_copy`, `moved_temporary_dangles`, `parameter_binding_does_not_extend`, `passed_through_dangles`, `braced_aggregate_extends`, `new_initializer_dangles`, `parenthesized_aggregate_dangles`, `reference_member_extends_recursively`, `cast_extends`, `base_of_temporary_extends_whole`, `backing_array_extends`, `for_range_extends`, `structured_binding_temporaries_end`, `mem_initializer_temporary`, `default_member_initializer_temporary`, `mem_initializer_to_member`, `returned_temporary`.
+  `bindScalar` is the machine's binding of a reference to `VAL<U>` for a scalar `U`, direct and then converted, and `trait_matches_machine` compares it with the trait on every pairing of `scalarTargets` and `scalarSources`.
 - `Functions`: the profile across calls.
   The model's functions include `destroy(C* p)` with a plain parameter, `init(int* p [[must_init]])`, `read_fn [[now_init]]`, `alloc [[ref_to_uninit]]()`, and `reset` and `local`; `bodies` is what the body check says of them, `must_init_works` and `ref_to_uninit_result` the attributes as specified, `callee_destroys_then_destroy`, `callee_destroys_then_read` and `callee_resets` what the caller is not told, `now_init_hole` the declared hole, `dangling_return` the invalidation profile's case.
 - `Emit`: the differential cases, with constant evaluation as the oracle.
   An `ObjectCase` is a trace, the model, and the `Case` the harness compiles: a `constexpr` function that spells the trace and a `static_assert` on it, expected well-formed exactly when `run` gives the trace defined behaviour with no erroneous behaviour ([expr.const.core]/2).
   `harnessCases` joins the emitter's lists in `Tools/Emit.lean`.
+- `ReferenceEmit`: the differential cases for references, temporaries and the trait, in the same shape.
+  `referenceCases` are traces of `References.model` and `temporaryCases` of `Temporaries.model`; `mk` computes both the expectation and the value the `static_assert` compares with from the run (`resultOf`).
+  `traitCases` asserts `__reference_constructs_from_temporary(T, U)` against `Program.referenceConstructsFromTemporary` over `scalarPairs` and `classPairs`, and emits only the pairs the model answers.
+  The module docstring lists what is left out and why.
 
 In C++ terms: `std::launder` is needed exactly when the old object was not transparently replaceable by the new one, a const complete object or a base class subobject; `std::start_lifetime_as` is needed when the bytes of a `T` sit where no operation created a `T`, which `malloc`, the creation of a byte buffer and `memcpy` do and a byte-by-byte store does not; and P4222R3's mark, "initialized memory", neither implies nor is implied by the absence of undefined behaviour, because the Standard's two notions are an object's lifetime and the state of its bytes, and the mark is neither: it survives the death of a const or base-subobject object, it covers a union whole where the Standard has one active member, and it is cleared by the member assignment that gives an aggregate or a union its value.
 
@@ -813,10 +830,27 @@ A `Wrapper` is a class of the model with the function that reads it.
 `Lending.warrant` is the semantic requirement, and `declared claims w` is a claim of it, in the `Claims` of `Overload/Models.lean`.
 `consumer_safe_under_warrant`, `false_warrant_is_the_fault` and `unclaimed_is_refused` are the allocation of fault: the consumer's trace is the same in the first two, and the claim is what differs.
 
+### The first fact over every run
+
+The warrant's first fact for the model's handle, by induction over every trace of a grammar (`Overload/Lending/EveryRun.lean`, `decisions.md#warrant-induction`).
+`allowed` is the grammar, a predicate on single operations, and `handleNames` the pointer names the handle side writes; every other pointer name is a loan.
+`Grammar` has the handle's operations as fragments of it, and `Grammar.keeps_runs` runs a consumer for each way a hold ends.
+`Inv` is the invariant, one frame lemma per operation keeps it (`Inv.var`, `Inv.addr`, `Inv.member`, `Inv.loadPtr`, `Inv.storePtr`, `Inv.nullPtr`, `Inv.assign`, `Inv.read`, `Inv.beginBlock`, `Inv.endBlockPlain`, `Inv.call`), and `Inv.exec` is the induction over `exec`.
+`Outlives g` is the statement for the grammar `g`; `handle_outlives_every_run` proves it for `Handle` and `owner_fails_some_run` refutes it for `Owner` on `ownerRun`.
+
+### Shared owners
+
+A shared owner is a handle onto a count (`Overload/Lending/Shared.lean`, `decisions.md#shared-owners`).
+`Shared.count` is a model class with a counter, a pointer to the pointee and a pointer to itself, and its destructor deletes the pointee; `Shared.sharedPtr` holds a `const Count*`.
+`Shared.model` adds them to `Warrant.model` with the copy `share`, the copy assignment `assignShared`, the move `moveShared` and the read `getShared`; `retain` and `release` are the counter's update, through the count's own `self` pointer, and `release` deletes the count when the counter reads zero.
+`made`, `holder` and `copyOf` build a count, the first `shared_ptr` onto it and a copy; `start`, `twoCopies` and `lastCopy` are the runs the theorems use.
+`shared_owner_reach`, `destruction_decrements` and `count_owns` are owning; `Shared.keeps`, `outlivesOn`, `copyAgreesOn` and `holdsOn` are the warrant's checks on a `shared_ptr`, the only one or with a copy beside it, and `shared_ptr_warrant` their results.
+The booked runs are in `LoanTerm`, below.
+
 ### Proxy
 
 Two rules on types against a dangling read (`Overload/Lending/Proxy.lean`).
-The trait is on the Standard side: `Program.referenceConstructsFromTemporary` in `Overload/Traits.lean`, with `reference_constructs_from_temporary_cases`.
+The trait is on the Standard side: `Program.referenceConstructsFromTemporary` in `Overload/Traits.lean`, with `reference_constructs_from_temporary_cases`, and between scalar types `scalar_conversion_binds_temporary`; `trait_matches_machine` in `Overload/Object/Temporaries.lean` checks it against the machine's binding.
 
 `tested a h` is the type the refusal test asks about for a template argument `a` held as `h`, and `refuses` is the trait on it.
 `refusesOnAccessor` asks the same of what a `Read` yields.
@@ -837,6 +871,21 @@ The entries are written by hand, and `booked_are_the_lends` checks only that the
 
 `ledger_accepts_read_only_loans`, `ledger_refuses_change_under_loan`, `ledger_refuses_destruction_under_loan`, `ledger_states_the_term`, `ledger_accepts_one_mutable_loan`, `ledger_rejects_copied_mutable_loan`, `shared_mutable_has_no_entry`, `copied_immunity_is_one_loan`, `loan_is_out_until_the_last_name`.
 Read each as a statement about this reading of the ledger.
+
+### The term of a loan
+
+The books computed from a run (`Overload/Lending/LoanTerm.lean`), kept apart with the ledger: it imports `Ledger`, and nothing imports it but `Overload/Lending.lean` (`decisions.md#loan-term`).
+A `Name` is a holder and the object its pointer value points to; a `Holder` is a pointer name the trace declares a handle (`Handles`), an object of a type the claims say lends, a reference declared at block scope, or a reference member.
+`names` reads them off a state, `gather` makes names with one pointer value into one `Loan`, and `Loan.of` is the two, less the holders that are idle.
+An `Act` is an operation and whether its source is an xvalue; `acts` lifts a `Trace` and `moveFrom` is a move.
+`Desk.post` runs one operation and posts its entries, `steps` the run inside its outermost block, which it ends after the trace, and `derive` the entries; `derivedImbalance` and `derivedBalances` audit them with the ledger, and `term` is whether a loan of an object is out after each operation.
+The module's docstring states the rules `derive` follows where the run does not decide.
+
+`checked` pairs each hand-booked trace with its handles.
+`derived_books_agree` and `derived_reasons` compare the derived books with the hand-written ones, `derived_copy_read` shows one in full, and `derived_proxy_books` books the lends of `Proxy`.
+`handle_term_ends_with_last_name`, `binding_term_is_reference_lifetime` and `extended_temporary_term` are the term; `false_claim_books_a_loan` and `loaded_read_outlives_its_name` are where the claim and the books meet.
+`shared_copy_is_a_loan` books the shared owner's runs with the claim `sharedClaims` and without, and `count_updates_are_the_owners` shows where the count's updates go, with `retainedBySelf` and `retainedThrough` the copy written into the trace.
+To check a new trace, add it with its handles to `checked`.
 
 ## From theorems to obligations
 
