@@ -348,6 +348,95 @@ def nothrowSwappable (p : Program) (t : Ty) : Subst Bool := do
     let ma ← p.nothrowAssignable (Ty.collapse (.lref obj)) (rref obj)
     return mc && ma
 
+/-! ## Standard conversions between scalar types -/
+
+end Program
+
+/-- The kind of a standard conversion that takes a prvalue of one scalar
+type of the fragment to a prvalue of a different one: the promotions
+and conversions of [conv.prom] to [conv.bool] between arithmetic types,
+and the conversion of a pointer to `bool`. A promotion is excluded from
+the conversions of the same kind ([conv.integral]/4, [conv.double]/3),
+so `bool` and the types of rank below `int` promote to `int`, and
+`float` to `double`. The pointer conversions of [conv.ptr] and the
+qualification conversions are outside the fragment's arithmetic, and
+are not here. -/
+@[specification]
+inductive ScalarConversion where
+  /-- A type of rank below `int`, or `bool`, to `int`. -/
+  | integralPromotion
+  /-- `float` to `double`. -/
+  | floatingPointPromotion
+  /-- An integer type to another, other than to `bool`. -/
+  | integral
+  /-- A standard floating-point type to another. -/
+  | floatingPoint
+  /-- A floating-point type to an integer type other than `bool`, or an
+  integer type to a floating-point type. -/
+  | floatingIntegral
+  /-- An arithmetic or pointer type to `bool`. -/
+  | boolean
+  deriving Repr, DecidableEq, Inhabited
+
+attribute [std rule "conv.prom#2" "conv.prom#7"] ScalarConversion.integralPromotion
+attribute [std rule "conv.fpprom#1"] ScalarConversion.floatingPointPromotion
+attribute [std rule "conv.integral#1.sentence-1" "conv.integral#4"] ScalarConversion.integral
+attribute [std rule "conv.double#1.sentence-2" "conv.double#3"] ScalarConversion.floatingPoint
+attribute [std rule "conv.fpint#1.sentence-1" "conv.fpint#2.sentence-1"] ScalarConversion.floatingIntegral
+attribute [std rule "conv.bool#1.sentence-1" "conv.integral#2.sentence-1"] ScalarConversion.boolean
+
+/-- The integer types of the fragment whose integer conversion rank is
+less than `int`'s ([conv.rank]/1). Under `integer-widths` an `int`
+represents all their values, so each promotes to `int`
+([conv.prom]/2). -/
+def belowIntRank : List String := ["char", "signed char", "unsigned char", "short", "unsigned short"]
+
+/-- One spelling for each scalar type: `unsigned int` and `unsigned` are
+one type, and the fragment's table lists both names. -/
+def Ty.scalarSpelling (t : Ty) : Ty :=
+  match t.stripConst with
+  | .named "unsigned int" => .named "unsigned"
+  | t => t
+
+/-- The standard conversion from a prvalue of scalar type `src` to one of
+the different scalar type `dst`, cv-qualification ignored, if there is
+one: any two different arithmetic types convert, and a pointer converts
+to `bool`. `none` for the same type, for a type that is not scalar, and
+between a pointer and a type that is not `bool`, which takes no single
+standard conversion or a pointer conversion the fragment lacks.
+
+Narrowing ([dcl.init.list]/7) is not asked here. It makes a
+list-initialization ill-formed, and no other; the initializations that
+ask for this conversion are not list-initializations. -/
+@[std rule "conv.prom#2" "conv.prom#7" "conv.fpprom#1" "conv.integral#1.sentence-1" "conv.integral#4"
+  "conv.double#1.sentence-2" "conv.double#3" "conv.fpint#1.sentence-1" "conv.fpint#2.sentence-1"
+  "conv.bool#1.sentence-1"]
+def standardConversion (src dst : Ty) : Option ScalarConversion :=
+  let src := src.scalarSpelling
+  let dst := dst.scalarSpelling
+  if src == dst || !src.isScalar || !dst.isScalar then none
+  else if dst == .named "bool" then some .boolean
+  else if src.isPointer || dst.isPointer then none
+  else
+    match src, dst with
+    | .named a, .named b =>
+      if b == "int" && (a == "bool" || belowIntRank.contains a) then some .integralPromotion
+      else if a == "float" && b == "double" then some .floatingPointPromotion
+      else if isInteger a && isInteger b then some .integral
+      else if isFloating a && isFloating b then some .floatingPoint
+      else some .floatingIntegral
+    | _, _ => none
+
+/-- Whether a reference of type `t` binds the temporary materialized from
+a converted initializer: an lvalue reference to `const` or an rvalue
+reference. An lvalue reference to a type that is not `const` binds no
+converted initializer, and the program is ill-formed
+([dcl.init.ref]/5). -/
+@[std rule "dcl.init.ref#5"]
+def bindsConverted (t : Ty) : Bool := t matches .rref _ || t matches .lref (.const _)
+
+namespace Program
+
 /-! ## A reference bound to a temporary -/
 
 /-- `reference_constructs_from_temporary<T, U>`: `T` is a reference type,
@@ -362,9 +451,20 @@ a prvalue of the constructor's class, and a temporary; through a
 conversion function it is one unless the function's type is a reference,
 when the reference binds what the function returns
 ([dcl.init.ref]/5). The trait reads the declared type of the conversion
-function and nothing of what it returns a reference to. A conversion
-between two different non-class types is outside the fragment's
-sequences and is left to the oracle. -/
+function and nothing of what it returns a reference to.
+
+Between two different scalar types the initializer is not
+reference-compatible, so it is converted to a prvalue of the referenced
+type and the reference binds the temporary materialized from it
+([dcl.init.ref]/5): the trait is true when a standard conversion exists
+(`standardConversion`) and the reference is one that binds a converted
+initializer (`bindsConverted`), whatever the category of `VAL<U>`.
+`const long&` from `int&` binds a temporary; `const long&` from `long&`
+binds directly. The initialization is a direct-initialization by a
+parenthesized expression and not a list-initialization, so narrowing
+does not enter. Two different pointer types, which need a pointer or
+qualification conversion, and a type that is not scalar against one
+that is not a class, are left to the oracle. -/
 @[std rule "meta.unary.prop#5" "dcl.init.ref#5" "class.temporary#6"]
 def referenceConstructsFromTemporary (p : Program) (t u : Ty) : Subst Bool :=
   if !t.isRef || u.isVoid || u.isFunction then .ok false
@@ -373,7 +473,17 @@ def referenceConstructsFromTemporary (p : Program) (t u : Ty) : Subst Bool :=
     let src := a.ty.stripConst
     let dst := t.referred.stripConst
     if !src.isClass && !dst.isClass && src != dst then
-      .soft s!"conversion between {repr src} and {repr dst} is outside the fragment"
+      if !src.isScalar || !dst.isScalar then
+        .soft s!"conversion between {repr src} and {repr dst} is outside the fragment"
+      else
+        match standardConversion src dst with
+        | some _ => .ok (bindsConverted t)
+        | none =>
+          if src.isPointer && dst.isPointer then
+            .soft s!"pointer conversion from {repr src} to {repr dst} is outside the fragment"
+          else if src.scalarSpelling == dst.scalarSpelling then
+            .soft s!"{repr src} and {repr dst} are two spellings of one type"
+          else .ok false
     else
       match p.ics .direct a t with
       | none | some .ambiguous => .ok false
@@ -408,6 +518,29 @@ theorem reference_constructs_from_temporary_cases :
     p.referenceConstructsFromTemporary (.lref (.const (.named "S"))) (.named "T") = .ok true ∧
     p.referenceConstructsFromTemporary (.lref int) (.named "Into") = .ok false ∧
     p.referenceConstructsFromTemporary (.lref (.const int)) (.lref (.named "Makes")) = .ok true := by decide
+
+/-- The trait between two different scalar types. `const long&` binds a
+temporary from an `int` of either category and none from a `long`
+lvalue; `long&` binds no converted initializer and `long&&` binds one.
+The Standard's examples under [dcl.init.ref]/5, `const double& rcd2 = 2;`
+and `double&& rrd3 = i3;`, bind temporaries. A pointer converts to
+`bool`, and an `int` converts to no pointer. -/
+@[std theorem "meta.unary.prop#5" "dcl.init.ref#5"]
+theorem scalar_conversion_binds_temporary :
+    let int : Ty := .named "int"
+    let long : Ty := .named "long"
+    let double : Ty := .named "double"
+    let p := temporaryProgram
+    p.referenceConstructsFromTemporary (.lref (.const long)) int = .ok true ∧
+    p.referenceConstructsFromTemporary (.lref (.const long)) (.lref long) = .ok false ∧
+    p.referenceConstructsFromTemporary (.lref (.const long)) (.lref int) = .ok true ∧
+    p.referenceConstructsFromTemporary (.lref (.const long)) (.rref int) = .ok true ∧
+    p.referenceConstructsFromTemporary (.lref long) (.lref int) = .ok false ∧
+    p.referenceConstructsFromTemporary (.rref long) (.lref int) = .ok true ∧
+    p.referenceConstructsFromTemporary (.lref (.const double)) int = .ok true ∧
+    p.referenceConstructsFromTemporary (.rref double) (.lref int) = .ok true ∧
+    p.referenceConstructsFromTemporary (.lref (.const (.named "bool"))) (.lref (.ptr int)) = .ok true ∧
+    p.referenceConstructsFromTemporary (.lref (.const (.ptr int))) int = .ok false := by decide
 
 /-! ## The program's answer -/
 

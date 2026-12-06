@@ -83,6 +83,8 @@ The agreement theorem is what makes the executable side evidence about the trans
   A step that can be erroneous is followed by a relation through `Behavior.Then`, the relational form of `>>=`, proved to agree with it once for every relation.
   The leaves are `ptr`, `refMemberThrough`, `readThrough`, `Site.fate` and `endBlockPlain`, so the block exit that ends a full-expression is still executable only, with the other block operations.
   Still executable only from phase 17: `assignThrough`, `refMemberThrough`, `bindMembers`, `destructWithin` and the reference clauses of `call` and `construct`.
+- 2026-12-06 — Phase 18, stage [scalar-trait](plan.md#scalar-trait): `standardConversion` is a function with no relation beside it.
+  Its outcome, `ScalarConversion`, is a specification type with one cited constructor per kind of conversion, and the function is a case split on two type names that a relation would restate, as `bindsDirectly` is.
 
 ---
 
@@ -586,6 +588,10 @@ The residue is named so that a constraint written with it is visibly an assumpti
 - 2026-10-26 — Closed.
   Phase 15's specialization-lookup stage keys the member search by type and instantiates the template's declarations for a specialization, so `classCallee` returns the type and `is_invocable` of a specialization callee is the call on the object through its call operators and surrogates (`specialization_callee_invocable`).
   Still residue: conversion functions declared in a base class.
+- 2026-12-06 — Phase 18, stage [scalar-trait](plan.md#scalar-trait): `reference_constructs_from_temporary` between two different scalar types is computed, and is no longer residue.
+  `standardConversion` gives the promotion or conversion of [conv.prom] to [conv.bool] from one scalar type to another, and the trait is true when there is one and the reference binds a converted initializer.
+  The fragment gained the three standard floating-point types for it, as types with a category and no values.
+  Still residue for this trait: two different pointer types, which need a pointer or qualification conversion, and the two spellings `unsigned` and `unsigned int` of one type, which the table lists separately.
 
 ---
 
@@ -1093,6 +1099,11 @@ The shape is `initialization-profile`'s, with P4222R3 and P4416R0 as two rule se
   Emitted cases for the trait: Clang 18 has no `__reference_constructs_from_temporary`, so a case would fail there for want of the builtin and not as a finding, and the default compilers of `make differential` include it.
   The trait between two different scalar types is left to the oracle, as `is_convertible` is.
   A trace with a class that converts, where the machine would run the conversion: the lend that converts spells the conversion as the temporary it makes.
+- 2026-12-06 — Phase 18, stage [scalar-trait](plan.md#scalar-trait): the trait between two different scalar types is no longer left to the oracle.
+  `Program.referenceConstructsFromTemporary` asks `standardConversion`, so `const long&` from `int` is true and from `long&` false (`scalar_conversion_binds_temporary`).
+  `trait_matches_machine` compares the trait with the machine on 81 pairings of `int`, `long` and `bool` as `const D&`, `D&` and `D&&` against a prvalue, an lvalue and an xvalue: the trait is true exactly when the machine's binding extends a temporary.
+  The machine does not ask the trait: it binds the initializer as written and, when that is ill-formed, the converted initializer, the order of the bullets of [dcl.init.ref]/5.
+  The refusal test's verdicts in `Proxy` are unchanged, since none of its lends is between two scalar types.
 
 ---
 
