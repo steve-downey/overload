@@ -1,57 +1,37 @@
 # Obligations
 
-This is the obligations table that [the plan](plan.md#proof-obligations) calls for,
-as harvested so far. Each row is a hypothesis that a proved theorem needs
-and the language does not guarantee. The plan's table holds the
-predictions. This one says what the model found, and where the
-prediction failed. The classes are the plan's: by construction,
-compiler-checked, library-checkable, undiagnosable.
+This is the obligations table that [the plan](plan.md#proof-obligations) calls for, as harvested so far.
+Each row is a hypothesis that a proved theorem needs and the language does not guarantee.
+The plan's table holds the predictions.
+This one says what the model found, and where the prediction failed.
+The classes are the plan's: by construction, compiler-checked, library-checkable, undiagnosable.
 
 Every row of the plan's table has its theorem or its counterexample.
 
 ## Two layers, three overload sets
 
-A typeclass in beman.transpose has two layers, and the rows below say
-which one they are about.
+A typeclass in beman.transpose has two layers, and the rows below say which one they are about.
 
-- The instance is the bundle of operations, and it is the primary
-  interface: an object such as `OptionalFunctorMap<V>` or
-  `optional_applicative_map<V>`, whose members are the typeclass's
-  operations. The lookup variable `functor<T>` or `applicative<T>` names
-  it, and a user calls its members directly: `const auto &app =
-  applicative<std::optional<int>>; app.invoke(f, x, y)`.
-- Each named operation is also an operation object of its own, a
-  secondary interface over the first: `struct fmap_fn` with exactly one
-  `operator()` template, and `inline constexpr fmap_fn fmap{}`. Its
-  `operator()` finds the instance through a trailing `const auto &TC =
-  functor<std::remove_cvref_t<T>>` and is constrained on `TC.fmap(...)`.
-  It is shaped like a customization point object, but it dispatches
-  through the lookup variable, not through argument-dependent lookup or
-  `tag_invoke`.
+- The instance is the bundle of operations, and it is the primary interface: an object such as `OptionalFunctorMap<V>` or `optional_applicative_map<V>`, whose members are the typeclass's operations.
+  The lookup variable `functor<T>` or `applicative<T>` names it, and a user calls its members directly: `const auto &app = applicative<std::optional<int>>; app.invoke(f, x, y)`.
+- Each named operation is also an operation object of its own, a secondary interface over the first: `struct fmap_fn` with exactly one `operator()` template, and `inline constexpr fmap_fn fmap{}`.
+  Its `operator()` finds the instance through a trailing `const auto &TC = functor<std::remove_cvref_t<T>>` and is constrained on `TC.fmap(...)`.
+  It is shaped like a customization point object, but it dispatches through the lookup variable, not through argument-dependent lookup or `tag_invoke`.
 
 A call meets three overload sets, and they have different owners.
 
-- The member call `app.invoke(...)` or `TC.fmap(...)`, on the instance's
-  members, such as `derive_functor`'s constrained `fmap` and `replace`.
-  It is the primary interface, and the operation object's constraint and
-  body are this call. Member lookup finds the members of one class, and
-  argument-dependent lookup does not run for a member call. That overload
-  set belongs to the derivation base and the instance author. The model
-  does not resolve it: it is an atomic constraint, true when the lookup
-  selects an instance. The row for accurate member constraints is what
-  makes that atomic honest
-  ([findings](findings.md#about-the-library)).
-- The call `fmap(f, x)`. Name lookup finds the variable `fmap`, so the
-  candidates are that object's one `operator()`, and nothing else: a
-  variable cannot be overloaded, and argument-dependent lookup adds no
-  candidates when ordinary lookup finds an object. The model resolves this
-  call, with the operation object as its only function template
-  (`fmapObject`). If a typeclass author made `fmap` a function template or
-  an overload set instead, users and argument-dependent lookup could add
-  overloads, and the rows marked for a design with overloads apply.
-- A pinned call, `tc.fmap(f, v)`, on an instance object the caller names
-  in place of the lookup. It is a member call too, and never goes through
-  an operation object.
+- The member call `app.invoke(...)` or `TC.fmap(...)`, on the instance's members, such as `derive_functor`'s constrained `fmap` and `replace`.
+  It is the primary interface, and the operation object's constraint and body are this call.
+  Member lookup finds the members of one class, and argument-dependent lookup does not run for a member call.
+  That overload set belongs to the derivation base and the instance author.
+  The model does not resolve it: it is an atomic constraint, true when the lookup selects an instance.
+  The row for accurate member constraints is what makes that atomic honest ([findings](findings.md#about-the-library)).
+- The call `fmap(f, x)`.
+  Name lookup finds the variable `fmap`, so the candidates are that object's one `operator()`, and nothing else: a variable cannot be overloaded, and argument-dependent lookup adds no candidates when ordinary lookup finds an object.
+  The model resolves this call, with the operation object as its only function template (`fmapObject`).
+  If a typeclass author made `fmap` a function template or an overload set instead, users and argument-dependent lookup could add overloads, and the rows marked for a design with overloads apply.
+- A pinned call, `tc.fmap(f, v)`, on an instance object the caller names in place of the lookup.
+  It is a member call too, and never goes through an operation object.
 
 ## Harvested
 
@@ -82,10 +62,9 @@ A call meets three overload sets, and they have different owners.
 
 ## Beyond the model
 
-The algorithm probes ([probes](probes.md#algorithm-probes)) found three more
-obligations on an algorithm handed an instance. No theorem needs them,
-because the model has one instance per key and no copies or state. They
-are weighed in [the plan](plan.md#algorithm-author-obligations).
+The algorithm probes ([probes](probes.md#algorithm-probes)) found three more obligations on an algorithm handed an instance.
+No theorem needs them, because the model has one instance per key and no copies or state.
+They are weighed in [the plan](plan.md#algorithm-author-obligations).
 
 | Obligation | Owed by | Discharge found |
 |---|---|---|
@@ -95,14 +74,9 @@ are weighed in [the plan](plan.md#algorithm-author-obligations).
 
 ## Semantic requirements
 
-Phase 13 names what a concept requires beyond its constraint, the
-semantic requirements of [res.on.requirements]/1 and the typeclass laws,
-as `Semantic` constants: a slug, a statement in words, a citation where
-the Standard states the kind, and no decision procedure. A theorem that
-needs one states it as a hypothesis, and `#owes` lists the laws in a
-theorem's closure (`Overload.lean`). The headline theorems of lookup,
-`coherence` and `stability`, and `call_stability`, `inheritance_erasure`
-and `superclass_identity`, owe none.
+Phase 13 names what a concept requires beyond its constraint, the semantic requirements of [res.on.requirements]/1 and the typeclass laws, as `Semantic` constants: a slug, a statement in words, a citation where the Standard states the kind, and no decision procedure.
+A theorem that needs one states it as a hypothesis, and `#owes` lists the laws in a theorem's closure (`Overload.lean`).
+The headline theorems of lookup, `coherence` and `stability`, and `call_stability`, `inheritance_erasure` and `superclass_identity`, owe none.
 
 | Requirement | Stated at | Attached to | Owed by |
 |---|---|---|---|
@@ -118,20 +92,12 @@ and `superclass_identity`, owe none.
 | `lending-warrant` | not the Standard: [the plan's phase 17](plan.md#phase-17-owning-and-lending) | a type declared to lend, by a reference template argument or a trait such as `enable_borrowed_range` | `consumer_safe_under_warrant`, `false_warrant_is_the_fault` |
 | `superclass-agreement` | [the plan's inheritance section](plan.md#instance-inheritance), leak 3 | the encoding's Monad concept | `superclass_coherence_owed` |
 
-The lending warrant is the one row here that is about objects and not
-about values. What its author declares: that a reference read from an
-object of the type is good after the object is destroyed, moved from or
-assigned to. Two further facts go with it and need no declaration,
-since a run and the read's type decide them: a copy reads the same
-referent, and an rvalue reads as an lvalue. The first cannot be seen:
-`handle` and `owner` have the same members and the same read and
-differ in a destructor body (`owner_breaks_the_first_fact`). A consumer
-that keeps what it read past the wrapper is correct given the claim and
-reads released storage when the claim is false, and its trace is the
-same either way (`false_warrant_is_the_fault`). Under
-[res.on.requirements]/2 that is a program ill-formed with no diagnostic
-required, laid to whoever supplied the type.
+The lending warrant is the one row here that is about objects and not about values.
+What its author declares: that a reference read from an object of the type is good after the object is destroyed, moved from or assigned to.
+Two further facts go with it and need no declaration, since a run and the read's type decide them: a copy reads the same referent, and an rvalue reads as an lvalue.
+The first cannot be seen: `handle` and `owner` have the same members and the same read and differ in a destructor body (`owner_breaks_the_first_fact`).
+A consumer that keeps what it read past the wrapper is correct given the claim and reads released storage when the claim is false, and its trace is the same either way (`false_warrant_is_the_fault`).
+Under [res.on.requirements]/2 that is a program ill-formed with no diagnostic required, laid to whoever supplied the type.
 
-What the table does not and cannot say is whether any instance keeps a
-law. The model says which theorems would need it to, and which sentence
-makes the omission ill-formed, no diagnostic required.
+What the table does not and cannot say is whether any instance keeps a law.
+The model says which theorems would need it to, and which sentence makes the omission ill-formed, no diagnostic required.
