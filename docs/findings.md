@@ -124,6 +124,32 @@ Disagreements on emitted programs are listed in `differential/known-disagreement
   GCC 13 accepts all four; Clang 18, GCC 15 and Clang 24 reject all four, agreeing with the model, as they do on the same destruction inside a called function (`object_callee_destroys`).
   Listed in `differential/known-disagreements.txt` for GCC 13 only.
 
+- **References, temporaries and the trait agree but for three rules** (6 December 2026, phase 18, [lending-differential](plan.md#lending-differential)).
+  `Overload/Object/ReferenceEmit.lean` emits 57 traces of `References.model` and `Temporaries.model` with constant evaluation as the oracle, and 218 `static_assert`s on `__reference_constructs_from_temporary`, each expectation computed by the model.
+  GCC 15 and 16 and Clang 21 and 23 agree on all 218 trait cases and on 54 of the 57 traces, the backing array of an `initializer_list`, the recursion through a reference member, the range-based `for` and the structured binding among them, with every hazard rejected.
+  The three that do not are below, and listed in `differential/known-disagreements.txt`.
+
+- **GCC accepts a reference member bound to a temporary in a constructor** (6 December 2026).
+  `temporary_mem_initializer.cpp` is `A() : v(42) {}` for a member `const int& v`, and `temporary_default_member_initializer.cpp` is `const int& v = 42;` used by a constructor that does not initialize `v`.
+  [class.base.init]/8 and /13 make both ill-formed, and so does the model (`mem_initializer_temporary`, `default_member_initializer_temporary`).
+  Clang 19 to 24 reject both; Clang 18 cannot parse libstdc++ 16 on this machine, so it was not asked.
+  GCC 13 to 16 accept both, and warn for the first only under `-Wextra`; the object is never read, so constant evaluation has nothing to reject.
+  Listed for GCC; the verdict stands on the text.
+
+- **Clang 19 to 21 bind a reference through a null pointer in constant evaluation** (6 December 2026).
+  `reference_null.cpp` is `int* n = nullptr; int& r = *n;` with `r` unused.
+  The indirection designates no object, which is undefined ([expr.unary.op]/1, [dcl.ref]/6), and the model refuses it (`null_reference`).
+  GCC 13 to 16 and Clang 22 to 24 reject the evaluation; Clang 19 to 21 accept it.
+  Clang 21 is the CI pin, so the entry is needed there; listed for Clang 19 to 21.
+
+- **Both evaluators reject a scalar destroyed twice, where no sentence makes it undefined** (6 December 2026).
+  `object_scalar_destroyed_at_block_exit.cpp` is `{ int x = 1; std::destroy_at(&x); }`.
+  The block's exit destroys `x` again ([stmt.dcl]/2).
+  [basic.life]/11 makes the implicit destruction undefined when no object of the original type is there only for a type with a non-trivial destructor, and [class.dtor]/18 is about destructors, which `int` does not have; the model runs the trace.
+  GCC 14 to 16 and Clang 19 to 24 reject it as destroying an object outside its lifetime; GCC 13, which does not end a lifetime at `std::destroy_at`, accepts it.
+  The case was found by spelling `reference_binds_outside_lifetime` with an `int` variable, which both compilers rejected at the block's exit and not at the binding; that case now uses allocated storage.
+  Whether the text means a second destruction of a scalar to be undefined is a question for the Standard, and the evaluators read it so; listed for every version that rejects.
+
 ## About the model
 
 - **The operation object's oracle assumed an accurate member, and the computation shows where that fails** (26 October 2026).
