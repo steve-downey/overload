@@ -1146,3 +1146,98 @@ Saying it costs nothing and turns the ledger's disagreement into a result.
   A right is a capability with one holder and is still not copied.
   `Imbalance.returnedWhileIssued` is gone.
   Decided by the author.
+
+---
+
+## loan-term
+
+**Question:** What is a loan in a state of the machine, so that its term can be read off a run instead of written by hand?
+**Status:** DECIDED 6 December 2026, not yet built.
+**Decision:** A loan is a pair of a holder and a referent.
+The holder is an object of a type claimed to lend, `Lending.warrant`, whose pointer member points into the referent, or a binding that refers to it.
+Holders with the same pointer value are names of one loan, the third reading of [loan-ledger](#loan-ledger) as a definition.
+A loan is read-only when the pointee type is `const`.
+A name's hold ends when it is destroyed, when its pointer is overwritten, or when it is moved from: a move hands the name to the destination, and the source stops being a name even though it still holds the pointer.
+`Ledger.derive` steps the machine and posts the entries each operation realizes, and the existing ledger audits them unchanged.
+The term is the interval in which the loan is in the state, and is a theorem for the model's handle and for a binding, not an entry.
+**Why:** Phase 17 showed that no rule on types sees the term (`Proxy.same_types_different_term`), and its ledger was told the term by hand, so its verdicts were as good as the booking.
+Reading the loan off the state removes the hand from everything but the claim, which is the one fact the type cannot show.
+The hand-booked traces stay as the check on `derive`.
+Books are derived only for claimed types, so a false claim books a loan that is not one, and that is where the fault lies, as the warrant has it.
+On the move: a moved-from lender is in a valid but unspecified state ([lib.types.movedfrom]/1), and a consumer may not rely on it still naming the loan, so the books do not count it.
+**Decided by:** the author, 6 December 2026, on both points.
+The end on move is the author's, over the proposal that only destruction or overwrite ends a name.
+**Log:**
+
+- 2026-12-05 — Raised with the draft of [phase 18](plan.md#phase-18-the-term-of-a-loan).
+- 2026-12-06 — Decided, in an interview with the author, one entry at a time.
+  Nothing is built.
+- 2026-12-06 — A consequence for stage loan-term: the machine does not tell a move from a copy for a trivially copyable handle, since both are `Op.assign`.
+  `derive` needs the source's value category, from the trace or an annotation on the operation, to end a name on a move.
+
+---
+
+## lifetime-extension-reach
+
+**Question:** Which paths and contexts of lifetime extension come into the model without an expression language, and how is a backing array modelled without arrays of class type?
+**Status:** DECIDED 6 December 2026, not yet built.
+**Decision:** Of the paths in [class.temporary]/6, the subobject already modelled (`RefInit.sub`), a direct base, and a cast that does not use a user-defined conversion; recursion through a reference member of a temporary aggregate, per the note to that paragraph.
+Not subscripting, `.*`, the conditional or the comma.
+Of the contexts, the range-based `for` ([class.temporary]/7) and the structured binding (/10), as two `Reference.Site`s.
+The backing array of an `initializer_list` ([dcl.init.list]/5, /6) is a temporary of a model class with one member per element, and the `initializer_list` a handle onto it holding a pointer and a length.
+**Why:** Each path the model takes can be written with the operations and initializers it has; the four left out need expressions it does not have, and their omission is recorded rather than approximated.
+The backing array is the case the model document cares most about, since an `initializer_list` is a standard lender.
+A class with one member per element is the nearest shape without arrays of class type, and the differential cases will say whether a compiler agrees.
+**Decided by:** the author, 6 December 2026, on both points.
+**Log:**
+
+- 2026-12-05 — Raised with the draft of [phase 18](plan.md#phase-18-the-term-of-a-loan).
+- 2026-12-06 — Decided, in an interview with the author, one entry at a time.
+  Nothing is built.
+
+---
+
+## shared-owners
+
+**Question:** What is a shared owner under the definition of owning as the destructor's reach?
+**Status:** DECIDED 6 December 2026, not yet built.
+**Decision:** The author's account in the log of [owning-definition](#owning-definition), built.
+`Shared.count` is a model class with a counter and a pointer to the pointee, and its destructor deletes the pointee.
+A `shared_ptr` is a handle onto the count: its copy increments the counter, and its destructor decrements it and destroys the count at zero, per [util.smartptr.shared.dest]/1 and /2.
+The count owns the pointee; each `shared_ptr` lends from the count; the last to go ends the count.
+The count is booked as its own owner, so its updates are the owner's and not writes through a loan.
+`shared_ptr` is not claimed to lend up front: the phase checks the three facts on it and reports, and books its runs both with the claim and without.
+Out: `weak_ptr`, aliasing constructors, custom deleters, and the atomicity of the count.
+**Why:** It keeps the definition of owning unchanged, which phase 17 decided was said of objects, and it answers the question phase 17 left: of several shared owners, `reach` holds of the last to go, and that is the count's end.
+It also puts a shared owner's term in the same terms as a loan's.
+Whether a `shared_ptr` lends is a result to find and not a premise: a reference read through one outlives a copy and not the last copy, so the first fact as stated may fail.
+**Decided by:** the author, 6 December 2026, on both points.
+**Log:**
+
+- 2026-12-05 — Raised with the draft of [phase 18](plan.md#phase-18-the-term-of-a-loan).
+- 2026-12-06 — Decided, in an interview with the author, one entry at a time.
+  Nothing is built.
+- 2026-12-06 — A consequence: [loan-term](#loan-term) derives books only for claimed types, so without the claim a `shared_ptr` copy is booked as nothing.
+  The stage runs both bookings and compares them.
+
+---
+
+## warrant-induction
+
+**Question:** Over which runs is the warrant's first fact stated, so that it is a theorem by induction and not a `decide` over three traces?
+**Status:** DECIDED 6 December 2026, not yet built.
+**Decision:** Over every trace of a grammar: make a handle from an lvalue, copy it, assign one to another, move from it, read through it, destroy it, interleaved with operations that name neither the referent nor its storage.
+The invariant is that the referent is alive and every pointer member of a handle points to it or is null.
+Each operation the grammar allows has a frame lemma that `step` preserves the invariant.
+The grammar grows only by an operation whose lemma is proved.
+The theorem is for the model's handle; for another type it stays the semantic requirement `Lending.warrant` that `#owes` reports.
+**Why:** A statement over every run of the machine needs a lemma for all thirty-three operations, and some, `free` and `memcpy` among them, do not preserve the invariant, since they can end the referent or overwrite a pointer with bytes.
+The grammar says what a consumer of a handle does, which is what the warrant is about.
+What it leaves out is stated by the grammar itself.
+If a frame lemma resists, the operation leaves the grammar, the theorem's docstring and this log say so, and the rest lands; the grammar never gains an operation by a `sorry`.
+**Decided by:** the author, 6 December 2026, on both points.
+**Log:**
+
+- 2026-12-05 — Raised with the draft of [phase 18](plan.md#phase-18-the-term-of-a-loan).
+- 2026-12-06 — Decided, in an interview with the author, one entry at a time.
+  Nothing is built.
