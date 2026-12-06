@@ -242,6 +242,9 @@ is the map.
 -- initialization profile.
 #audit Overload.Object.access_iff
 #audit Overload.Object.Machine.readThrough_eq
+#audit Overload.Object.pointer_ops_agree
+#audit Overload.Object.binding_ops_agree
+#audit Overload.Object.temporary_ops_agree
 #audit Overload.Object.Launder.ptr_launder_6_b
 #audit Overload.Object.Launder.ptr_launder_6_c
 #audit Overload.Object.Launder.basic_life_10_follows

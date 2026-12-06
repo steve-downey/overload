@@ -657,6 +657,49 @@ def materialize (m : Model) (s : State) (ty : Ty) (init : Init) : Behavior (Stat
     let (s, r) := obtain s .automatic (List.replicate (m.sizeOf ty) Byte.erroneous) false
     createObject m s ty r 0 init >>= fun (s, o) => .defined ({ s with temps := s.temps ++ [o] }, o)
 
+/-- The value read for a reference to a scalar of another type, converted
+and materialized: the reference binds to the temporary and not to the
+object read ([dcl.init.ref]/5). A value that is not an integer cannot
+be converted. -/
+@[std rule "dcl.init.ref#5" "conv.rval#1"]
+def convertedValue (m : Model) (ty : Ty) : State × Value → Behavior (State × Ptr × Cat × Option ObjId)
+  | (s, .int n) =>
+    materialize m s ty (.scalar n) >>= fun (s, o) =>
+      .defined (s.note .convertedTemporary, { ty, loc := .object o }, .xvalue, some o)
+  | _ => .undefined .indeterminateValue
+
+/-- The glvalue of `*p` converted to a scalar of another type
+([dcl.init.ref]/5): the scalar is read, and `convertedValue`. -/
+@[std rule "dcl.init.ref#5"]
+def convertedGlvalue (m : Model) (s : State) (ty : Ty) (p : Ptr) : Behavior (State × Ptr × Cat × Option ObjId) :=
+  if !Model.isScalar ty || !Model.isScalar p.ty || p.ty.stripConst == ty.stripConst then .illFormed .cannotBind
+  else readThrough m s p >>= convertedValue m ty
+
+/-- The element `i` of the object a class glvalue designates
+([expr.ref]/8), a temporary expression when the glvalue is one
+([class.temporary]/6). The object must be within its lifetime or under
+construction or destruction ([basic.life]/7, [class.cdtor]/1). -/
+@[std rule "expr.ref#8" "class.temporary#6" "basic.life#7" "class.cdtor#1"]
+def subobjectGlvalue (m : Model) (i : Nat) :
+    State × Ptr × Cat × Option ObjId → Behavior (State × Ptr × Cat × Option ObjId)
+  | (s, p, c, origin) =>
+    deref m s p >>= fun (s, o) =>
+      match s.obj? o with
+      | none => .undefined .noObject
+      | some ob =>
+        if ob.ty.stripConst != p.ty.stripConst then .undefined .typeInaccessible
+        else if ob.life != .alive && ob.life != .constructing && ob.life != .destructing then
+          .undefined .outsideLifetime
+        else
+          match (childrenOf s o)[i]? with
+          | none => .illFormed (.unbound "member")
+          | some k =>
+            match s.obj? k with
+            | none => .undefined .noObject
+            | some kb =>
+              .defined (s, { ty := Reference.memberAccessType p.ty.isConst kb.ty, loc := .object k },
+                Reference.memberAccess c kb.ty, origin)
+
 /-- The glvalue a reference initializer denotes: a pointer to what it
 designates, its value category, and the temporary object it was
 obtained through, if it is a temporary expression in the sense of
@@ -679,34 +722,33 @@ def glvalue (m : Model) (s : State) : RefInit → Behavior (State × Ptr × Cat 
     ptr s p >>= fun p => refMemberThrough m s p name holder >>= fun (s, p, c) => .defined (s, p, c, none)
   | .prvalue ty init =>
     materialize m s ty init >>= fun (s, o) => .defined (s, { ty, loc := .object o }, .xvalue, some o)
-  | .converted p ty =>
-    ptr s p >>= fun p =>
-      if !Model.isScalar ty || !Model.isScalar p.ty || p.ty.stripConst == ty.stripConst then .illFormed .cannotBind
-      else
-        readThrough m s p >>= fun (s, v) =>
-          match v with
-          | .int n =>
-            materialize m s ty (.scalar n) >>= fun (s, o) =>
-              .defined (s.note .convertedTemporary, { ty, loc := .object o }, .xvalue, some o)
-          | _ => .undefined .indeterminateValue
-  | .sub e i =>
-    glvalue m s e >>= fun (s, p, c, origin) =>
+  | .converted p ty => ptr s p >>= convertedGlvalue m s ty
+  | .sub e i => glvalue m s e >>= subobjectGlvalue m i
+
+/-- Bind a reference of the collapsed type `ty'` to the glvalue of its
+initializer at a site, the tail of `bindRef`: directly, to an object
+type-accessible through the glvalue ([dcl.init.ref]/5, [dcl.ref]/6);
+when the glvalue is a temporary expression, the site decides
+([class.temporary]/6). -/
+@[std rule "dcl.init.ref#5" "dcl.ref#6" "class.temporary#6"]
+def bindGlvalue (m : Model) (ty' : Ty) (site : Site) :
+    State × Ptr × Cat × Option ObjId → Behavior (State × Ty × Loc)
+  | (s, p, c, origin) =>
+    if !Reference.bindsDirectly ty' c p.ty then .illFormed .cannotBind
+    else
       deref m s p >>= fun (s, o) =>
         match s.obj? o with
         | none => .undefined .noObject
         | some ob =>
-          if ob.ty.stripConst != p.ty.stripConst then .undefined .typeInaccessible
-          else if ob.life != .alive && ob.life != .constructing && ob.life != .destructing then
-            .undefined .outsideLifetime
+          if !typeAccessible p.ty ob.ty then .undefined .typeInaccessible
           else
-            match (childrenOf s o)[i]? with
-            | none => .illFormed (.unbound "member")
-            | some k =>
-              match s.obj? k with
-              | none => .undefined .noObject
-              | some kb =>
-                .defined (s, { ty := Reference.memberAccessType p.ty.isConst kb.ty, loc := .object k },
-                  Reference.memberAccess c kb.ty, origin)
+            match origin, site.fate with
+            | none, _ => .defined (s, ty', .object o)
+            | some t, .extended =>
+              let s := (s.note .lifetimeExtension)
+              .defined (inBlock { s with temps := s.temps.filter (· != t) } t, ty', .object o)
+            | some _, .fullExpression sp => .defined (s.note sp, ty', .object o)
+            | some _, .illFormed sp => .illFormed (.bindsTemporary sp)
 
 /-- Bind a reference of type `ty` to an initializer at a site
 ([dcl.init.ref]/5): directly, to the object the glvalue designates. A
@@ -725,23 +767,7 @@ def bindRef (m : Model) (s : State) (ty : Ty) (init : RefInit) (site : Site := .
   let ty' := ty.collapse
   let s := if ty' == ty then s else s.note .collapsing
   if !ty'.isRef then .illFormed .referenceUninitialized
-  else
-    glvalue m s init >>= fun (s, p, c, origin) =>
-      if !Reference.bindsDirectly ty' c p.ty then .illFormed .cannotBind
-      else
-        deref m s p >>= fun (s, o) =>
-          match s.obj? o with
-          | none => .undefined .noObject
-          | some ob =>
-            if !typeAccessible p.ty ob.ty then .undefined .typeInaccessible
-            else
-              match origin, site.fate with
-              | none, _ => .defined (s, ty', .object o)
-              | some t, .extended =>
-                let s := (s.note .lifetimeExtension)
-                .defined (inBlock { s with temps := s.temps.filter (· != t) } t, ty', .object o)
-              | some _, .fullExpression sp => .defined (s.note sp, ty', .object o)
-              | some _, .illFormed sp => .illFormed (.bindsTemporary sp)
+  else glvalue m s init >>= bindGlvalue m ty' site
 
 /-- Bind the reference members of an aggregate to their initializers,
 by name and in declaration order ([dcl.init.aggr]/5, /6): every one of

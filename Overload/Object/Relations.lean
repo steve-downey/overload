@@ -21,6 +21,10 @@ module gives the rest of the lifetime rules their relation forms:
 * `CreateAfter` and `CreateObject`, creation ([basic.life]/10,
   [intro.object]/16, [dcl.init.general]/8).
 
+The operations that reach an object through another, pointers held by
+objects, reference binding and temporaries, have theirs in
+`Overload/Object/ReferenceRelations.lean`.
+
 At the leaves a relation uses the executable parts that are definitions
 and not rules, as `Overload/Specs.lean` does: `pointAt`, the implicit
 creation of [intro.object]/13 and `decisions.md#implicit-creation`;
