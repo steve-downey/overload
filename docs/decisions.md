@@ -1127,6 +1127,11 @@ The shape is `initialization-profile`'s, with P4222R3 and P4416R0 as two rule se
 - 2026-12-06 — Phase 18, stage [loan-term](plan.md#loan-term-stage): the lends are booked by the machine (`derived_proxy_books`).
   The four accepted hazards do not balance and the two refused lends free of the hazard do, as booked by hand.
   The value result that is itself a handle fails for another reason than by hand, a read by a name that holds nothing, since the books do not see inside the call that destroys the referent.
+- 2026-12-06 — Phase 18, stage [lending-differential](plan.md#lending-differential): the trait's cases owed on 2026-12-04 are emitted.
+  Each is `static_assert(__reference_constructs_from_temporary(T, U) == b)` with `b` what `Program.referenceConstructsFromTemporary` computes over `Program.temporaryProgram`, in `Overload/Object/ReferenceEmit.lean`.
+  There are 218: `const D&`, `D&` and `D&&` against `S`, `S&` and `S&&` for `D` and `S` among `int`, `long`, `bool` and `double`, two pointers to `bool`, and the converting constructor and the two conversion functions of phase 17 from each category.
+  GCC 15 and 16 and Clang 21 and 23 agree with the model on all 218.
+  Clang 18 still lacks the builtin, and a run with it fails every trait case for that reason; the cases are not listed as known for it, since that is no finding, and the compilers phase 18 names, the CI pins among them, all have it.
 
 ---
 
@@ -1287,6 +1292,11 @@ A class with one member per element is the nearest shape without arrays of class
   What /10 then says in the model is that the declaration ends its own full-expression (`structured_binding_temporaries_end`).
   Three rules joined `Special`: `forRangeInitializer`, `structuredBindingTemporaries` and `backingArray`.
   Beside the plan's five theorems, `base_of_temporary_extends_whole`.
+- 2026-12-06 — Phase 18, stage [lending-differential](plan.md#lending-differential): the paths and contexts are emitted with constant evaluation as the oracle, in `Overload/Object/ReferenceEmit.lean`.
+  The backing array as a class with one member per element is not what a compiler sees, so the case spells it with `std::initializer_list<int>` and reads element 1 through `begin()`: GCC 15 and 16 and Clang 21 and 23 agree that it is extended for a variable and dangles when returned from a function.
+  The recursion through a reference member, the cast, the base, the range-based `for` and the structured binding agree on all four, and so does each hazard: a read after the extended temporary's block ends, or through a reference the path does not extend, is rejected.
+  The range-based `for` is spelled over `P` given `begin` and `end`, since `pass(1)` is not a range, and needs C++23's P2718R0, which GCC 15 and Clang 19 implement.
+  The disagreements are in the rules beside extension: GCC accepts a reference member bound to a temporary in a mem-initializer and in a default member initializer, which [class.base.init]/8 and /13 make ill-formed (`findings.md`).
 
 ---
 

@@ -605,6 +605,10 @@ Phase 16 of `plan.md` is its charter, and the decisions are `object-model`, `obj
 - `Emit`: the differential cases, with constant evaluation as the oracle.
   An `ObjectCase` is a trace, the model, and the `Case` the harness compiles: a `constexpr` function that spells the trace and a `static_assert` on it, expected well-formed exactly when `run` gives the trace defined behaviour with no erroneous behaviour ([expr.const.core]/2).
   `harnessCases` joins the emitter's lists in `Tools/Emit.lean`.
+- `ReferenceEmit`: the differential cases for references, temporaries and the trait, in the same shape.
+  `referenceCases` are traces of `References.model` and `temporaryCases` of `Temporaries.model`; `mk` computes both the expectation and the value the `static_assert` compares with from the run (`resultOf`).
+  `traitCases` asserts `__reference_constructs_from_temporary(T, U)` against `Program.referenceConstructsFromTemporary` over `scalarPairs` and `classPairs`, and emits only the pairs the model answers.
+  The module docstring lists what is left out and why.
 
 In C++ terms: `std::launder` is needed exactly when the old object was not transparently replaceable by the new one, a const complete object or a base class subobject; `std::start_lifetime_as` is needed when the bytes of a `T` sit where no operation created a `T`, which `malloc`, the creation of a byte buffer and `memcpy` do and a byte-by-byte store does not; and P4222R3's mark, "initialized memory", neither implies nor is implied by the absence of undefined behaviour, because the Standard's two notions are an object's lifetime and the state of its bytes, and the mark is neither: it survives the death of a const or base-subobject object, it covers a union whole where the Standard has one active member, and it is cleared by the member assignment that gives an aggregate or a union its value.
 
