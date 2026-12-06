@@ -214,6 +214,15 @@ inductive Op where
   array is a temporary of the return statement's full-expression, which
   ends here ([stmt.return]/5). -/
   | returnList (q : String) (backing : Ty) (vs : List Int)
+  /-- `*p += k;` for an object of integer type: the value read, `k` added,
+  and the sum written back, the object accessed twice and `p` evaluated
+  once ([expr.assign]/6). As for `write`, the sum is not checked to be
+  representable. -/
+  | addTo (p : String) (k : Int)
+  /-- `if (v == 0) op`: the operation runs when the value read into `v`
+  is zero, and nothing happens otherwise ([stmt.if]/1). The one
+  conditional of the machine; it guards a single operation. -/
+  | ifZero (v : String) (op : Op)
   /-- `{`: a block begins. -/
   | beginBlock
   /-- `}`: the block's automatic objects are destroyed in reverse order
@@ -251,6 +260,8 @@ attribute [std rule "stmt.ranged#1" "class.temporary#7"] Op.forRange
 attribute [std rule "dcl.struct.bind#1" "dcl.struct.bind#8" "class.temporary#10"] Op.structuredBinding
 attribute [std rule "dcl.init.list#5" "dcl.init.list#6"] Op.initList
 attribute [std rule "dcl.init.list#5" "stmt.return#2" "stmt.return#5"] Op.returnList
+attribute [std rule "expr.assign#6.sentence-1"] Op.addTo
+attribute [std rule "stmt.if#1.sentence-1"] Op.ifZero
 
 /-- A program of the object model: a trace. -/
 abbrev Trace := List Op

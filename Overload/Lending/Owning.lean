@@ -13,8 +13,9 @@ lifetime the destruction of `o` ends, computed by running it
 
 Owning is said of objects. A wrapper owns an alternative when the
 wrapper object owns the object the alternative holds, and a type owns in
-the sense that every object of it does. Shared owners, whose reach
-depends on a count, are out of the fragment.
+the sense that every object of it does. A shared owner's reach depends
+on a count; `Overload/Lending/Shared.lean` invents the count as the
+owner and makes each `shared_ptr` a handle onto it.
 
 Nothing here is a rule of the Standard, so nothing carries an
 `@[std rule]`. The theorems are computations on the traces of
