@@ -76,6 +76,13 @@ The agreement theorem is what makes the executable side evidence about the trans
   `Site.fate` is a function with no relation beside it.
 - 2026-12-04 — The lending side has no relations.
   `outlivesOn` and `copyAgreesOn` are runs, `Read` is data, and the warrant is a `Semantic` with no decision procedure, as every semantic requirement is.
+- 2026-12-06 — Phase 18, stage relation-forms-lending: phase 17's operations have their relation forms, in `Overload/Object/ReferenceRelations.lean`.
+  `LoadPointer` and `StorePointer` transcribe `loadThrough` and `storeThrough`, `Materialize` transcribes `materialize`, `Glvalue` transcribes `glvalue`, and `BindGlvalue` and `BindRef` transcribe `bindRef`, each with an `_agrees` theorem.
+  The clauses of `step` for `loadPtr`, `storePtr`, `ref`, `temporary` and `endFullExpression` are `LoadPtrStep`, `StorePtrStep`, `RefStep`, `TemporaryStep` and `EndFullExpressionStep`, and `pointer_ops_agree`, `binding_ops_agree` and `temporary_ops_agree` are their agreement with `step`.
+  The executable side was factored to name the pieces, with no change of behaviour: `convertedValue`, `convertedGlvalue` and `subobjectGlvalue` out of `glvalue`, and `bindGlvalue` out of `bindRef`.
+  A step that can be erroneous is followed by a relation through `Behavior.Then`, the relational form of `>>=`, proved to agree with it once for every relation.
+  The leaves are `ptr`, `refMemberThrough`, `readThrough`, `Site.fate` and `endBlockPlain`, so the block exit that ends a full-expression is still executable only, with the other block operations.
+  Still executable only from phase 17: `assignThrough`, `refMemberThrough`, `bindMembers`, `destructWithin` and the reference clauses of `call` and `construct`.
 
 ---
 

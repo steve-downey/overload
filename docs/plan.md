@@ -2013,6 +2013,9 @@ Each was raised open with this draft and decided with the author on 6 December 2
    `Overload.Std.inScope` and the theorem rows come with stage loan-term-docs.
 2. <a id="relation-forms-lending"></a>relation-forms-lending: the relation forms of phase 17's operations.
    Needs nothing.
+   Landed 6 December 2026.
+   The relations are in a module of their own, `Overload/Object/ReferenceRelations.lean`, and `glvalue` and `materialize` got relation forms of their own rather than staying leaves; the three plan theorems are conjunctions of per-clause agreement theorems.
+   The end of a full-expression is a relation over `endBlockPlain`, which stays executable only with the other block operations.
 3. <a id="scalar-trait"></a>scalar-trait: standard conversions between the model's scalar types, the trait restated, `trait_matches_machine`.
    Needs nothing.
 4. <a id="extension-paths"></a>extension-paths: the extension paths, recursion through reference members, the backing array, the two binding sites, with the Standard's examples as theorems.
