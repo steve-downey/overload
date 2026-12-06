@@ -85,6 +85,9 @@ The agreement theorem is what makes the executable side evidence about the trans
   Still executable only from phase 17: `assignThrough`, `refMemberThrough`, `bindMembers`, `destructWithin` and the reference clauses of `call` and `construct`.
 - 2026-12-06 — Phase 18, stage [scalar-trait](plan.md#scalar-trait): `standardConversion` is a function with no relation beside it.
   Its outcome, `ScalarConversion`, is a specification type with one cited constructor per kind of conversion, and the function is a case split on two type names that a relation would restate, as `bindsDirectly` is.
+- 2026-12-06 — Phase 18, stage [extension-paths](plan.md#extension-paths): `Glvalue` gained `base`, `cast` and three `aggregate` constructors, over the new relations `BaseGlvalue`, `CastGlvalue`, `TemporaryAggregate` and `HoldMember`, each with its `_agrees` theorem, and `BindGlvalue` gained `withHolder`.
+  `BindGlvalue` now comes before `Glvalue` in `ReferenceRelations.lean`, since a temporary aggregate binds its member; `extendTemporary` is a new leaf.
+  The four new clauses of `step`, `forRange`, `structuredBinding`, `initList` and `returnList`, are executable only, as the reference clauses of `call` and `construct` are.
 
 ---
 
@@ -1025,6 +1028,9 @@ A const pointer object with sugar is how compilers implement one, and it would m
   An extended temporary joins the innermost block at the binding, so it is destroyed with the reference and in reverse order with the block's objects; the binding keeps no record of it.
   A reference parameter is a named reference of the callee's block, bound in the caller.
   A returned reference is bound before the callee's block ends and read after, so one to a local comes back referring to nothing.
+- 2026-12-06 — Phase 18, stage [extension-paths](plan.md#extension-paths): `MemberRef` gained `temporary`, the temporary a reference member of a temporary aggregate was bound to.
+  The binding still has no object, and the temporary is still an object of the full-expression; the field is what lets extension find it when the aggregate is extended.
+  A temporary aggregate is created as `Op.varRefs` creates its aggregate, members bound first.
 
 ---
 
@@ -1063,6 +1069,11 @@ A theorem that holds without lifetime extension, or needs it, should say so by w
   A temporary that passes through a function, `std::move` or one that returns its parameter, is extended by nothing (`moved_temporary_dangles`, `passed_through_dangles`).
   And the return statement refuses a temporary and accepts a local, which dangles the same (`returned_temporary`).
   Not modelled: the recursive extension of a temporary bound to a reference member of a temporary aggregate, and the contexts of [class.temporary]/7 to /10.
+- 2026-12-06 — Phase 18, stage [extension-paths](plan.md#extension-paths) landed: three more constructors of `Special`, `forRangeInitializer` ([class.temporary]/7), `structuredBindingTemporaries` (/10) and `backingArray` ([dcl.init.list]/6).
+  `Site` has eleven constructors: `forRange` and `structuredBinding`, which extend, and `temporaryAggregate`, which leaves a temporary with the temporary aggregate holding the reference (`Fate.withHolder`).
+  The fate is still a function of the site alone (`Reference.fates`).
+  The recursion through a reference member is not a constructor of `Special`: it is a note, and a run that uses it records lifetime extension once.
+  Of what the last entry left out, only the expansion statements of [class.temporary]/8 and /9 remain.
 
 ---
 
@@ -1198,7 +1209,7 @@ The end on move is the author's, over the proposal that only destruction or over
 ## lifetime-extension-reach
 
 **Question:** Which paths and contexts of lifetime extension come into the model without an expression language, and how is a backing array modelled without arrays of class type?
-**Status:** DECIDED 6 December 2026, not yet built.
+**Status:** DECIDED 6 December 2026.
 **Decision:** Of the paths in [class.temporary]/6, the subobject already modelled (`RefInit.sub`), a direct base, and a cast that does not use a user-defined conversion; recursion through a reference member of a temporary aggregate, per the note to that paragraph.
 Not subscripting, `.*`, the conditional or the comma.
 Of the contexts, the range-based `for` ([class.temporary]/7) and the structured binding (/10), as two `Reference.Site`s.
@@ -1212,6 +1223,18 @@ A class with one member per element is the nearest shape without arrays of class
 - 2026-12-05 — Raised with the draft of [phase 18](plan.md#phase-18-the-term-of-a-loan).
 - 2026-12-06 — Decided, in an interview with the author, one entry at a time.
   Nothing is built.
+- 2026-12-06 — Stage [extension-paths](plan.md#extension-paths) landed, in `Overload/Object/Temporaries.lean` with the machinery in `Machine.lean`.
+  The two paths are `RefInit.base`, the leading element `i` of a class glvalue, and `RefInit.cast`, a `static_cast` to a reference type that binds its operand directly, so that a cast to a base is a base and then a cast.
+  The recursion needed a site the plan did not name: a temporary aggregate's member is bound at `Site.temporaryAggregate`, whose fate, `Fate.withHolder`, leaves the member's temporary with the aggregate, and `MemberRef.temporary` records which temporary that is.
+  Extension is `extendTemporary`, which moves the temporary and every temporary its members hold, recursively, into the block; so a temporary aggregate that is not extended takes its member's temporary with it at the end of the full-expression (`reference_member_extends_recursively`).
+  `RefInit.aggregate` has one reference member: a list of initializers would make `RefInit` a nested inductive, and the induction in `glvalue_agrees` would no longer be an ordinary one.
+  The backing array is `Op.initList`, and the handle's pointer points to the array and not to its first element, since the model has no pointer arithmetic and reaches element `i` as member `i`.
+  The returned case is `Op.returnList`, a return statement that initializes a result object through a pointer: the Standard does not say in so many words that the array is not extended there, and the model reads [stmt.return]/5, under which it is a temporary of the return statement's full-expression and ends with it.
+  `Op.forRange` extends every temporary of its full-expression, bound to the range reference or not, which is what /7 says.
+  `Op.structuredBinding` is the ref-qualified form over a class with no bases; the tuple-like case, whose `get` calls are what /10 was written for, needs calls returning class objects, and is not modelled.
+  What /10 then says in the model is that the declaration ends its own full-expression (`structured_binding_temporaries_end`).
+  Three rules joined `Special`: `forRangeInitializer`, `structuredBindingTemporaries` and `backingArray`.
+  Beside the plan's five theorems, `base_of_temporary_extends_whole`.
 
 ---
 

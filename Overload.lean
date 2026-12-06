@@ -374,6 +374,12 @@ is the map.
 #audit Overload.Object.Temporaries.mem_initializer_to_member
 #audit Overload.Object.Temporaries.returned_temporary
 #audit Overload.Object.Temporaries.trait_matches_machine
+#audit Overload.Object.Temporaries.reference_member_extends_recursively
+#audit Overload.Object.Temporaries.cast_extends
+#audit Overload.Object.Temporaries.base_of_temporary_extends_whole
+#audit Overload.Object.Temporaries.backing_array_extends
+#audit Overload.Object.Temporaries.for_range_extends
+#audit Overload.Object.Temporaries.structured_binding_temporaries_end
 #audit Overload.Program.scalar_conversion_binds_temporary
 #audit Overload.Lending.Owning.owns_self
 #audit Overload.Lending.Owning.owns_subobjects

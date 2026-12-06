@@ -2022,6 +2022,9 @@ Each was raised open with this draft and decided with the author on 6 December 2
    `standardConversion` and its outcome `ScalarConversion` are in `Overload/Traits.lean`, and have the promotions of [conv.prom]/2, /7 and [conv.fpprom]/1 beside the four conversions, since `bool` to `int` and `float` to `double` are promotions and the promotions are excluded from the conversions; the fragment gained `float`, `double` and `long double` as types with a category and no values, and the object model's scalars stay its integer types.
    `trait_matches_machine` is in `Overload/Object/Temporaries.lean`, over 81 pairings of `int`, `long` and `bool`, with the machine binding as written and then converted; two pointer types and the two spellings of `unsigned` stay with the oracle.
 4. <a id="extension-paths"></a>extension-paths: the extension paths, recursion through reference members, the backing array, the two binding sites, with the Standard's examples as theorems.
+   Landed 6 December 2026.
+   The recursion needed a third new site, `Site.temporaryAggregate`, whose fate leaves a temporary with the temporary aggregate holding the reference, and `RefInit.aggregate` has one reference member, so that `RefInit` stays an ordinary inductive.
+   A returned `initializer_list` is `Op.returnList`, a return statement into a result object given by pointer; the four new clauses of `step` have no relation forms yet, and `base_of_temporary_extends_whole` joined the five theorems.
 5. <a id="loan-term-stage"></a>loan-term: `Loan.of`, `Ledger.derive`, the term theorems, the agreement with the hand-booked traces, the proxy's lends booked by the machine.
    Needs 4 for the extended temporaries' terms.
 6. <a id="shared-owners-stage"></a>shared-owners: the count, the `shared_ptr` handle, the owning and booking theorems.
