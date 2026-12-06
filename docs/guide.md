@@ -849,6 +849,20 @@ The entries are written by hand, and `booked_are_the_lends` checks only that the
 `ledger_accepts_read_only_loans`, `ledger_refuses_change_under_loan`, `ledger_refuses_destruction_under_loan`, `ledger_states_the_term`, `ledger_accepts_one_mutable_loan`, `ledger_rejects_copied_mutable_loan`, `shared_mutable_has_no_entry`, `copied_immunity_is_one_loan`, `loan_is_out_until_the_last_name`.
 Read each as a statement about this reading of the ledger.
 
+### The term of a loan
+
+The books computed from a run (`Overload/Lending/LoanTerm.lean`), kept apart with the ledger: it imports `Ledger`, and nothing imports it but `Overload/Lending.lean` (`decisions.md#loan-term`).
+A `Name` is a holder and the object its pointer value points to; a `Holder` is a pointer name the trace declares a handle (`Handles`), an object of a type the claims say lends, a reference declared at block scope, or a reference member.
+`names` reads them off a state, `gather` makes names with one pointer value into one `Loan`, and `Loan.of` is the two, less the holders that are idle.
+An `Act` is an operation and whether its source is an xvalue; `acts` lifts a `Trace` and `moveFrom` is a move.
+`Desk.post` runs one operation and posts its entries, `steps` the run inside its outermost block, which it ends after the trace, and `derive` the entries; `derivedImbalance` and `derivedBalances` audit them with the ledger, and `term` is whether a loan of an object is out after each operation.
+The module's docstring states the rules `derive` follows where the run does not decide.
+
+`checked` pairs each hand-booked trace with its handles.
+`derived_books_agree` and `derived_reasons` compare the derived books with the hand-written ones, `derived_copy_read` shows one in full, and `derived_proxy_books` books the lends of `Proxy`.
+`handle_term_ends_with_last_name`, `binding_term_is_reference_lifetime` and `extended_temporary_term` are the term; `false_claim_books_a_loan` and `loaded_read_outlives_its_name` are where the claim and the books meet.
+To check a new trace, add it with its handles to `checked`.
+
 ## From theorems to obligations
 
 An obligation is a hypothesis a theorem needs that the language does not guarantee.
