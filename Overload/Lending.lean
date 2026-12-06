@@ -4,6 +4,7 @@ import Overload.Lending.Owning
 import Overload.Lending.Warrant
 import Overload.Lending.Proxy
 import Overload.Lending.Ledger
+import Overload.Lending.LoanTerm
 
 /-!
 # The lending side
@@ -15,5 +16,7 @@ Standard side imports it; `#check_layering` fails the build otherwise
 charter.
 
 `Overload.Lending.Ledger` is kept apart within it: a reading of slides,
-which no other module imports (`docs/decisions.md#loan-ledger`).
+which no other module imports but `Overload.Lending.LoanTerm`, the books
+computed from a run, which no other module imports in turn
+(`docs/decisions.md#loan-ledger`, `docs/decisions.md#loan-term`).
 -/

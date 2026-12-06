@@ -71,5 +71,20 @@ private def int : Ty := .named "int"
     (fun b => (Ledger.balances b, Ledger.defined b)) ==
   [(false, false), (false, false), (false, false), (false, false), (false, false), (true, true), (true, true),
    (false, true)]
+-- The derived books: a name of a binding and of a pointer name, and a pointer name past its last use.
+#guard Ledger.derive Temporaries.model [] []
+    (Ledger.acts (Temporaries.x1 ++ [.ref "r" (.lref (.const int)) (.lvalue "px")])) ==
+  [.own "#0", .lend "#0" "r", .giveBack "r", .destroy "#0"]
+#guard Ledger.derive Proxy.model Proxy.claims [("h", .const int)] (Ledger.acts Ledger.lendRead.trace) ==
+  [.own "#0", .lend "#0" "h", .read "h", .giveBack "h", .destroy "#0"]
+-- Two names with one pointer value are one loan; read-only when the pointee is const.
+#guard (Ledger.gather [{ holder := .name "h", target := 1, referent := 0, mutable := false },
+    { holder := .name "c", target := 1, referent := 0, mutable := false },
+    { holder := .name "w", target := 2, referent := 0, mutable := true }]) ==
+  [{ holders := ["h", "c"], object := "#0", right := false }, { holders := ["w"], object := "#0", right := true }]
+-- Unclaimed, the handle is no name, and its run books no loan.
+#guard (Ledger.derive Proxy.model [] [] (Ledger.acts Ledger.mutableLoan.trace)).all fun
+  | .lend .. | .copy .. => false
+  | _ => true
 
 end OverloadTest.Lending
