@@ -23,10 +23,20 @@ nothing afterwards, and the machine reports the read.
 Lifetime extension is recorded in `State.specials`, as the exceptions
 are: a theorem here that depends on one says so by that list.
 
+Extension follows the paths of [class.temporary]/6 the model can name:
+a subobject, a direct base, and a cast without a user-defined conversion
+of a temporary expression; and it recurses through the reference member
+of a temporary aggregate. The backing array of an `initializer_list` is
+extended as a temporary bound to a reference is ([dcl.init.list]/6). The
+range-based `for` extends every temporary of its initializer
+([class.temporary]/7), and a structured binding declaration ends the
+ones it does not bind ([class.temporary]/10)
+(`decisions.md#lifetime-extension-reach`).
+
 What the model does not do: a prvalue of a class whose constructor has a
-body, the recursive extension through a reference member of a temporary
-aggregate, arrays, `initializer_list`, and the range-based `for` and
-structured-binding contexts of [class.temporary]/7 to /10.
+body, subscripting, `.*`, the conditional and the comma among the paths,
+arrays, a temporary aggregate with more than one reference member, and
+the expansion statements of [class.temporary]/8 and /9.
 -/
 
 namespace Overload.Object.Temporaries
@@ -41,6 +51,11 @@ def cS : Ty := .named "S"
 def cA : Ty := .named "A"
 def cB : Ty := .named "B"
 def cC : Ty := .named "C"
+def cR : Ty := .named "R"
+def cE : Ty := .named "E"
+def cD : Ty := .named "D"
+def cA3 : Ty := .named "A3"
+def cIL : Ty := .named "IL"
 
 /-- `struct P { int a; int b; };`
 `struct S { int mi; const P& mp; };`, the class of the Standard's
@@ -51,7 +66,18 @@ example under [class.temporary]/6, with `P` for `std::pair<int,int>`.
 `const int* keep(const int& a) { return &a; }`
 `const int& pass(const int& a) { return a; }`
 `const int& temp() { return 42; }`
-`const int& local() { int x = 1; return x; }` -/
+`const int& local() { int x = 1; return x; }`
+`struct R { const int& m; };`, the `S` of the example in the note to
+[class.temporary]/6, renamed since `S` is the paragraph's other example.
+`struct E { int e; };` and `struct D : E { int d; };`, a base and a
+class derived from it.
+`struct A3 { const int e0, e1, e2; };`, the backing array of a list of
+three `int`s, and `struct IL { const A3* p; int n; };` the
+`initializer_list<int>` onto it.
+`const P& passP(const P& a) { return a; }`
+`void seeR(const R& a) {}`
+`initializer_list<int> list() { return {1, 2, 3}; }`, its result object
+given as the pointer parameter `out`. -/
 def model : Model :=
   { program :=
       [ .class "P", .member cP { name := "a", ty := int }, .member cP { name := "b", ty := int }
@@ -61,7 +87,13 @@ def model : Model :=
       , .class "B", .special cB { kind := .defaultCtor, body := .userProvided }
       , .member cB { name := "v", ty := .lref cint, init := true }
       , .class "C", .special cC { kind := .defaultCtor, body := .userProvided }
-      , .member cC { name := "n", ty := int }, .member cC { name := "r", ty := .lref int } ]
+      , .member cC { name := "n", ty := int }, .member cC { name := "r", ty := .lref int }
+      , .class "R", .member cR { name := "m", ty := .lref cint }
+      , .class "E", .member cE { name := "e", ty := int }
+      , .class "D" [cE], .member cD { name := "d", ty := int }
+      , .class "A3", .member cA3 { name := "e0", ty := cint }, .member cA3 { name := "e1", ty := cint }
+      , .member cA3 { name := "e2", ty := cint }
+      , .class "IL", .member cIL { name := "p", ty := .ptr (.const cA3) }, .member cIL { name := "n", ty := int } ]
     ctors :=
       [ { cls := cA, refInits := [("v", .prvalue int (.scalar 42))] }
       , { cls := cB }
@@ -72,7 +104,10 @@ def model : Model :=
       , { name := "pass", refParams := [("a", .lref cint)], retRef := some (.lref cint, .name "a") }
       , { name := "temp", retRef := some (.lref cint, .prvalue int (.scalar 42)) }
       , { name := "local", body := [.var "x" int (.scalar 1), .addr "px" "x"]
-          retRef := some (.lref cint, .lvalue "px") } ] }
+          retRef := some (.lref cint, .lvalue "px") }
+      , { name := "passP", refParams := [("a", .lref (.const cP))], retRef := some (.lref (.const cP), .name "a") }
+      , { name := "seeR", refParams := [("a", .lref (.const cR))] }
+      , { name := "list", params := [("out", cIL)], body := [.returnList "out" cA3 [1, 2, 3]] } ] }
 
 /-- `int x = 1;`, with `&x` in `px`. -/
 def x1 : Trace := [.var "x" int (.scalar 1), .addr "px" "x"]
@@ -207,6 +242,107 @@ braces extended. -/
 theorem parenthesized_aggregate_dangles :
     run model ([.varRefs "a" cS [("mp", pair)] true, .endFullExpression, .addr "pa" "a"] ++ readPair "pa") =
       .undefined .invalidPointer := by decide
+
+/-! ## The paths and the recursion -/
+
+/-- `R{1}`, `struct R { const int& m; }` with `m` bound to a temporary
+`int`. -/
+def r1 : RefInit := .aggregate cR "m" (.prvalue int (.scalar 1))
+
+/-- The Standard's example in the note to [class.temporary]/6:
+`const S& s = S{1};` and both the `S` and the `int` temporaries have
+the lifetime of `s`. The `int` is read through `s.m` after the
+full-expression, both end with the block, and the run used lifetime
+extension once. Bound to a parameter instead, the aggregate is not
+extended, and neither is the `int`: both end with the full-expression. -/
+@[std example "class.temporary#6"]
+theorem reference_member_extends_recursively :
+    (fun b => (value b "v", alive b, specials b))
+      (run model [.beginBlock, .ref "s" (.lref (.const cR)) r1, .endFullExpression, .useRef "ps" "s",
+        .refMember "q" "ps" "m", .read "v" "q"]) = (some (.int 1), some 2, some [.lifetimeExtension]) ∧
+    alive (run model [.beginBlock, .ref "s" (.lref (.const cR)) r1, .endFullExpression, .endBlock]) = some 0 ∧
+    alive (run model [.beginBlock, .call none "seeR" [] [r1]]) = some 2 ∧
+    alive (run model [.beginBlock, .call none "seeR" [] [r1], .endFullExpression]) = some 0 := by decide
+
+/-- The Standard's example: `const int& b = static_cast<const int&>(0);`
+and the temporary `int` has the lifetime of `b`. The cast converts
+without a user-defined conversion, so `static_cast<int&>(0)` does not
+bind the prvalue at all. -/
+@[std example "class.temporary#6"]
+theorem cast_extends :
+    (fun b => (value b "v", specials b))
+      (run model [.ref "b" (.lref cint) (.cast (.prvalue int (.scalar 0)) (.lref cint)), .endFullExpression,
+        .useRef "p" "b", .read "v" "p"]) = (some (.int 0), some [.lifetimeExtension]) ∧
+    run model [.ref "b" (.lref cint) (.cast (.prvalue int (.scalar 0)) (.lref int))] =
+      .illFormed .cannotBind := by decide
+
+/-- `const E& b = D{4, 5};` binds to the base subobject of the
+temporary `D`, and extends the whole of it: the `D`, its base and both
+members live on. -/
+@[std theorem "class.temporary#6"]
+theorem base_of_temporary_extends_whole :
+    (fun b => (value b "v", alive b, specials b))
+      (run model [.ref "b" (.lref (.const cE)) (.base (.prvalue cD (.braces [4, 5])) 0), .endFullExpression,
+        .useRef "p" "b", .member "pe" "p" 0, .read "v" "pe"]) = (some (.int 4), some 4, some [.lifetimeExtension]) ∧
+    run model [.ref "b" (.lref (.const cE)) (.base (.prvalue cD (.braces [4, 5])) 1)] =
+      .illFormed (.unbound "base") := by decide
+
+/-! ## The backing array of an `initializer_list` -/
+
+/-- Read element 1 of the backing array through the `initializer_list`
+that `pil` points to. -/
+def readList : Trace := [.member "pp" "pil" 0, .loadPtr "q" "pp", .member "e" "q" 1, .read "v" "e"]
+
+/-- `std::initializer_list<int> i3 = { 1, 2, 3 };`, the Standard's
+example under [dcl.init.list]/6: the backing array persists for the
+lifetime of the variable, and ends with its block. The run used the
+rule for the backing array and lifetime extension. Returned from a
+function, `return {1, 2, 3};`, the array ends with the return
+statement, and the caller's `initializer_list` refers to nothing. -/
+@[std theorem "dcl.init.list#6" "stmt.return#5"]
+theorem backing_array_extends :
+    (fun b => (value b "v", specials b))
+      (run model ([.beginBlock, .initList "il" cIL cA3 [1, 2, 3], .endFullExpression, .addr "pil" "il"] ++
+        readList)) = (some (.int 2), some [.backingArray, .lifetimeExtension]) ∧
+    alive (run model [.beginBlock, .initList "il" cIL cA3 [1, 2, 3], .endFullExpression, .endBlock]) = some 0 ∧
+    run model ([.beginBlock, .var "il" cIL, .addr "pil" "il", .call none "list" ["pil"], .endFullExpression] ++
+      readList) = .undefined .invalidPointer := by decide
+
+/-! ## The range-based `for` and the structured binding -/
+
+/-- `for (const int& x : pass(1))`, with `pass` returning its reference
+parameter: the temporary `int` is bound to the parameter and not to the
+range reference, and it lives until the loop ends, which is the end of
+the block that is the statement. The same declaration outside a `for`
+dangles (`passed_through_dangles`). -/
+@[std theorem "class.temporary#7"]
+theorem for_range_extends :
+    (fun b => (value b "v", specials b))
+      (run model [.beginBlock, .call (some "k") "pass" [] [.prvalue int (.scalar 1)],
+        .forRange "r" (.lref cint) (.lvalue "k"), .endFullExpression, .useRef "p" "r", .read "v" "p"]) =
+      (some (.int 1), some [.parameterException, .forRangeInitializer]) ∧
+    alive (run model [.beginBlock, .call (some "k") "passP" [] [pair],
+      .forRange "r" (.lref (.const cP)) (.lvalue "k"), .endFullExpression]) = some 3 ∧
+    alive (run model [.beginBlock, .call (some "k") "passP" [] [pair],
+      .forRange "r" (.lref (.const cP)) (.lvalue "k"), .endFullExpression, .endBlock]) = some 0 := by decide
+
+/-- `const auto& [a, b] = passP(P{2, 3});`: the pair is bound to the
+parameter and not to the declaration's reference, so it ends at the end
+of the declaration, with no `;` of the trace's own, and `b` refers to
+nothing. Bound to the reference, `const auto& [a, b] = P{2, 3};`, it is
+extended and `b` reads 3. -/
+@[std theorem "class.temporary#10"]
+theorem structured_binding_temporaries_end :
+    (fun b => (alive b, specials b))
+      (run model [.beginBlock, .call (some "k") "passP" [] [pair],
+        .structuredBinding "e" (.lref (.const cP)) (.lvalue "k") ["a", "b"]]) =
+      (some 0, some [.parameterException, .structuredBindingTemporaries]) ∧
+    run model [.beginBlock, .call (some "k") "passP" [] [pair],
+      .structuredBinding "e" (.lref (.const cP)) (.lvalue "k") ["a", "b"], .useRef "p" "b", .read "v" "p"] =
+      .undefined .invalidPointer ∧
+    (fun b => (value b "v", specials b))
+      (run model [.beginBlock, .structuredBinding "e" (.lref (.const cP)) pair ["a", "b"], .useRef "p" "b",
+        .read "v" "p"]) = (some (.int 3), some [.lifetimeExtension]) := by decide
 
 /-! ## The trait against the machine
 

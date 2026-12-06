@@ -18,11 +18,15 @@ one:
 * `Materialize`, the temporary materialization conversion ([conv.rval]/1,
   [class.temporary]/1);
 * `Glvalue`, the glvalue a reference initializer denotes, over
-  `ConvertedGlvalue`, `ConvertedValue` and `SubobjectGlvalue`
-  ([expr.prim.id.unqual]/12, [expr.ref]/8, [dcl.init.ref]/5,
+  `ConvertedGlvalue`, `ConvertedValue`, `SubobjectGlvalue`,
+  `BaseGlvalue`, `CastGlvalue` and `TemporaryAggregate` with
+  `HoldMember` ([expr.prim.id.unqual]/12, [expr.ref]/8,
+  [dcl.init.ref]/5, [expr.static.cast]/1, /5, [dcl.init.aggr]/5,
   [class.temporary]/6);
 * `BindGlvalue` and `BindRef`, reference binding ([dcl.init.ref]/5,
-  [dcl.ref]/6, /7, [class.temporary]/6), with `RefStep` for `Op.ref`;
+  [dcl.ref]/6, /7, [class.temporary]/6), with `RefStep` for `Op.ref`.
+  `BindGlvalue` comes before `Glvalue`, since a temporary aggregate
+  binds its member;
 * `TemporaryStep` and `EndFullExpressionStep`, a temporary and the end of
   its full-expression ([class.temporary]/4).
 
@@ -33,7 +37,8 @@ that the step relations agree with `step`.
 function, so that a relation can follow a step that may be erroneous. At
 the leaves a relation uses the executable parts that are definitions and
 not rules: `ptr`, the lookup of a pointer variable; `refMemberThrough`,
-`readThrough` and `Site.fate`, which are cited where they are defined;
+`readThrough`, `Site.fate` and `extendTemporary`, which are cited where
+they are defined;
 and `endBlockPlain`, the block exit, which is shared with `Op.endBlock`
 and has no relation form of its own.
 -/
@@ -635,6 +640,251 @@ theorem subobjectGlvalue_agrees (m : Model) (i : Nat) (a : State × Ptr × Cat �
       have e : subobjectGlvalue m i (s, p, c, origin) = .undefined w := by reduce_by [subobjectGlvalue, hd]
       rw [e]; exact .derefUndefined hr
 
+/-- The direct base class of a class glvalue. -/
+@[specification]
+inductive BaseGlvalue (m : Model) (i : Nat) :
+    State × Ptr × Cat × Option ObjId → Behavior (State × Ptr × Cat × Option ObjId) → Prop where
+  /-- The class has no such direct base. -/
+  | noBase {s p c origin} : ¬ i < m.baseCount p.ty →
+      BaseGlvalue m i (s, p, c, origin) (.illFormed (.unbound "base"))
+  /-- The base subobject, which is the element `i`, a temporary
+  expression when the glvalue is one. -/
+  | base {s p c origin b} : i < m.baseCount p.ty → SubobjectGlvalue m i (s, p, c, origin) b →
+      BaseGlvalue m i (s, p, c, origin) b
+
+attribute [std rule "class.derived.general#2"] BaseGlvalue.noBase
+attribute [std rule "dcl.init.ref#5" "class.temporary#6"] BaseGlvalue.base
+
+theorem baseGlvalue_agrees (m : Model) (i : Nat) (a : State × Ptr × Cat × Option ObjId)
+    (b : Behavior (State × Ptr × Cat × Option ObjId)) : BaseGlvalue m i a b ↔ baseGlvalue m i a = b := by
+  constructor
+  · intro h
+    cases h with
+    | noBase hn => reduce_by [baseGlvalue, hn]
+    | base hi hs => simp only [baseGlvalue, hi, ite_true]; exact (subobjectGlvalue_agrees ..).mp hs
+  · intro h
+    subst h
+    rcases a with ⟨s, p, c, origin⟩
+    by_cases hi : i < m.baseCount p.ty
+    · have e : baseGlvalue m i (s, p, c, origin) = subobjectGlvalue m i (s, p, c, origin) := by
+        simp only [baseGlvalue, hi, ite_true]
+      rw [e]; exact .base hi ((subobjectGlvalue_agrees ..).mpr rfl)
+    · have e : baseGlvalue m i (s, p, c, origin) = .illFormed (.unbound "base") := by
+        simp only [baseGlvalue, hi, ite_false]
+      rw [e]; exact .noBase hi
+
+/-- `static_cast<T>(e)` to a reference type, the glvalue of `e` given. -/
+@[specification]
+inductive CastGlvalue (ty : Ty) :
+    State × Ptr × Cat × Option ObjId → Behavior (State × Ptr × Cat × Option ObjId) → Prop where
+  /-- Without a user-defined conversion, the reference must bind the
+  operand directly. -/
+  | cannotBind {s p c origin} : Reference.bindsDirectly ty c p.ty = false →
+      CastGlvalue ty (s, p, c, origin) (.illFormed .cannotBind)
+  /-- The result designates what the operand does: an lvalue for an
+  lvalue reference and an xvalue otherwise, and a temporary expression
+  when the operand is one. -/
+  | cast {s p c origin} : Reference.bindsDirectly ty c p.ty = true →
+      CastGlvalue ty (s, p, c, origin)
+        (.defined (s, { p with ty := ty.referred }, Reference.castCategory ty, origin))
+
+attribute [std rule "expr.static.cast#5" "dcl.init.ref#5"] CastGlvalue.cannotBind
+attribute [std rule "expr.static.cast#1" "expr.static.cast#5" "class.temporary#6"] CastGlvalue.cast
+
+theorem castGlvalue_agrees (ty : Ty) (a : State × Ptr × Cat × Option ObjId)
+    (b : Behavior (State × Ptr × Cat × Option ObjId)) : CastGlvalue ty a b ↔ castGlvalue ty a = b := by
+  constructor
+  · intro h
+    cases h with
+    | cannotBind hb => reduce_by [castGlvalue, hb]
+    | cast hb => reduce_by [castGlvalue, hb]
+  · intro h
+    subst h
+    rcases a with ⟨s, p, c, origin⟩
+    rcases hb : Reference.bindsDirectly ty c p.ty with _ | _
+    · have e : castGlvalue ty (s, p, c, origin) = .illFormed .cannotBind := by reduce_by [castGlvalue, hb]
+      rw [e]; exact .cannotBind hb
+    · have e : castGlvalue ty (s, p, c, origin) =
+          .defined (s, { p with ty := ty.referred }, Reference.castCategory ty, origin) := by
+        reduce_by [castGlvalue, hb]
+      rw [e]; exact .cast hb
+
+/-! ## Reference binding -/
+
+/-- Binding a reference of the collapsed type `ty'` to the glvalue of its
+initializer at a site. -/
+@[specification]
+inductive BindGlvalue (m : Model) (ty' : Ty) (site : Site) :
+    State × Ptr × Cat × Option ObjId → Behavior (State × Ty × Loc) → Prop where
+  /-- The reference binds directly only to a glvalue of a compatible type
+  and an allowed value category. -/
+  | cannotBind {s p c origin} : Reference.bindsDirectly ty' c p.ty = false →
+      BindGlvalue m ty' site (s, p, c, origin) (.illFormed .cannotBind)
+  /-- The glvalue denotes nothing usable. -/
+  | derefUndefined {s p c origin w} : Reference.bindsDirectly ty' c p.ty = true → Deref m s p (.undefined w) →
+      BindGlvalue m ty' site (s, p, c, origin) (.undefined w)
+  /-- No object of the state. -/
+  | noObject {s p c origin s' o} : Reference.bindsDirectly ty' c p.ty = true →
+      Deref m s p (.defined (s', o)) → s'.obj? o = none →
+      BindGlvalue m ty' site (s, p, c, origin) (.undefined .noObject)
+  /-- Binding a reference to an object not type-accessible through the
+  glvalue is undefined. -/
+  | typeInaccessible {s p c origin s' o ob} : Reference.bindsDirectly ty' c p.ty = true →
+      Deref m s p (.defined (s', o)) → s'.obj? o = some ob → typeAccessible p.ty ob.ty = false →
+      BindGlvalue m ty' site (s, p, c, origin) (.undefined .typeInaccessible)
+  /-- The reference binds to the object the glvalue designates. -/
+  | direct {s p c s' o ob} : Reference.bindsDirectly ty' c p.ty = true →
+      Deref m s p (.defined (s', o)) → s'.obj? o = some ob → typeAccessible p.ty ob.ty = true →
+      BindGlvalue m ty' site (s, p, c, none) (.defined (s', ty', .object o))
+  /-- A temporary bound to a reference persists for the lifetime of the
+  reference: it joins the innermost block, and so, recursively, do the
+  temporaries bound to its reference members. -/
+  | extended {s p c t s' o ob} : Reference.bindsDirectly ty' c p.ty = true →
+      Deref m s p (.defined (s', o)) → s'.obj? o = some ob → typeAccessible p.ty ob.ty = true →
+      site.fate = .extended →
+      BindGlvalue m ty' site (s, p, c, some t)
+        (.defined (extendTemporary (s'.note .lifetimeExtension) t, ty', .object o))
+  /-- A temporary bound to a reference member of a temporary aggregate
+  persists as long as the aggregate. -/
+  | withHolder {s p c t s' o ob} : Reference.bindsDirectly ty' c p.ty = true →
+      Deref m s p (.defined (s', o)) → s'.obj? o = some ob → typeAccessible p.ty ob.ty = true →
+      site.fate = .withHolder → BindGlvalue m ty' site (s, p, c, some t) (.defined (s', ty', .object o))
+  /-- Except where it persists only until the end of the full-expression. -/
+  | fullExpression {s p c t s' o ob sp} : Reference.bindsDirectly ty' c p.ty = true →
+      Deref m s p (.defined (s', o)) → s'.obj? o = some ob → typeAccessible p.ty ob.ty = true →
+      site.fate = .fullExpression sp →
+      BindGlvalue m ty' site (s, p, c, some t) (.defined (s'.note sp, ty', .object o))
+  /-- Or where the binding is ill-formed. -/
+  | illFormedSite {s p c t s' o ob sp} : Reference.bindsDirectly ty' c p.ty = true →
+      Deref m s p (.defined (s', o)) → s'.obj? o = some ob → typeAccessible p.ty ob.ty = true →
+      site.fate = .illFormed sp →
+      BindGlvalue m ty' site (s, p, c, some t) (.illFormed (.bindsTemporary sp))
+
+attribute [std rule "dcl.init.ref#5"] BindGlvalue.cannotBind BindGlvalue.direct
+attribute [std rule "basic.life#7"] BindGlvalue.derefUndefined BindGlvalue.noObject
+attribute [std rule "dcl.ref#6"] BindGlvalue.typeInaccessible
+attribute [std rule "class.temporary#6"] BindGlvalue.extended BindGlvalue.fullExpression
+attribute [std rule "class.temporary#6" "basic.life#3"] BindGlvalue.withHolder
+attribute [std rule "class.base.init#8" "class.base.init#13" "stmt.return#6"] BindGlvalue.illFormedSite
+
+theorem bindGlvalue_agrees (m : Model) (ty' : Ty) (site : Site) (a : State × Ptr × Cat × Option ObjId)
+    (b : Behavior (State × Ty × Loc)) : BindGlvalue m ty' site a b ↔ bindGlvalue m ty' site a = b := by
+  constructor
+  · intro h
+    cases h with
+    | cannotBind hb => reduce_by [bindGlvalue, hb]
+    | derefUndefined hb hd => reduce_by [bindGlvalue, hb, (deref_agrees ..).mp hd]
+    | noObject hb hd ho => reduce_by [bindGlvalue, hb, (deref_agrees ..).mp hd, ho]
+    | typeInaccessible hb hd ho ht => reduce_by [bindGlvalue, hb, (deref_agrees ..).mp hd, ho, ht]
+    | direct hb hd ho ht => reduce_by [bindGlvalue, hb, (deref_agrees ..).mp hd, ho, ht]
+    | extended hb hd ho ht hf => reduce_by [bindGlvalue, hb, (deref_agrees ..).mp hd, ho, ht, hf]
+    | withHolder hb hd ho ht hf => reduce_by [bindGlvalue, hb, (deref_agrees ..).mp hd, ho, ht, hf]
+    | fullExpression hb hd ho ht hf => reduce_by [bindGlvalue, hb, (deref_agrees ..).mp hd, ho, ht, hf]
+    | illFormedSite hb hd ho ht hf => reduce_by [bindGlvalue, hb, (deref_agrees ..).mp hd, ho, ht, hf]
+  · intro h
+    subst h
+    rcases a with ⟨s, p, c, origin⟩
+    rcases hb : Reference.bindsDirectly ty' c p.ty with _ | _
+    · have e : bindGlvalue m ty' site (s, p, c, origin) = .illFormed .cannotBind := by reduce_by [bindGlvalue, hb]
+      rw [e]; exact .cannotBind hb
+    rcases deref_shape m s p with ⟨⟨s', o⟩, hd⟩ | ⟨w, hd⟩
+    · have hr : Deref m s p (.defined (s', o)) := (deref_agrees ..).mpr hd
+      rcases ho : s'.obj? o with _ | ob
+      · have e : bindGlvalue m ty' site (s, p, c, origin) = .undefined .noObject := by
+          reduce_by [bindGlvalue, hb, hd, ho]
+        rw [e]; exact .noObject hb hr ho
+      rcases ht : typeAccessible p.ty ob.ty with _ | _
+      · have e : bindGlvalue m ty' site (s, p, c, origin) = .undefined .typeInaccessible := by
+          reduce_by [bindGlvalue, hb, hd, ho, ht]
+        rw [e]; exact .typeInaccessible hb hr ho ht
+      rcases origin with _ | t
+      · have e : bindGlvalue m ty' site (s, p, c, none) = .defined (s', ty', .object o) := by
+          reduce_by [bindGlvalue, hb, hd, ho, ht]
+        rw [e]; exact .direct hb hr ho ht
+      rcases hf : site.fate with _ | _ | sp | sp
+      · have e : bindGlvalue m ty' site (s, p, c, some t) =
+            .defined (extendTemporary (s'.note .lifetimeExtension) t, ty', .object o) := by
+          reduce_by [bindGlvalue, hb, hd, ho, ht, hf]
+        rw [e]; exact .extended hb hr ho ht hf
+      · have e : bindGlvalue m ty' site (s, p, c, some t) = .defined (s', ty', .object o) := by
+          reduce_by [bindGlvalue, hb, hd, ho, ht, hf]
+        rw [e]; exact .withHolder hb hr ho ht hf
+      · have e : bindGlvalue m ty' site (s, p, c, some t) = .defined (s'.note sp, ty', .object o) := by
+          reduce_by [bindGlvalue, hb, hd, ho, ht, hf]
+        rw [e]; exact .fullExpression hb hr ho ht hf
+      · have e : bindGlvalue m ty' site (s, p, c, some t) = .illFormed (.bindsTemporary sp) := by
+          reduce_by [bindGlvalue, hb, hd, ho, ht, hf]
+        rw [e]; exact .illFormedSite hb hr ho ht hf
+    · have hr : Deref m s p (.undefined w) := (deref_agrees ..).mpr hd
+      have e : bindGlvalue m ty' site (s, p, c, origin) = .undefined w := by reduce_by [bindGlvalue, hb, hd]
+      rw [e]; exact .derefUndefined hb hr
+
+/-- The temporary aggregate after its member of reference type is
+bound. -/
+@[specification]
+inductive HoldMember (m : Model) (ty : Ty) (name : String) (origin : Option ObjId) :
+    State × Ty × Loc → Behavior (State × Ptr × Cat × Option ObjId) → Prop where
+  /-- The aggregate is created in storage of its own, recorded among the
+  temporaries of the full-expression, and its member is bound, holding
+  the temporary it was bound to. -/
+  | created {s rty loc s₁ r b} : obtain s .automatic (List.replicate (m.sizeOf ty) Byte.erroneous) false = (s₁, r) →
+      CreateObject m s₁ ty r 0 (.braces []) 1 b →
+      HoldMember m ty name origin (s, rty, loc)
+        (b >>= fun (s, o) =>
+          .defined ({ s with temps := s.temps ++ [o],
+                             memberRefs :=
+                               s.memberRefs ++ [{ holder := o, name, ty := rty, loc, temporary := origin }] },
+            { ty, loc := .object o }, .xvalue, some o))
+
+attribute [std rule "dcl.init.aggr#5" "conv.rval#1" "class.temporary#1"] HoldMember.created
+
+theorem holdMember_agrees (m : Model) (ty : Ty) (name : String) (origin : Option ObjId) (a : State × Ty × Loc)
+    (b : Behavior (State × Ptr × Cat × Option ObjId)) :
+    HoldMember m ty name origin a b ↔ holdMember m ty name origin a = b := by
+  constructor
+  · intro h
+    cases h with
+    | created ho hc => reduce_by [holdMember, ho, (createObject_agrees ..).mp hc]
+  · intro h
+    subst h
+    rcases a with ⟨s, rty, loc⟩
+    rcases ho : obtain s .automatic (List.replicate (m.sizeOf ty) Byte.erroneous) false with ⟨s₁, r⟩
+    have e : holdMember m ty name origin (s, rty, loc) =
+        (createObject m s₁ ty r 0 (.braces []) 1 >>= fun (s, o) =>
+          .defined ({ s with temps := s.temps ++ [o],
+                             memberRefs :=
+                               s.memberRefs ++ [{ holder := o, name, ty := rty, loc, temporary := origin }] },
+            { ty, loc := .object o }, .xvalue, some o)) := by
+      reduce_by [holdMember, ho]
+    rw [e]; exact .created ho ((createObject_agrees ..).mpr rfl)
+
+/-- The temporary aggregate `T{init}`, the glvalue of `init` given. -/
+@[specification]
+inductive TemporaryAggregate (m : Model) (ty : Ty) (mem : Member) :
+    State × Ptr × Cat × Option ObjId → Behavior (State × Ptr × Cat × Option ObjId) → Prop where
+  /-- The member is bound where its temporary stays with the aggregate,
+  and the aggregate is materialized. -/
+  | bound {s p c origin b₁ b} : BindGlvalue m mem.ty .temporaryAggregate (s, p, c, origin) b₁ →
+      Behavior.Then (HoldMember m ty mem.name origin) b₁ b → TemporaryAggregate m ty mem (s, p, c, origin) b
+
+attribute [std rule "dcl.init.aggr#5" "class.temporary#6"] TemporaryAggregate.bound
+
+theorem temporaryAggregate_agrees (m : Model) (ty : Ty) (mem : Member) (a : State × Ptr × Cat × Option ObjId)
+    (b : Behavior (State × Ptr × Cat × Option ObjId)) :
+    TemporaryAggregate m ty mem a b ↔ temporaryAggregate m ty mem a = b := by
+  constructor
+  · intro h
+    cases h with
+    | bound hb hh =>
+      simp only [temporaryAggregate]
+      rw [(bindGlvalue_agrees ..).mp hb]
+      exact (Behavior.then_agrees (holdMember_agrees m ty mem.name _) _ _).mp hh
+  · intro h
+    subst h
+    rcases a with ⟨s, p, c, origin⟩
+    exact .bound ((bindGlvalue_agrees ..).mpr rfl)
+      ((Behavior.then_agrees (holdMember_agrees m ty mem.name _) _ _).mpr rfl)
+
 /-- The glvalue a reference initializer denotes: a pointer to what it
 designates, its value category, and the temporary object it was obtained
 through, if any. -/
@@ -665,6 +915,21 @@ inductive Glvalue (m : Model) (s : State) : RefInit → Behavior (State × Ptr �
   | converted {x ty b} : Behavior.Then (ConvertedGlvalue m s ty) (ptr s x) b → Glvalue m s (.converted x ty) b
   /-- An element of a class glvalue. -/
   | sub {e i b₁ b} : Glvalue m s e b₁ → Behavior.Then (SubobjectGlvalue m i) b₁ b → Glvalue m s (.sub e i) b
+  /-- A direct base of a class glvalue. -/
+  | base {e i b₁ b} : Glvalue m s e b₁ → Behavior.Then (BaseGlvalue m i) b₁ b → Glvalue m s (.base e i) b
+  /-- A cast to a reference type. -/
+  | cast {e ty b₁ b} : Glvalue m s e b₁ → Behavior.Then (CastGlvalue ty) b₁ b → Glvalue m s (.cast e ty) b
+  /-- Aggregate initialization is of an aggregate. -/
+  | aggregateNotAggregate {ty name e} : m.aggregate ty = false →
+      Glvalue m s (.aggregate ty name e) (.illFormed .notAggregate)
+  /-- A temporary aggregate here has one member of reference type, the
+  one named, and no element holding another: a reference not bound is
+  ill-formed. -/
+  | aggregateNoMember {ty name e} : m.aggregate ty = true → aggregateMember? m ty name = none →
+      Glvalue m s (.aggregate ty name e) (.illFormed .referenceUninitialized)
+  /-- A temporary aggregate whose member is bound to the initializer. -/
+  | aggregate {ty name e mem b₁ b} : m.aggregate ty = true → aggregateMember? m ty name = some mem →
+      Glvalue m s e b₁ → Behavior.Then (TemporaryAggregate m ty mem) b₁ b → Glvalue m s (.aggregate ty name e) b
 
 attribute [std rule "expr.unary.op#1"] Glvalue.lvalue
 attribute [std rule "forward#10"] Glvalue.xvalue
@@ -674,6 +939,11 @@ attribute [std rule "expr.ref#8"] Glvalue.member
 attribute [std rule "conv.rval#1" "class.temporary#6"] Glvalue.prvalue
 attribute [std rule "dcl.init.ref#5"] Glvalue.converted
 attribute [std rule "expr.ref#8" "class.temporary#6"] Glvalue.sub
+attribute [std rule "dcl.init.ref#5" "class.temporary#6"] Glvalue.base
+attribute [std rule "expr.static.cast#1" "class.temporary#6"] Glvalue.cast
+attribute [std rule "dcl.init.aggr#1"] Glvalue.aggregateNotAggregate
+attribute [std rule "dcl.init.aggr#6"] Glvalue.aggregateNoMember
+attribute [std rule "dcl.init.aggr#5" "conv.rval#1" "class.temporary#6"] Glvalue.aggregate
 
 theorem glvalue_agrees (m : Model) (s : State) (init : RefInit) (b : Behavior (State × Ptr × Cat × Option ObjId)) :
     Glvalue m s init b ↔ glvalue m s init = b := by
@@ -692,6 +962,17 @@ theorem glvalue_agrees (m : Model) (s : State) (init : RefInit) (b : Behavior (S
     | sub _ ht ih =>
       simp only [glvalue, ih]
       exact (Behavior.then_agrees (subobjectGlvalue_agrees m _) _ _).mp ht
+    | base _ ht ih =>
+      simp only [glvalue, ih]
+      exact (Behavior.then_agrees (baseGlvalue_agrees m _) _ _).mp ht
+    | cast _ ht ih =>
+      simp only [glvalue, ih]
+      exact (Behavior.then_agrees (castGlvalue_agrees _) _ _).mp ht
+    | aggregateNotAggregate ha => reduce_by [glvalue, ha]
+    | aggregateNoMember ha hm => reduce_by [glvalue, ha, hm]
+    | aggregate ha hm _ ht ih =>
+      reduce_by [glvalue, ha, hm, ih]
+      exact (Behavior.then_agrees (temporaryAggregate_agrees m _ _) _ _).mp ht
   · intro h
     subst h
     induction init with
@@ -718,107 +999,23 @@ theorem glvalue_agrees (m : Model) (s : State) (init : RefInit) (b : Behavior (S
     | sub e i ih =>
       have e' : glvalue m s (.sub e i) = (glvalue m s e >>= subobjectGlvalue m i) := by reduce_by [glvalue]
       rw [e']; exact .sub ih ((Behavior.then_agrees (subobjectGlvalue_agrees m i) _ _).mpr rfl)
-
-/-! ## Reference binding -/
-
-/-- Binding a reference of the collapsed type `ty'` to the glvalue of its
-initializer at a site. -/
-@[specification]
-inductive BindGlvalue (m : Model) (ty' : Ty) (site : Site) :
-    State × Ptr × Cat × Option ObjId → Behavior (State × Ty × Loc) → Prop where
-  /-- The reference binds directly only to a glvalue of a compatible type
-  and an allowed value category. -/
-  | cannotBind {s p c origin} : Reference.bindsDirectly ty' c p.ty = false →
-      BindGlvalue m ty' site (s, p, c, origin) (.illFormed .cannotBind)
-  /-- The glvalue denotes nothing usable. -/
-  | derefUndefined {s p c origin w} : Reference.bindsDirectly ty' c p.ty = true → Deref m s p (.undefined w) →
-      BindGlvalue m ty' site (s, p, c, origin) (.undefined w)
-  /-- No object of the state. -/
-  | noObject {s p c origin s' o} : Reference.bindsDirectly ty' c p.ty = true →
-      Deref m s p (.defined (s', o)) → s'.obj? o = none →
-      BindGlvalue m ty' site (s, p, c, origin) (.undefined .noObject)
-  /-- Binding a reference to an object not type-accessible through the
-  glvalue is undefined. -/
-  | typeInaccessible {s p c origin s' o ob} : Reference.bindsDirectly ty' c p.ty = true →
-      Deref m s p (.defined (s', o)) → s'.obj? o = some ob → typeAccessible p.ty ob.ty = false →
-      BindGlvalue m ty' site (s, p, c, origin) (.undefined .typeInaccessible)
-  /-- The reference binds to the object the glvalue designates. -/
-  | direct {s p c s' o ob} : Reference.bindsDirectly ty' c p.ty = true →
-      Deref m s p (.defined (s', o)) → s'.obj? o = some ob → typeAccessible p.ty ob.ty = true →
-      BindGlvalue m ty' site (s, p, c, none) (.defined (s', ty', .object o))
-  /-- A temporary bound to a reference persists for the lifetime of the
-  reference: it joins the innermost block. -/
-  | extended {s p c t s' o ob} : Reference.bindsDirectly ty' c p.ty = true →
-      Deref m s p (.defined (s', o)) → s'.obj? o = some ob → typeAccessible p.ty ob.ty = true →
-      site.fate = .extended →
-      BindGlvalue m ty' site (s, p, c, some t)
-        (.defined (inBlock { s'.note .lifetimeExtension with
-          temps := (s'.note .lifetimeExtension).temps.filter (· != t) } t, ty', .object o))
-  /-- Except where it persists only until the end of the full-expression. -/
-  | fullExpression {s p c t s' o ob sp} : Reference.bindsDirectly ty' c p.ty = true →
-      Deref m s p (.defined (s', o)) → s'.obj? o = some ob → typeAccessible p.ty ob.ty = true →
-      site.fate = .fullExpression sp →
-      BindGlvalue m ty' site (s, p, c, some t) (.defined (s'.note sp, ty', .object o))
-  /-- Or where the binding is ill-formed. -/
-  | illFormedSite {s p c t s' o ob sp} : Reference.bindsDirectly ty' c p.ty = true →
-      Deref m s p (.defined (s', o)) → s'.obj? o = some ob → typeAccessible p.ty ob.ty = true →
-      site.fate = .illFormed sp →
-      BindGlvalue m ty' site (s, p, c, some t) (.illFormed (.bindsTemporary sp))
-
-attribute [std rule "dcl.init.ref#5"] BindGlvalue.cannotBind BindGlvalue.direct
-attribute [std rule "basic.life#7"] BindGlvalue.derefUndefined BindGlvalue.noObject
-attribute [std rule "dcl.ref#6"] BindGlvalue.typeInaccessible
-attribute [std rule "class.temporary#6"] BindGlvalue.extended BindGlvalue.fullExpression
-attribute [std rule "class.base.init#8" "class.base.init#13" "stmt.return#6"] BindGlvalue.illFormedSite
-
-theorem bindGlvalue_agrees (m : Model) (ty' : Ty) (site : Site) (a : State × Ptr × Cat × Option ObjId)
-    (b : Behavior (State × Ty × Loc)) : BindGlvalue m ty' site a b ↔ bindGlvalue m ty' site a = b := by
-  constructor
-  · intro h
-    cases h with
-    | cannotBind hb => reduce_by [bindGlvalue, hb]
-    | derefUndefined hb hd => reduce_by [bindGlvalue, hb, (deref_agrees ..).mp hd]
-    | noObject hb hd ho => reduce_by [bindGlvalue, hb, (deref_agrees ..).mp hd, ho]
-    | typeInaccessible hb hd ho ht => reduce_by [bindGlvalue, hb, (deref_agrees ..).mp hd, ho, ht]
-    | direct hb hd ho ht => reduce_by [bindGlvalue, hb, (deref_agrees ..).mp hd, ho, ht]
-    | extended hb hd ho ht hf => reduce_by [bindGlvalue, hb, (deref_agrees ..).mp hd, ho, ht, hf]
-    | fullExpression hb hd ho ht hf => reduce_by [bindGlvalue, hb, (deref_agrees ..).mp hd, ho, ht, hf]
-    | illFormedSite hb hd ho ht hf => reduce_by [bindGlvalue, hb, (deref_agrees ..).mp hd, ho, ht, hf]
-  · intro h
-    subst h
-    rcases a with ⟨s, p, c, origin⟩
-    rcases hb : Reference.bindsDirectly ty' c p.ty with _ | _
-    · have e : bindGlvalue m ty' site (s, p, c, origin) = .illFormed .cannotBind := by reduce_by [bindGlvalue, hb]
-      rw [e]; exact .cannotBind hb
-    rcases deref_shape m s p with ⟨⟨s', o⟩, hd⟩ | ⟨w, hd⟩
-    · have hr : Deref m s p (.defined (s', o)) := (deref_agrees ..).mpr hd
-      rcases ho : s'.obj? o with _ | ob
-      · have e : bindGlvalue m ty' site (s, p, c, origin) = .undefined .noObject := by
-          reduce_by [bindGlvalue, hb, hd, ho]
-        rw [e]; exact .noObject hb hr ho
-      rcases ht : typeAccessible p.ty ob.ty with _ | _
-      · have e : bindGlvalue m ty' site (s, p, c, origin) = .undefined .typeInaccessible := by
-          reduce_by [bindGlvalue, hb, hd, ho, ht]
-        rw [e]; exact .typeInaccessible hb hr ho ht
-      rcases origin with _ | t
-      · have e : bindGlvalue m ty' site (s, p, c, none) = .defined (s', ty', .object o) := by
-          reduce_by [bindGlvalue, hb, hd, ho, ht]
-        rw [e]; exact .direct hb hr ho ht
-      rcases hf : site.fate with _ | sp | sp
-      · have e : bindGlvalue m ty' site (s, p, c, some t) =
-            .defined (inBlock { s'.note .lifetimeExtension with
-              temps := (s'.note .lifetimeExtension).temps.filter (· != t) } t, ty', .object o) := by
-          reduce_by [bindGlvalue, hb, hd, ho, ht, hf]
-        rw [e]; exact .extended hb hr ho ht hf
-      · have e : bindGlvalue m ty' site (s, p, c, some t) = .defined (s'.note sp, ty', .object o) := by
-          reduce_by [bindGlvalue, hb, hd, ho, ht, hf]
-        rw [e]; exact .fullExpression hb hr ho ht hf
-      · have e : bindGlvalue m ty' site (s, p, c, some t) = .illFormed (.bindsTemporary sp) := by
-          reduce_by [bindGlvalue, hb, hd, ho, ht, hf]
-        rw [e]; exact .illFormedSite hb hr ho ht hf
-    · have hr : Deref m s p (.undefined w) := (deref_agrees ..).mpr hd
-      have e : bindGlvalue m ty' site (s, p, c, origin) = .undefined w := by reduce_by [bindGlvalue, hb, hd]
-      rw [e]; exact .derefUndefined hb hr
+    | base e i ih =>
+      have e' : glvalue m s (.base e i) = (glvalue m s e >>= baseGlvalue m i) := by reduce_by [glvalue]
+      rw [e']; exact .base ih ((Behavior.then_agrees (baseGlvalue_agrees m i) _ _).mpr rfl)
+    | cast e ty ih =>
+      have e' : glvalue m s (.cast e ty) = (glvalue m s e >>= castGlvalue ty) := by reduce_by [glvalue]
+      rw [e']; exact .cast ih ((Behavior.then_agrees (castGlvalue_agrees ty) _ _).mpr rfl)
+    | aggregate ty name e ih =>
+      rcases ha : m.aggregate ty with _ | _
+      · have e' : glvalue m s (.aggregate ty name e) = .illFormed .notAggregate := by reduce_by [glvalue, ha]
+        rw [e']; exact .aggregateNotAggregate ha
+      rcases hm : aggregateMember? m ty name with _ | mem
+      · have e' : glvalue m s (.aggregate ty name e) = .illFormed .referenceUninitialized := by
+          reduce_by [glvalue, ha, hm]
+        rw [e']; exact .aggregateNoMember ha hm
+      · have e' : glvalue m s (.aggregate ty name e) = (glvalue m s e >>= temporaryAggregate m ty mem) := by
+          reduce_by [glvalue, ha, hm]
+        rw [e']; exact .aggregate ha hm ih ((Behavior.then_agrees (temporaryAggregate_agrees m ty mem) _ _).mpr rfl)
 
 /-- Binding a reference of type `ty` to an initializer at a site. -/
 @[specification]
