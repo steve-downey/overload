@@ -418,6 +418,8 @@ is the map.
 #audit Overload.Lending.Shared.destruction_decrements
 #audit Overload.Lending.Shared.count_owns
 #audit Overload.Lending.Shared.shared_ptr_warrant
+#audit Overload.Lending.Sum.owning_follows_the_alternative
+#audit Overload.Lending.Sum.mixed_sum_cannot_declare
 #audit Overload.Program.reference_constructs_from_temporary_cases
 #audit Overload.Lending.lent_source_tested_as_lvalue
 #audit Overload.Lending.Proxy.accepted_hazards_accepted

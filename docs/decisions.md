@@ -1378,3 +1378,29 @@ If a frame lemma resists, the operation leaves the grammar, the theorem's docstr
   Out of the grammar, because the invariant fails across the operation or does not speak of it: the operations that end a lifetime or reuse storage but a block's end, a write through any pointer, a handle onto an object other than the referent, calls of other functions, and references.
   The last but one narrows "assign one to another": an assignment is from a handle holding the referent or nothing, where `Warrant.keeps` assigns from a handle onto a second object.
   The statement is over `run` of `fresh "x" 7` and the trace, and asks of the state it reaches that a read through any loan that is not null is defined and reads 7.
+
+## lending-declaration
+
+**Question:** What is the unit of a lending declaration: a type, or one read of a type, or one alternative?
+**Status:** DECIDED 7 December 2026; the case of a sum built 10 December 2026.
+**Decision:** A type declares that it lends for its principal read, or not at all, and the declaration has to be true in every state of the type.
+A read that can yield any of several alternatives lends only when every alternative it can yield is lent: zero, one or all.
+A reference template argument is not a declaration; it is what the type's own constructors test, which is [lending-proxy](#lending-proxy)'s refusal test.
+Another side is reached by an adapter that makes it principal, a type with its own declaration.
+The three facts of the warrant stay true or false one alternative at a time; what is per type is the declaration, the thing a consumer can ask.
+**Why:** The test for it is what `variant` would do, and in general it can do nothing, since which alternative is held is a fact of the state.
+`variant<A&, B>` cannot make the claim truly, for the reason a `shared_ptr` that is the last cannot ([shared-owners](#shared-owners)).
+The consumers' theory has one value of interest, and reaching another takes an adapter.
+The refusal test and the declaration were always written by different people, the wrapper's author and the type's author, and a template argument is visible only to the first.
+`Warrant.declared` already asks of the type alone, and every wrapper of the model has one read, so nothing needed building for the rule itself.
+**Decided by:** the author, 7 December 2026, in the review of the libraries against the model.
+**Log:**
+
+- 2026-12-07 — Decided.
+  Two points were added in discussion and accepted: a read over several alternatives lends when all of them are lent, and the warrant's facts stay per alternative while the declaration is per type.
+- 2026-12-10 — The case of a sum built, in `Overload/Lending/Sum.lean`.
+  `Sum` is `variant<int&, int>` with the owned `int` on the heap, so that both alternatives are reached through one pointer, and its destructor deletes the pointee under `Op.ifZero` when the tag says owned.
+  `owns` follows the tag (`owning_follows_the_alternative`).
+  The first fact holds in the lent state and fails in the owned one, on the same trace but for the tag, and `Warrant.mayKeep` accepts a claim for the type all the same, so the claim is false and the fault is its (`mixed_sum_cannot_declare`).
+  Out: assignment and moves between alternatives, the copy of an owned alternative, and sums of more than two.
+  The docstring of `Warrant.declared`, which named a reference template argument as a declaration, was corrected.

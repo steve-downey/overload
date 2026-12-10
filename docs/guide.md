@@ -847,6 +847,13 @@ A shared owner is a handle onto a count (`Overload/Lending/Shared.lean`, `decisi
 `shared_owner_reach`, `destruction_decrements` and `count_owns` are owning; `Shared.keeps`, `outlivesOn`, `copyAgreesOn` and `holdsOn` are the warrant's checks on a `shared_ptr`, the only one or with a copy beside it, and `shared_ptr_warrant` their results.
 The booked runs are in `LoanTerm`, below.
 
+### A sum
+
+A sum declares only what every alternative keeps (`Overload/Lending/Sum.lean`, `decisions.md#lending-declaration`).
+`Sum.sum` is `variant<int&, int>` with the owned `int` on the heap: a tag and a pointer, and a destructor that deletes the pointee when the tag is 0, through `Op.ifZero`.
+`Sum.model` adds it to `Warrant.model` with the read `getSum`; `Alt` names the alternative, `holder` makes a sum holding one, and `keeps` and `outlivesOn` are the first fact in one state.
+`owning_follows_the_alternative` shows `owns` changing with the tag, and `mixed_sum_cannot_declare` the first fact holding in the lent state, failing in the owned one on the same trace but for the tag, and a claim for the type accepted by `Warrant.mayKeep` all the same.
+
 ### Proxy
 
 Two rules on types against a dangling read (`Overload/Lending/Proxy.lean`).
