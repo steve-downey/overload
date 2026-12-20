@@ -894,6 +894,18 @@ The module's docstring states the rules `derive` follows where the run does not 
 `shared_copy_is_a_loan` books the shared owner's runs with the claim `sharedClaims` and without, and `count_updates_are_the_owners` shows where the count's updates go, with `retainedBySelf` and `retainedThrough` the copy written into the trace.
 To check a new trace, add it with its handles to `checked`.
 
+### Resources
+
+A second set of books (`Overload/Lending/Resource.lean`), for an object that uses a resource: a proposal, which imports nothing and which nothing imports (`decisions.md#resource-books`).
+A holder has a *name* for a resource, or a *debt* to it, or both.
+`Books` is the resources with their kinds, the names and the debts out; `Books.post` posts one `Entry` and `audit` posts a list and closes the books.
+`give` is the entries of a move construction.
+The entries are written by hand and no run of the machine stands beside them.
+
+`give_out_of_arena_is_owed`, `sender_out_of_scope_is_named`, `work_is_settled_first`, `unequal_give_is_an_own`, `name_changes_after_debts` and `scheduler_rebinds` are each about booked traces.
+`rebind_without_debts` and `finish_leaves_nothing` are about every state of the books.
+The table in `OverloadTest/Lending.lean` has each booked trace and why it does not balance.
+
 ## From theorems to obligations
 
 An obligation is a hypothesis a theorem needs that the language does not guarantee.

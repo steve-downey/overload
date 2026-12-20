@@ -8,6 +8,7 @@ import Overload.Lending.Sum
 import Overload.Lending.Proxy
 import Overload.Lending.Ledger
 import Overload.Lending.LoanTerm
+import Overload.Lending.Resource
 
 /-!
 # The lending side
@@ -26,4 +27,8 @@ one owned alternative cannot declare (`Overload.Lending.Sum`,
 which no other module imports but `Overload.Lending.LoanTerm`, the books
 computed from a run, which no other module imports in turn
 (`docs/decisions.md#loan-ledger`, `docs/decisions.md#loan-term`).
+
+`Overload.Lending.Resource` is a second set of books, for a name for a
+resource and a debt to it. It is a proposal, it imports nothing, and
+nothing imports it (`docs/decisions.md#resource-books`).
 -/

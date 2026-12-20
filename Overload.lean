@@ -458,6 +458,14 @@ is the map.
 #audit Overload.Lending.Ledger.loaded_read_outlives_its_name
 #audit Overload.Lending.Ledger.shared_copy_is_a_loan
 #audit Overload.Lending.Ledger.count_updates_are_the_owners
+#audit Overload.Lending.Resource.give_out_of_arena_is_owed
+#audit Overload.Lending.Resource.sender_out_of_scope_is_named
+#audit Overload.Lending.Resource.work_is_settled_first
+#audit Overload.Lending.Resource.unequal_give_is_an_own
+#audit Overload.Lending.Resource.name_changes_after_debts
+#audit Overload.Lending.Resource.scheduler_rebinds
+#audit Overload.Lending.Resource.rebind_without_debts
+#audit Overload.Lending.Resource.finish_leaves_nothing
 #owes Overload.Lending.Warrant.consumer_safe_under_warrant
 #owes Overload.Lending.Warrant.false_warrant_is_the_fault
 #owes Overload.Lending.Warrant.handle_keeps_the_warrant

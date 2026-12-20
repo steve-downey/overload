@@ -1404,3 +1404,42 @@ The refusal test and the declaration were always written by different people, th
   The first fact holds in the lent state and fails in the owned one, on the same trace but for the tag, and `Warrant.mayKeep` accepts a claim for the type all the same, so the claim is false and the fault is its (`mixed_sum_cannot_declare`).
   Out: assignment and moves between alternatives, the copy of an owned alternative, and sums of more than two.
   The docstring of `Warrant.declared`, which named a reference template argument as a declaration, was corrected.
+
+## resource-books
+
+**Question:** How are an object's hold on a resource, an allocator's on a memory resource or a scheduler's on an execution context, booked?
+**Status:** OPEN.
+A first cut is built as a proposal; nothing is decided.
+**Proposal:** Two things are booked apart: a *name* for the resource, which is copied freely and needs only that the resource is still there, and a *debt* to it, which has one holder and is settled once, with that resource or one of the same kind.
+In the words of [loan-ledger](#loan-ledger) a name is one more name on an immunity, the fact being that the resource has not ended, and a debt is a right.
+The books are `Overload/Lending/Resource.lean`.
+They stand alone: they import nothing, nothing imports them, the entries are written by hand, and no run of the machine stands beside them.
+**Why:** An allocator-aware string holds both a name and debts, and so hides the difference.
+A scheduler and a sender hold a name and no debt, and behave differently: a scheduler is assignable where `polymorphic_allocator` is not, and a copy of a sender does not end its loan where a copy of a string does.
+[loan-term](#loan-term) books a loan as a right when the pointee type is not `const`.
+A `memory_resource*` and a `run_loop*` are both non-`const` and both copied freely, so its books would refuse every copy for a duplicated right.
+A name for a resource is not a loan of the resource's value, and needs an entry of its own.
+**Decided by:** nobody.
+The author asked on 17 December 2026 for the split to be written down as an open entry and for hand-booked traces.
+**Open:**
+
+- Whether a name and a debt belong in the ledger of [loan-ledger](#loan-ledger), as entries beside `lend` and `copy`, or stay in books of their own.
+- A resource that forgives what it is owed, at its end or by `release()`, as a monotonic arena does.
+  Here a resource can only refuse to end while owed, which is what `~run_loop` does by calling `terminate`.
+- A debt has no direction here.
+  A memory resource lends a block to its client; a run loop borrows an operation from its client.
+  Each is booked as one debt, settled before the resource ends and before the holder lets go of its name.
+- A resource the type gives outright, the heap behind `std::allocator`, is booked as a resource that never ends.
+  Whether its holders take a name at all is not settled.
+- Deriving these books from a run, as [loan-term](#loan-term) derives the ledger's, which needs a resource in the machine.
+- The work is outside the phases of [the plan](plan.md).
+
+**Log:**
+
+- 2026-12-18 — Raised, and the first cut built on the branch `resource-holding`.
+  A value given out of the scope of its arena does not balance, for the debt, and the same value copied to a resource that lasts does (`give_out_of_arena_is_owed`).
+  A sender out of the scope of its run loop does not balance, for the name, moved or copied (`sender_out_of_scope_is_named`).
+  Between resources of different kinds an assignment that leaves each debt where it is balances, and one that hands the source's debt over does not; between equal ones the hand-over balances (`unequal_give_is_an_own`).
+  A holder takes another name once its debts are settled and not before (`name_changes_after_debts`), and one with no debts takes any (`rebind_without_debts`), which is a scheduler's assignment (`scheduler_rebinds`).
+  A debt is settled before either side ends (`work_is_settled_first`), and a resource that ends leaves no debt and no name (`finish_leaves_nothing`).
+  The C++ behaviour the traces stand for was run outside this repository, on GCC 16.2 and Clang 23 with `beman.execution`, and is not checked here.
