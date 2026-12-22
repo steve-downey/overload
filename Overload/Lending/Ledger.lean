@@ -8,8 +8,8 @@ import Overload.Lending.Proxy
 A second checker over the lends of `Proxy`, after Lisa Lippincott,
 *Balancing the Books*, C++Now 2025. It is a reading of the slides of
 that talk and of nothing else, it has not been checked with its author,
-and nothing outside this module rests on it
-(`docs/decisions.md#loan-ledger`).
+and nothing outside this module and the books computed in
+`Overload/Lending/LoanTerm.lean` rests on it (`docs/decisions.md#loan-ledger`).
 
 The reading. An object has tokens for its value, its lifetime and its
 storage. A token is held as a *right*, which is what an operation hands
@@ -37,6 +37,8 @@ what no operation of the machine says: that a pointer is a loan, and
 when it is given back. That is the term of a loan, and this is the only
 place in the model where it is stated. A rule on types is not told it
 (`Proxy.same_types_different_term`); the ledger is, by hand.
+`Overload/Lending/LoanTerm.lean` computes the books from the run, and
+the traces booked here by hand are its check (`docs/decisions.md#loan-term`).
 
 What comes out:
 
@@ -318,16 +320,19 @@ theorem shared_mutable_has_no_entry :
       { l with entries := l.entries.map fun e => match e with | .lend o h _ => .lend o h false | e => e }) =
       some .writeUnderImmunity := by decide +kernel
 
+/-- A read-only handle is copied, the original is given back first, and
+the copy reads. -/
+def copiedImmunity : Booked :=
+  [ ⟨[.own "x"], [.var "x" int (.scalar 7)]⟩, ⟨[.lend "x" "h"], [.addr "h" "x"]⟩
+  , ⟨[.copy "h" "c"], [.addr "c" "x"]⟩, ⟨[.giveBack "h"], []⟩, ⟨[.read "c"], [.read "w" "c"]⟩
+  , ⟨[.giveBack "c"], []⟩ ]
+
 /-- A copied immunity is one loan with two names. The original is given
 back first, the copy still reads, and the books balance; the run is
 defined. The warrant says a copy is as good as the original, and here
 the ledger agrees. -/
-theorem copied_immunity_is_one_loan :
-    let b : Booked :=
-      [ ⟨[.own "x"], [.var "x" int (.scalar 7)]⟩, ⟨[.lend "x" "h"], [.addr "h" "x"]⟩
-      , ⟨[.copy "h" "c"], [.addr "c" "x"]⟩, ⟨[.giveBack "h"], []⟩, ⟨[.read "c"], [.read "w" "c"]⟩
-      , ⟨[.giveBack "c"], []⟩ ]
-    balances b = true ∧ defined b = true := by decide +kernel
+theorem copied_immunity_is_one_loan : balances copiedImmunity = true ∧ defined copiedImmunity = true := by
+  decide +kernel
 
 /-- And the loan is out while any name is: the owner changes the object
 after the original is given back and before the copy is. -/

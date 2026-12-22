@@ -169,6 +169,10 @@ structure MemberRef where
   name : String
   ty : Ty
   loc : Loc
+  /-- When the holder is a temporary aggregate, the temporary this member
+  was bound to, if it was bound to one: it lives as long as the holder,
+  and is extended when the holder is (the note to [class.temporary]/6). -/
+  temporary : Option ObjId := none
   deriving Repr, DecidableEq, Inhabited
 
 /-- The state of the abstract machine. -/

@@ -124,6 +124,32 @@ Disagreements on emitted programs are listed in `differential/known-disagreement
   GCC 13 accepts all four; Clang 18, GCC 15 and Clang 24 reject all four, agreeing with the model, as they do on the same destruction inside a called function (`object_callee_destroys`).
   Listed in `differential/known-disagreements.txt` for GCC 13 only.
 
+- **References, temporaries and the trait agree but for three rules** (6 December 2026, phase 18, [lending-differential](plan.md#lending-differential)).
+  `Overload/Object/ReferenceEmit.lean` emits 57 traces of `References.model` and `Temporaries.model` with constant evaluation as the oracle, and 218 `static_assert`s on `__reference_constructs_from_temporary`, each expectation computed by the model.
+  GCC 15 and 16 and Clang 21 and 23 agree on all 218 trait cases and on 54 of the 57 traces, the backing array of an `initializer_list`, the recursion through a reference member, the range-based `for` and the structured binding among them, with every hazard rejected.
+  The three that do not are below, and listed in `differential/known-disagreements.txt`.
+
+- **GCC accepts a reference member bound to a temporary in a constructor** (6 December 2026).
+  `temporary_mem_initializer.cpp` is `A() : v(42) {}` for a member `const int& v`, and `temporary_default_member_initializer.cpp` is `const int& v = 42;` used by a constructor that does not initialize `v`.
+  [class.base.init]/8 and /13 make both ill-formed, and so does the model (`mem_initializer_temporary`, `default_member_initializer_temporary`).
+  Clang 19 to 24 reject both; Clang 18 cannot parse libstdc++ 16 on this machine, so it was not asked.
+  GCC 13 to 16 accept both, and warn for the first only under `-Wextra`; the object is never read, so constant evaluation has nothing to reject.
+  Listed for GCC; the verdict stands on the text.
+
+- **Clang 19 to 21 bind a reference through a null pointer in constant evaluation** (6 December 2026).
+  `reference_null.cpp` is `int* n = nullptr; int& r = *n;` with `r` unused.
+  The indirection designates no object, which is undefined ([expr.unary.op]/1, [dcl.ref]/6), and the model refuses it (`null_reference`).
+  GCC 13 to 16 and Clang 22 to 24 reject the evaluation; Clang 19 to 21 accept it.
+  Clang 21 is the CI pin, so the entry is needed there; listed for Clang 19 to 21.
+
+- **Both evaluators reject a scalar destroyed twice, where no sentence makes it undefined** (6 December 2026).
+  `object_scalar_destroyed_at_block_exit.cpp` is `{ int x = 1; std::destroy_at(&x); }`.
+  The block's exit destroys `x` again ([stmt.dcl]/2).
+  [basic.life]/11 makes the implicit destruction undefined when no object of the original type is there only for a type with a non-trivial destructor, and [class.dtor]/18 is about destructors, which `int` does not have; the model runs the trace.
+  GCC 14 to 16 and Clang 19 to 24 reject it as destroying an object outside its lifetime; GCC 13, which does not end a lifetime at `std::destroy_at`, accepts it.
+  The case was found by spelling `reference_binds_outside_lifetime` with an `int` variable, which both compilers rejected at the block's exit and not at the binding; that case now uses allocated storage.
+  Whether the text means a second destruction of a scalar to be undefined is a question for the Standard, and the evaluators read it so; listed for every version that rejects.
+
 ## About the model
 
 - **The operation object's oracle assumed an accurate member, and the computation shows where that fails** (26 October 2026).
@@ -602,6 +628,37 @@ None of these is against the Standard: owning, lending and the warrant are not i
 - **The ledger assumes an exclusivity C++ lenders do not have.** In the reading of `Overload/Lending/Ledger.lean`, which is of slides and unchecked, a copied mutable loan duplicates a right and does not balance; the run is defined (`Ledger.ledger_rejects_copied_mutable_loan`).
   A finding about the reading.
   A copied read-only loan is not one: an immunity is a fact, a copy of the handle is a second name for it, and the names go back in any order (`Ledger.copied_immunity_is_one_loan`).
+
+## About the term of a loan
+
+From [phase 18](plan.md#phase-18-the-term-of-a-loan), 6 December 2026.
+As in phase 17, none of these is against the Standard, since loans, their term and the books are not its terms; the last asks a question of it.
+
+- **The books can be computed from the run, and they agree with the hand-booked ones.** `Ledger.derive` reads the loans off each state and posts what each operation realizes, and the ledger audits it unchanged ([loan-term](decisions.md#loan-term)).
+  On the twelve hand-booked traces of phase 17 the derived books balance exactly when the hand-written ones do (`Ledger.derived_books_agree`), and the four lends the refusal test accepts are still refused (`derived_proxy_books`).
+  The reason differs on one: the value result that is itself a handle is refused as a read by a name that holds nothing, since `derive` does not see inside the call that destroys the referent (`derived_reasons`).
+  Beside the claim, the books need two facts the machine does not carry and a program's text does: which pointer names stand for handles, and which assignments move.
+- **The ledger and the warrant disagree about a reference read from a lender.** A reference read from a handle is booked to the handle, as an action of the name it came from.
+  A read through it after the handle is destroyed is refused as a read by a name that holds nothing, though the run is defined and the warrant's first fact says the reference is good (`Ledger.loaded_read_outlives_its_name`).
+  Counting the reference as a name of its own would make it a copy, which for a mutable loan duplicates a right.
+  So to the warrant the reference is another name of the loan, and to the ledger it is not.
+  A finding about the ledger's reading, which is of slides and unchecked ([loan-ledger](decisions.md#loan-ledger)).
+- **`shared_ptr` does not lend under the warrant as stated.** The count owns the pointee, and owning, unchanged, says so (`Shared.count_owns`).
+  A `shared_ptr` keeps the second and third facts, and the first only while another copy holds the count: a reference read through the only one does not outlive its destruction or its assignment (`Shared.shared_ptr_warrant`).
+  It lends while it is not the last and owns when it is, and which it is is a fact of the state and not of the type, so its type cannot make the claim truly ([shared-owners](decisions.md#shared-owners)).
+  Claimed, its books do not balance when the last copy is destroyed alone, as the `unique_ptr` shape's do not; they balance when the last two end in one operation, because the derived books ask `owns` in the state before it (`Ledger.shared_copy_is_a_loan`).
+  That is a limit of the rule, which is right for a single holder and does not see a shared owner's reach change within one operation.
+  The count's own updates post no entry because they happen inside bodies the books do not open; written into the trace, they are refused.
+- **The first fact holds of the model's handle over every run of a grammar, and the grammar is the result.** `EveryRun.handle_outlives_every_run` is the first theorem of the object model by induction over runs and not a `decide` ([warrant-induction](decisions.md#warrant-induction)).
+  Every frame lemma was proved, so no operation left the grammar because its proof resisted.
+  What it leaves out, it leaves out because the invariant fails across the operation or does not speak of it: `new`, `delete`, `free`, `memcpy` and every other operation that ends a lifetime or reuses storage but a block's end; a write through any pointer; a handle onto an object other than the referent; calls of any function but `get`; and references.
+  Assignment is narrowed to one from a handle holding the referent or nothing, where phase 17's `Warrant.keeps` assigns from a handle onto a second object.
+  The `unique_ptr` shape fails the same statement (`owner_fails_some_run`).
+  For any other type the fact stays a semantic requirement.
+- **The differential cases agree but for four.** The emitted cases of references, temporaries, extension and the trait are listed under [Compiler disagreements](#compiler-disagreements): every extension path, every hazard and all 218 trait cases agree with GCC 15 and 16 and Clang 21 and 23.
+  GCC accepts the two reference members bound to temporaries in a constructor, and Clang 19 to 21 bind a reference through a null pointer; both are against the compilers.
+  The fourth is open: GCC 14 to 16 and Clang 19 to 24 reject `{ int x = 1; std::destroy_at(&x); }` at the block's exit, and the model runs it, since [basic.life]/11 makes the implicit destruction undefined only for a type with a non-trivial destructor and [class.dtor]/18 speaks of destructors, which `int` has none of.
+  Whether the text means a second destruction of a scalar to be undefined is a question for the Standard.
 
 ## Design note
 

@@ -657,6 +657,150 @@ def materialize (m : Model) (s : State) (ty : Ty) (init : Init) : Behavior (Stat
     let (s, r) := obtain s .automatic (List.replicate (m.sizeOf ty) Byte.erroneous) false
     createObject m s ty r 0 init >>= fun (s, o) => .defined ({ s with temps := s.temps ++ [o] }, o)
 
+/-- The value read for a reference to a scalar of another type, converted
+and materialized: the reference binds to the temporary and not to the
+object read ([dcl.init.ref]/5). A value that is not an integer cannot
+be converted. -/
+@[std rule "dcl.init.ref#5" "conv.rval#1"]
+def convertedValue (m : Model) (ty : Ty) : State × Value → Behavior (State × Ptr × Cat × Option ObjId)
+  | (s, .int n) =>
+    materialize m s ty (.scalar n) >>= fun (s, o) =>
+      .defined (s.note .convertedTemporary, { ty, loc := .object o }, .xvalue, some o)
+  | _ => .undefined .indeterminateValue
+
+/-- The glvalue of `*p` converted to a scalar of another type
+([dcl.init.ref]/5): the scalar is read, and `convertedValue`. -/
+@[std rule "dcl.init.ref#5"]
+def convertedGlvalue (m : Model) (s : State) (ty : Ty) (p : Ptr) : Behavior (State × Ptr × Cat × Option ObjId) :=
+  if !Model.isScalar ty || !Model.isScalar p.ty || p.ty.stripConst == ty.stripConst then .illFormed .cannotBind
+  else readThrough m s p >>= convertedValue m ty
+
+/-- The element `i` of the object a class glvalue designates
+([expr.ref]/8), a temporary expression when the glvalue is one
+([class.temporary]/6). The object must be within its lifetime or under
+construction or destruction ([basic.life]/7, [class.cdtor]/1). -/
+@[std rule "expr.ref#8" "class.temporary#6" "basic.life#7" "class.cdtor#1"]
+def subobjectGlvalue (m : Model) (i : Nat) :
+    State × Ptr × Cat × Option ObjId → Behavior (State × Ptr × Cat × Option ObjId)
+  | (s, p, c, origin) =>
+    deref m s p >>= fun (s, o) =>
+      match s.obj? o with
+      | none => .undefined .noObject
+      | some ob =>
+        if ob.ty.stripConst != p.ty.stripConst then .undefined .typeInaccessible
+        else if ob.life != .alive && ob.life != .constructing && ob.life != .destructing then
+          .undefined .outsideLifetime
+        else
+          match (childrenOf s o)[i]? with
+          | none => .illFormed (.unbound "member")
+          | some k =>
+            match s.obj? k with
+            | none => .undefined .noObject
+            | some kb =>
+              .defined (s, { ty := Reference.memberAccessType p.ty.isConst kb.ty, loc := .object k },
+                Reference.memberAccess c kb.ty, origin)
+
+/-- The direct base class `i` of the object a class glvalue designates,
+reached by a derived-to-base conversion: the base subobject, a
+temporary expression when the glvalue is one ([class.temporary]/6). The
+bases are the leading elements. -/
+@[std rule "dcl.init.ref#5" "class.temporary#6"]
+def baseGlvalue (m : Model) (i : Nat) (g : State × Ptr × Cat × Option ObjId) :
+    Behavior (State × Ptr × Cat × Option ObjId) :=
+  if i < m.baseCount g.2.1.ty then subobjectGlvalue m i g else .illFormed (.unbound "base")
+
+/-- `static_cast<T>(e)` for a reference type `T`, the glvalue of `e`
+given: a cast without a user-defined conversion, so `T` must bind `e`
+directly. The result designates what `e` does, an lvalue for an lvalue
+reference and an xvalue for an rvalue reference ([expr.static.cast]/1,
+/5), and is a temporary expression when `e` is one
+([class.temporary]/6). -/
+@[std rule "expr.static.cast#1" "expr.static.cast#5" "class.temporary#6"]
+def castGlvalue (ty : Ty) : State × Ptr × Cat × Option ObjId → Behavior (State × Ptr × Cat × Option ObjId)
+  | (s, p, c, origin) =>
+    if !Reference.bindsDirectly ty c p.ty then .illFormed .cannotBind
+    else .defined (s, { p with ty := ty.referred }, Reference.castCategory ty, origin)
+
+/-- A temporary and the temporaries its reference members hold, and
+theirs, to `fuel` levels. -/
+def heldTemporaries (s : State) : Nat → ObjId → List ObjId
+  | 0, t => [t]
+  | fuel + 1, t =>
+    t :: (s.memberRefs.filterMap fun b => if b.holder == t then b.temporary else none).flatMap
+      (heldTemporaries s fuel)
+
+/-- Extend a temporary to the lifetime of a reference of the innermost
+block ([class.temporary]/6): it leaves the full-expression's
+temporaries and joins the block, and with it, recursively, every
+temporary bound to one of its reference members (the note to
+[class.temporary]/6), in their order of creation. A temporary holds
+only temporaries created before it, so the number of objects bounds
+the recursion. -/
+@[std rule "class.temporary#6"]
+def extendTemporary (s : State) (t : ObjId) : State :=
+  let held := heldTemporaries s s.objects.length t
+  let temps := s.temps.filter (!held.contains ·)
+  match s.blocks with
+  | b :: bs => { s with temps, blocks := (b ++ s.temps.filter held.contains) :: bs }
+  | [] => { s with temps }
+
+/-- Bind a reference of the collapsed type `ty'` to the glvalue of its
+initializer at a site, the tail of `bindRef`: directly, to an object
+type-accessible through the glvalue ([dcl.init.ref]/5, [dcl.ref]/6);
+when the glvalue is a temporary expression, the site decides
+([class.temporary]/6): extended, left with the temporary holding the
+reference, left to the full-expression, or ill-formed. -/
+@[std rule "dcl.init.ref#5" "dcl.ref#6" "class.temporary#6"]
+def bindGlvalue (m : Model) (ty' : Ty) (site : Site) :
+    State × Ptr × Cat × Option ObjId → Behavior (State × Ty × Loc)
+  | (s, p, c, origin) =>
+    if !Reference.bindsDirectly ty' c p.ty then .illFormed .cannotBind
+    else
+      deref m s p >>= fun (s, o) =>
+        match s.obj? o with
+        | none => .undefined .noObject
+        | some ob =>
+          if !typeAccessible p.ty ob.ty then .undefined .typeInaccessible
+          else
+            match origin, site.fate with
+            | none, _ => .defined (s, ty', .object o)
+            | some t, .extended => .defined (extendTemporary (s.note .lifetimeExtension) t, ty', .object o)
+            | some _, .withHolder => .defined (s, ty', .object o)
+            | some _, .fullExpression sp => .defined (s.note sp, ty', .object o)
+            | some _, .illFormed sp => .illFormed (.bindsTemporary sp)
+
+/-- The member of reference type of an aggregate that has one and no
+element holding another, named `name`: the aggregates whose
+temporaries `RefInit.aggregate` makes. -/
+def aggregateMember? (m : Model) (ty : Ty) (name : String) : Option Member :=
+  match m.refMembers ty with
+  | [mem] => if mem.name == name && !(m.elements ty).any m.holdsReference then some mem else none
+  | _ => none
+
+/-- The temporary aggregate `T{init}` after its member of reference type
+is bound: the object is created in storage of its own and recorded
+among the temporaries of the full-expression, and its member is bound,
+holding the temporary `origin` it was bound to, if any. -/
+@[std rule "dcl.init.aggr#5" "conv.rval#1" "class.temporary#1"]
+def holdMember (m : Model) (ty : Ty) (name : String) (origin : Option ObjId) :
+    State × Ty × Loc → Behavior (State × Ptr × Cat × Option ObjId)
+  | (s, rty, loc) =>
+    let (s, r) := obtain s .automatic (List.replicate (m.sizeOf ty) Byte.erroneous) false
+    createObject m s ty r 0 (.braces []) 1 >>= fun (s, o) =>
+      .defined ({ s with temps := s.temps ++ [o],
+                         memberRefs := s.memberRefs ++ [{ holder := o, name, ty := rty, loc, temporary := origin }] },
+        { ty, loc := .object o }, .xvalue, some o)
+
+/-- The temporary aggregate `T{init}`, the glvalue of `init` given: its
+member is bound at `Site.temporaryAggregate`, so that a temporary it
+binds stays with the aggregate, and the aggregate is materialized
+([dcl.init.aggr]/5, [conv.rval]/1). The result is a temporary
+expression. -/
+@[std rule "dcl.init.aggr#5" "conv.rval#1" "class.temporary#6"]
+def temporaryAggregate (m : Model) (ty : Ty) (mem : Member) (g : State × Ptr × Cat × Option ObjId) :
+    Behavior (State × Ptr × Cat × Option ObjId) :=
+  bindGlvalue m mem.ty .temporaryAggregate g >>= holdMember m ty mem.name g.2.2.2
+
 /-- The glvalue a reference initializer denotes: a pointer to what it
 designates, its value category, and the temporary object it was
 obtained through, if it is a temporary expression in the sense of
@@ -664,7 +808,9 @@ obtained through, if it is a temporary expression in the sense of
 ([expr.prim.id.unqual]/12), and the run notes that it relied on it. A
 prvalue is materialized ([conv.rval]/1); an lvalue of another scalar
 type is converted and the result materialized, so that the glvalue
-denotes a copy ([dcl.init.ref]/5). -/
+denotes a copy ([dcl.init.ref]/5). A subobject, a base and a cast of a
+temporary expression are temporary expressions ([class.temporary]/6),
+and so is a temporary aggregate. -/
 @[std rule "expr.prim.id.unqual#12" "expr.type#1" "forward#10" "conv.rval#1" "dcl.init.ref#5" "class.temporary#6"]
 def glvalue (m : Model) (s : State) : RefInit → Behavior (State × Ptr × Cat × Option ObjId)
   | .lvalue p => ptr s p >>= fun p => .defined (s, p, .lvalue, none)
@@ -679,34 +825,16 @@ def glvalue (m : Model) (s : State) : RefInit → Behavior (State × Ptr × Cat 
     ptr s p >>= fun p => refMemberThrough m s p name holder >>= fun (s, p, c) => .defined (s, p, c, none)
   | .prvalue ty init =>
     materialize m s ty init >>= fun (s, o) => .defined (s, { ty, loc := .object o }, .xvalue, some o)
-  | .converted p ty =>
-    ptr s p >>= fun p =>
-      if !Model.isScalar ty || !Model.isScalar p.ty || p.ty.stripConst == ty.stripConst then .illFormed .cannotBind
-      else
-        readThrough m s p >>= fun (s, v) =>
-          match v with
-          | .int n =>
-            materialize m s ty (.scalar n) >>= fun (s, o) =>
-              .defined (s.note .convertedTemporary, { ty, loc := .object o }, .xvalue, some o)
-          | _ => .undefined .indeterminateValue
-  | .sub e i =>
-    glvalue m s e >>= fun (s, p, c, origin) =>
-      deref m s p >>= fun (s, o) =>
-        match s.obj? o with
-        | none => .undefined .noObject
-        | some ob =>
-          if ob.ty.stripConst != p.ty.stripConst then .undefined .typeInaccessible
-          else if ob.life != .alive && ob.life != .constructing && ob.life != .destructing then
-            .undefined .outsideLifetime
-          else
-            match (childrenOf s o)[i]? with
-            | none => .illFormed (.unbound "member")
-            | some k =>
-              match s.obj? k with
-              | none => .undefined .noObject
-              | some kb =>
-                .defined (s, { ty := Reference.memberAccessType p.ty.isConst kb.ty, loc := .object k },
-                  Reference.memberAccess c kb.ty, origin)
+  | .converted p ty => ptr s p >>= convertedGlvalue m s ty
+  | .sub e i => glvalue m s e >>= subobjectGlvalue m i
+  | .base e i => glvalue m s e >>= baseGlvalue m i
+  | .cast e ty => glvalue m s e >>= castGlvalue ty
+  | .aggregate ty name e =>
+    if !m.aggregate ty then .illFormed .notAggregate
+    else
+      match aggregateMember? m ty name with
+      | none => .illFormed .referenceUninitialized
+      | some mem => glvalue m s e >>= temporaryAggregate m ty mem
 
 /-- Bind a reference of type `ty` to an initializer at a site
 ([dcl.init.ref]/5): directly, to the object the glvalue designates. A
@@ -725,23 +853,7 @@ def bindRef (m : Model) (s : State) (ty : Ty) (init : RefInit) (site : Site := .
   let ty' := ty.collapse
   let s := if ty' == ty then s else s.note .collapsing
   if !ty'.isRef then .illFormed .referenceUninitialized
-  else
-    glvalue m s init >>= fun (s, p, c, origin) =>
-      if !Reference.bindsDirectly ty' c p.ty then .illFormed .cannotBind
-      else
-        deref m s p >>= fun (s, o) =>
-          match s.obj? o with
-          | none => .undefined .noObject
-          | some ob =>
-            if !typeAccessible p.ty ob.ty then .undefined .typeInaccessible
-            else
-              match origin, site.fate with
-              | none, _ => .defined (s, ty', .object o)
-              | some t, .extended =>
-                let s := (s.note .lifetimeExtension)
-                .defined (inBlock { s with temps := s.temps.filter (· != t) } t, ty', .object o)
-              | some _, .fullExpression sp => .defined (s.note sp, ty', .object o)
-              | some _, .illFormed sp => .illFormed (.bindsTemporary sp)
+  else glvalue m s init >>= bindGlvalue m ty' site
 
 /-- Bind the reference members of an aggregate to their initializers,
 by name and in declaration order ([dcl.init.aggr]/5, /6): every one of
@@ -790,6 +902,50 @@ extended are the objects of a block of their own, destroyed in reverse
 order of creation ([class.temporary]/4). -/
 @[std rule "class.temporary#4"]
 def fullExpressionBlock (s : State) : State := { s with blocks := s.temps :: s.blocks, temps := [] }
+
+/-- Every temporary of the full-expression persists for the lifetime of
+the reference a for-range-initializer initializes ([class.temporary]/7):
+they join the innermost block, in their order of creation. -/
+@[std rule "class.temporary#7"]
+def extendAll (s : State) : State :=
+  match s.blocks with
+  | b :: bs => { s with blocks := (b ++ s.temps) :: bs, temps := [] }
+  | [] => s
+
+/-- Initialize the `initializer_list` object `il` from a braced list
+([dcl.init.list]/5): the backing array is materialized, a temporary of
+the model class `backing` with one member per element, each initialized
+from its element of the list; then the `initializer_list`, whose first
+element is a pointer and whose second a length, is made to refer to it.
+The pointer points to the array, standing in for one to its first
+element: the model has no pointer arithmetic, and reaches element `i`
+as member `i`. The result is the backing array, a temporary of the
+full-expression still. -/
+@[std rule "dcl.init.list#5" "conv.rval#1"]
+def initListAt (m : Model) (s : State) (il : ObjId) (backing : Ty) (vs : List Int) : Behavior (State × ObjId) :=
+  if (m.elements backing).length != vs.length then .illFormed .notAggregate
+  else
+    materialize m s backing (.braces vs) >>= fun (s, a) =>
+      match childrenOf s il with
+      | [p, n] =>
+        match s.obj? p, s.obj? n with
+        | some pb, some nb =>
+          storeThrough m s { ty := pb.ty, loc := .object p } (.object a) >>= fun s =>
+            writeThrough m s { ty := nb.ty, loc := .object n } vs.length >>= fun s => .defined (s, a)
+        | _, _ => .undefined .noObject
+      | _ => .illFormed .notScalar
+
+/-- The structured bindings `names` of a declaration whose reference `e`
+designates the pointer `p` and was declared at `depth`: `vᵢ` names an
+lvalue that refers to the element `i` of what `e` refers to
+([dcl.struct.bind]/8), a reference of the state with no extension of
+its own. -/
+@[std rule "dcl.struct.bind#8"]
+def bindStructured (m : Model) (p : Ptr) (depth : Nat) (s : State) (names : List String) : Behavior State :=
+  names.zipIdx.foldl (fun acc (n, i) =>
+    acc >>= fun s =>
+      subobjectGlvalue m i (s, p, .lvalue, none) >>= fun (s, q, _, _) =>
+        .defined { s with refs := { name := n, ty := .lref q.ty, loc := q.loc, depth } :: s.refs }) (.defined s)
 
 /-- One step of the machine. -/
 def step (m : Model) (s : State) : Op → Behavior State
@@ -1008,6 +1164,46 @@ def step (m : Model) (s : State) : Op → Behavior State
   | .temporary x ty init =>
     materialize m s ty init >>= fun (s, o) => .defined (s.setPtr x { ty, loc := .object o })
   | .endFullExpression => endBlockPlain m (fullExpressionBlock s)
+  | .forRange r ty init =>
+    if s.blocks.isEmpty then .illFormed .noBlock
+    else
+      bindRef m s ty init .forRange >>= fun (s, ty, loc) =>
+        let s := if s.temps.isEmpty then s else extendAll (s.note .forRangeInitializer)
+        .defined { s with refs := { name := r, ty, loc, depth := s.blocks.length } :: s.refs }
+  | .structuredBinding e ty init names =>
+    if s.blocks.isEmpty then .illFormed .noBlock
+    else
+      bindRef m s ty init .structuredBinding >>= fun (s, ty, loc) =>
+        let s := { s with refs := { name := e, ty, loc, depth := s.blocks.length } :: s.refs }
+        bindStructured m { ty := ty.referred, loc } s.blocks.length s names >>= fun s =>
+          -- The declaration ends, and the temporaries no reference
+          -- extended end with it.
+          let s := if s.temps.isEmpty then s else s.note .structuredBindingTemporaries
+          endBlockPlain m (fullExpressionBlock s)
+  | .initList x ty backing vs =>
+    if s.blocks.isEmpty then .illFormed .noBlock
+    else
+      let (s, r) := obtain s .automatic (List.replicate (m.sizeOf ty) Byte.erroneous) false
+      createObject m s ty r 0 .default 1 >>= fun (s, o) =>
+        initListAt m s o backing vs >>= fun (s, a) =>
+          -- The array is extended before the variable joins the block,
+          -- so that it is destroyed after the variable.
+          let s := extendTemporary ((s.note .backingArray).note .lifetimeExtension) a
+          .defined (inBlock (s.setName x o) o)
+  | .returnList q backing vs =>
+    ptr s q >>= fun p => deref m s p >>= fun (s, o) =>
+      initListAt m s o backing vs >>= fun (s, _) => endBlockPlain m (fullExpressionBlock s)
+  | .addTo q k => do
+    let p ← ptr s q
+    let (s, v) ← readThrough m s p
+    match v with
+    | .int n => writeThrough m s p (n + k)
+    | _ => .undefined .indeterminateValue
+  | .ifZero v op =>
+    match s.val? v with
+    | some (.int 0) => step m s op
+    | some _ => .defined s
+    | none => .illFormed (.unbound v)
   | .beginBlock => .defined { s with blocks := [] :: s.blocks }
   | .endBlock => endBlockPlain m s
 
@@ -1271,6 +1467,13 @@ def exec (m : Model) : Nat → State → Trace → Behavior State
        | some (_, o, ob) => deleteWith m (exec m fuel) s o ob
        | none => step m s op
      | .endBlock => if blockRunsDtorBody m s then endBlockWith m (exec m fuel) s else step m s op
+     | .ifZero v op' =>
+       -- The guarded operation runs as the trace would run it, so that a
+       -- guarded `delete` runs the destructor body.
+       match s.val? v with
+       | some (.int 0) => exec m fuel s [op']
+       | some _ => .defined s
+       | none => .illFormed (.unbound v)
      | _ =>
        step m s op >>= fun s' =>
          match ctorTarget m s' op with

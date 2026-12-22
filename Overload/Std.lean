@@ -381,6 +381,15 @@ def inScope : List (String × Nat) :=
   , ("class.dtor", 13), ("class.temporary", 4), ("class.temporary", 6), ("dcl.init.ref", 2)
   , ("dcl.init.ref", 4), ("dcl.ref", 4), ("dcl.ref", 5), ("dcl.ref", 6), ("dcl.ref", 7), ("expr.delete", 5)
   , ("expr.prim.id.unqual", 12), ("expr.prim.id.unqual", 15), ("expr.ref", 8), ("expr.type", 1)
-  , ("stmt.return", 6), ("temp.deduct.call", 3) ]
+  , ("stmt.return", 6), ("temp.deduct.call", 3)
+  -- Phase 18: the term of a loan (docs/plan.md, phase 18).
+  , ("basic.fundamental", 12), ("basic.fundamental", 14), ("class.temporary", 7), ("class.temporary", 10)
+  , ("conv.bool", 1), ("conv.double", 1), ("conv.double", 3), ("conv.fpint", 1), ("conv.fpint", 2)
+  , ("conv.fpprom", 1), ("conv.integral", 1), ("conv.integral", 2), ("conv.integral", 4)
+  , ("conv.prom", 2), ("conv.prom", 7), ("dcl.init.list", 5), ("dcl.init.list", 6)
+  , ("dcl.struct.bind", 1), ("dcl.struct.bind", 8), ("expr.assign", 2), ("expr.assign", 6)
+  , ("expr.prim.id.unqual", 1), ("expr.static.cast", 1), ("expr.static.cast", 5), ("stmt.dcl", 1)
+  , ("stmt.if", 1), ("stmt.ranged", 1), ("stmt.return", 2), ("stmt.return", 5)
+  , ("util.smartptr.shared.dest", 1), ("util.smartptr.shared.dest", 2) ]
 
 end Overload.Std

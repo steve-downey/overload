@@ -124,8 +124,10 @@ def warrant : Semantic :=
     statement := "a reference read from an object of the type is not invalidated by destroying the object, moving from it or assigning to it; a copy of the object reads the same referent; and an rvalue of the type reads as an lvalue" }
 
 /-- Is the type declared to lend: does the case claim the warrant for
-it? This is what `enable_borrowed_range` and a reference template
-argument say. -/
+it? This is what `enable_borrowed_range` says. It is asked of the type
+alone, for its one read, and has to be true in every state of the type.
+A reference template argument is not a declaration: it is what the
+type's own constructors test (`decisions.md#lending-declaration`). -/
 def declared (claims : Program.Claims) (w : Ty) : Bool := claims.contains (warrant, [w])
 
 /-! ## The wrappers of the model -/

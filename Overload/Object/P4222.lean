@@ -469,6 +469,10 @@ def checkOp (m : Model) (a : Annotations) (c : CheckState) : Op → CheckState
   | .nullPtr .. | .loadPtr .. | .storePtr .. | .assign .. => c
   -- Nor for references (phase 17, stage references).
   | .ref .. | .useRef .. | .varRefs .. | .refMember .. | .newRefs .. | .temporary .. | .endFullExpression => c
+  -- Nor for the extension paths and contexts (phase 18, stage extension-paths).
+  | .forRange .. | .structuredBinding .. | .initList .. | .returnList .. => c
+  -- Nor for compound assignment and the guarded operation (phase 18, stage shared-owners).
+  | .addTo .. | .ifZero .. => c
   | .beginBlock => { c with blocks := [] :: c.blocks }
   | .endBlock =>
     match c.blocks with

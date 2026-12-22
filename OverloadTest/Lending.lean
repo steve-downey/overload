@@ -71,5 +71,45 @@ private def int : Ty := .named "int"
     (fun b => (Ledger.balances b, Ledger.defined b)) ==
   [(false, false), (false, false), (false, false), (false, false), (false, false), (true, true), (true, true),
    (false, true)]
+-- The derived books: a name of a binding and of a pointer name, and a pointer name past its last use.
+#guard Ledger.derive Temporaries.model [] []
+    (Ledger.acts (Temporaries.x1 ++ [.ref "r" (.lref (.const int)) (.lvalue "px")])) ==
+  [.own "#0", .lend "#0" "r", .giveBack "r", .destroy "#0"]
+#guard Ledger.derive Proxy.model Proxy.claims [("h", .const int)] (Ledger.acts Ledger.lendRead.trace) ==
+  [.own "#0", .lend "#0" "h", .read "h", .giveBack "h", .destroy "#0"]
+-- Two names with one pointer value are one loan; read-only when the pointee is const.
+#guard (Ledger.gather [{ holder := .name "h", target := 1, referent := 0, mutable := false },
+    { holder := .name "c", target := 1, referent := 0, mutable := false },
+    { holder := .name "w", target := 2, referent := 0, mutable := true }]) ==
+  [{ holders := ["h", "c"], object := "#0", right := false }, { holders := ["w"], object := "#0", right := true }]
+-- Unclaimed, the handle is no name, and its run books no loan.
+#guard (Ledger.derive Proxy.model [] [] (Ledger.acts Ledger.mutableLoan.trace)).all fun
+  | .lend .. | .copy .. => false
+  | _ => true
+
+-- The resource books, entry by entry. A name alone is taken, copied and given back in any order.
+#guard Resource.audit [.resource "r", .name "r" "h", .copyName "h" "c", .drop "h", .drop "c", .finish "r"] matches .ok ()
+#guard Resource.audit [.name "r" "h"] matches .error .noResource
+#guard Resource.audit [.resource "r", .name "r" "h"] matches .error .outstanding
+#guard Resource.audit [.resource "r", .name "r" "h", .name "r" "h"] matches .error .alreadyNamed
+#guard Resource.audit [.resource "r", .name "r" "h", .finish "r"] matches .error .endedWhileNamed
+-- A debt needs a name to be issued and to be settled, has one holder, and is out until it is settled.
+#guard Resource.audit [.resource "r", .issue "h" "d"] matches .error .notNamed
+#guard Resource.audit [.resource "r", .name "r" "h", .issue "h" "d", .issue "h" "d"] matches .error .debtDuplicated
+#guard Resource.audit [.resource "r", .name "r" "h", .issue "h" "d", .discharge "h" "d", .drop "h"] matches .ok ()
+#guard Resource.audit [.resource "r", .name "r" "h", .issue "h" "d", .discharge "c" "d"] matches .error .notHeld
+#guard Resource.audit [.resource "r", .name "r" "h", .issue "h" "d", .hand "d" "c", .discharge "c" "d"] matches
+  .error .notNamed
+#guard Resource.audit [.resource "r", .name "r" "h", .issue "h" "d", .drop "h"] matches .error .strandedDebt
+#guard Resource.audit [.resource "r", .name "r" "h", .issue "h" "d", .finish "r"] matches .error .endedWhileOwed
+-- The arena's value given, and used while the arena is still there: the term is where `finish` is written.
+#guard Resource.balances ([.resource "arena", .name "arena" "s", .issue "s" "block"] ++
+  Resource.give "s" "out" ["block"] ++ [.drop "s", .discharge "out" "block", .drop "out", .finish "arena"])
+-- Each booked trace.
+#guard [Resource.arenaGiven, Resource.arenaCopied, Resource.senderLeaves, Resource.senderRuns, Resource.loopEndsOwed,
+    Resource.operationEndsOwing, Resource.assignKeeps, Resource.assignTakes "b-kind", Resource.assignTakes "a-kind",
+    Resource.assignRebinds, Resource.rebindsOwing, Resource.schedulerRebinds].map Resource.imbalance ==
+  [some .endedWhileOwed, none, some .endedWhileNamed, none, some .endedWhileOwed, some .strandedDebt, none,
+   some .wrongResource, none, none, some .strandedDebt, none]
 
 end OverloadTest.Lending

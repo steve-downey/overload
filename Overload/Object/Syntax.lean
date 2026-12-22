@@ -63,11 +63,30 @@ inductive RefInit where
   `e` is one and an xvalue otherwise ([expr.ref]/8). When `e` is a
   temporary expression so is this ([class.temporary]/6). -/
   | sub (e : RefInit) (i : Nat)
+  /-- `e` converted to its direct base class `i`, the base subobject: an
+  lvalue when `e` is one and an xvalue otherwise. When `e` is a
+  temporary expression so is this ([class.temporary]/6). -/
+  | base (e : RefInit) (i : Nat)
+  /-- `static_cast<T>(e)` for a reference type `T` that binds `e`
+  directly, a cast without a user-defined conversion: an lvalue for an
+  lvalue reference and an xvalue for an rvalue reference
+  ([expr.static.cast]/1, /5), designating what `e` does. When `e` is a
+  temporary expression so is this ([class.temporary]/6). -/
+  | cast (e : RefInit) (ty : Ty)
+  /-- `T{init}` for an aggregate whose one member of reference type, `m`,
+  is bound to `init`, a prvalue: binding a reference to it materializes
+  a temporary, and the member's temporary lives as long as the
+  aggregate (the note to [class.temporary]/6). The other elements are
+  initialized from empty initializer lists. -/
+  | aggregate (ty : Ty) (m : String) (init : RefInit)
   deriving Repr, DecidableEq, Inhabited
 
 attribute [std rule "conv.rval#1" "class.temporary#2"] RefInit.prvalue
 attribute [std rule "dcl.init.ref#5"] RefInit.converted
 attribute [std rule "expr.ref#8" "class.temporary#6"] RefInit.sub
+attribute [std rule "dcl.init.ref#5" "class.temporary#6"] RefInit.base
+attribute [std rule "expr.static.cast#1" "expr.static.cast#5" "class.temporary#6"] RefInit.cast
+attribute [std rule "dcl.init.aggr#5" "conv.rval#1" "class.temporary#6"] RefInit.aggregate
 attribute [std rule "expr.unary.op#1"] RefInit.lvalue
 attribute [std rule "forward#10"] RefInit.xvalue
 attribute [std rule "expr.prim.id.unqual#12"] RefInit.name
@@ -172,6 +191,38 @@ inductive Op where
   function that returns a reference gives `x` the address of what it
   refers to. -/
   | call (x : Option String) (f : String) (args : List String) (refs : List RefInit := [])
+  /-- `auto&& r = init;`, the reference a range-based `for` declares for
+  its for-range-initializer, in the block that is the statement
+  ([stmt.ranged]/1). Every temporary of the initializer's
+  full-expression persists for the lifetime of `r`, bound to it or not
+  ([class.temporary]/7). -/
+  | forRange (r : String) (ty : Ty) (init : RefInit)
+  /-- `auto&& [v₀, v₁, …] = init;` with `ty` the type of the reference
+  `e` it declares ([dcl.struct.bind]/1): `vᵢ` names the element `i` of
+  what `e` refers to, a class with no bases ([dcl.struct.bind]/8). The
+  temporaries of the declaration not bound to `e` are destroyed at its
+  end ([class.temporary]/10). -/
+  | structuredBinding (e : String) (ty : Ty) (init : RefInit) (names : List String)
+  /-- `std::initializer_list<E> x = {vs};` at block scope, with `ty` the
+  `initializer_list`, a class holding a pointer and a length, and
+  `backing` its backing array, a class with one member per element
+  ([dcl.init.list]/5). The array is extended to the lifetime of `x`
+  ([dcl.init.list]/6). -/
+  | initList (x : String) (ty : Ty) (backing : Ty) (vs : List Int)
+  /-- `return {vs};` in a function returning `std::initializer_list<E>`,
+  initializing the result object `*q` from a braced list: the backing
+  array is a temporary of the return statement's full-expression, which
+  ends here ([stmt.return]/5). -/
+  | returnList (q : String) (backing : Ty) (vs : List Int)
+  /-- `*p += k;` for an object of integer type: the value read, `k` added,
+  and the sum written back, the object accessed twice and `p` evaluated
+  once ([expr.assign]/6). As for `write`, the sum is not checked to be
+  representable. -/
+  | addTo (p : String) (k : Int)
+  /-- `if (v == 0) op`: the operation runs when the value read into `v`
+  is zero, and nothing happens otherwise ([stmt.if]/1). The one
+  conditional of the machine; it guards a single operation. -/
+  | ifZero (v : String) (op : Op)
   /-- `{`: a block begins. -/
   | beginBlock
   /-- `}`: the block's automatic objects are destroyed in reverse order
@@ -205,6 +256,12 @@ attribute [std rule "conv.lval#1" "basic.compound#3"] Op.loadPtr
 attribute [std rule "basic.lval#10"] Op.storePtr
 attribute [std rule "class.copy.assign#12"] Op.assign
 attribute [std rule "basic.stc.auto#1" "class.dtor#14"] Op.endBlock
+attribute [std rule "stmt.ranged#1" "class.temporary#7"] Op.forRange
+attribute [std rule "dcl.struct.bind#1" "dcl.struct.bind#8" "class.temporary#10"] Op.structuredBinding
+attribute [std rule "dcl.init.list#5" "dcl.init.list#6"] Op.initList
+attribute [std rule "dcl.init.list#5" "stmt.return#2" "stmt.return#5"] Op.returnList
+attribute [std rule "expr.assign#6.sentence-1"] Op.addTo
+attribute [std rule "stmt.if#1.sentence-1"] Op.ifZero
 
 /-- A program of the object model: a trace. -/
 abbrev Trace := List Op

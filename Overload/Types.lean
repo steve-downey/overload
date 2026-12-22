@@ -15,7 +15,7 @@ proves of the fragment's concrete types.
 
 The traits here need no program: whether a name is a class is whether
 it is not a fundamental type, and the fragment's fundamental types are
-its integer types and `void`. Traits that ask about a class's members or
+its integer types, its floating-point types and `void`. Traits that ask about a class's members or
 special member functions come in later stages and are answered by the
 program.
 -/
@@ -55,16 +55,29 @@ def representable (n : String) (v : Int) : Option Bool :=
   | some (lo, hi) => some (decide (lo ≤ v ∧ v ≤ hi))
   | none => none
 
-/-- The fundamental types of the fragment, by name: the integer types
-and `void`. -/
-def fundamentalName (n : String) : Bool := isInteger n || n == "void"
+/-! ## Floating-point types -/
+
+/-- The floating-point types of the fragment, by name: the three standard
+ones. No extended floating-point type is in the fragment, and nothing
+reads a floating-point value: the types are here so that a conversion
+between arithmetic types can be named ([conv.double], [conv.fpint]),
+and the object model's scalars are its integer types only. -/
+@[std rule "basic.fundamental#12"]
+def floatingTypes : List String := ["float", "double", "long double"]
+
+/-- Is the name a floating-point type of the fragment? -/
+def isFloating (n : String) : Bool := floatingTypes.contains n
+
+/-- The fundamental types of the fragment, by name: the integer types,
+the floating-point types and `void`. -/
+def fundamentalName (n : String) : Bool := isInteger n || isFloating n || n == "void"
 
 /-- The primary type categories of the fragment ([meta.unary.cat]/3):
 the categories with an inhabitant among its types. Enumerations, unions,
-arrays, floating-point types, `nullptr_t` and pointers to members have
-none, and their traits answer `false`. -/
+arrays, `nullptr_t` and pointers to members have none, and their traits
+answer `false`. -/
 inductive Ty.Category where
-  | void | integral | pointer | lvalueReference | rvalueReference | «class» | function
+  | void | integral | floatingPoint | pointer | lvalueReference | rvalueReference | «class» | function
   deriving Repr, DecidableEq, Inhabited
 
 namespace Ty
@@ -101,6 +114,18 @@ def isIntegral (t : Ty) : Bool :=
   match t.stripConst with
   | .named n => isInteger n
   | _ => false
+
+/-- A floating-point type: one of the fragment's standard floating-point
+types. -/
+@[std rule "basic.fundamental#12"]
+def isFloatingPoint (t : Ty) : Bool :=
+  match t.stripConst with
+  | .named n => isFloating n
+  | _ => false
+
+/-- An arithmetic type: an integral or a floating-point type. -/
+@[std rule "basic.fundamental#14"]
+def isArithmetic (t : Ty) : Bool := t.isIntegral || t.isFloatingPoint
 
 /-- A pointer type. -/
 def isPointer (t : Ty) : Bool := t.stripConst matches .ptr _
@@ -162,12 +187,14 @@ type, and not cv `void`. -/
 def isObject (t : Ty) : Bool := t.isType && !t.isFunction && !t.isReference && !t.isVoid
 
 /-- A scalar type: the fragment's are its arithmetic types, which are
-its integer types, and its pointer types, cv-qualified or not. -/
+its integer and floating-point types, and its pointer types,
+cv-qualified or not. -/
 @[std rule "basic.types.general#7"]
-def isScalar (t : Ty) : Bool := t.isIntegral || t.isPointer
+def isScalar (t : Ty) : Bool := t.isArithmetic || t.isPointer
 
-/-- A fundamental type: an integer type or `void`, cv-qualified or not. -/
-def isFundamental (t : Ty) : Bool := t.isIntegral || t.isVoid
+/-- A fundamental type: an arithmetic type or `void`, cv-qualified or
+not. -/
+def isFundamental (t : Ty) : Bool := t.isArithmetic || t.isVoid
 
 /-- A compound type: a concrete type that is not fundamental. The
 fragment's compound types are pointers, references, classes and
@@ -207,6 +234,7 @@ def primaryCategory (t : Ty) : Option Ty.Category :=
   | .named n =>
     if n == "void" then some .void
     else if isInteger n then some .integral
+    else if isFloating n then some .floatingPoint
     else if n == "auto" then none
     else some .class
   | .ptr _ => some .pointer
@@ -222,6 +250,7 @@ end Ty
 def Ty.Category.holds : Ty.Category → Ty → Bool
   | .void => Ty.isVoid
   | .integral => Ty.isIntegral
+  | .floatingPoint => Ty.isFloatingPoint
   | .pointer => Ty.isPointer
   | .lvalueReference => Ty.isLvalueReference
   | .rvalueReference => Ty.isRvalueReference
@@ -230,6 +259,13 @@ def Ty.Category.holds : Ty.Category → Ty → Bool
 
 theorem isInteger_void : isInteger "void" = false := by decide
 theorem isInteger_auto : isInteger "auto" = false := by decide
+theorem isFloating_void : isFloating "void" = false := by decide
+theorem isFloating_auto : isFloating "auto" = false := by decide
+
+/-- No name is both an integer and a floating-point type. -/
+theorem isFloating_not_integer (n : String) (h : isFloating n = true) : isInteger n = false := by
+  simp [isFloating, floatingTypes] at h
+  rcases h with rfl | rfl | rfl <;> decide
 
 /-- Exactly one primary category holds of a concrete type: a category
 holds of `t` iff it is `t`'s primary category. -/
@@ -240,31 +276,35 @@ theorem primary_category_unique (t : Ty) (ht : t.concrete = true) (hty : t.isTyp
   | const t =>
     cases t with
     | named n =>
-      cases c <;> simp [Ty.Category.holds, Ty.primaryCategory, Ty.isVoid, Ty.isIntegral, Ty.isPointer,
+      cases c <;> simp [Ty.Category.holds, Ty.primaryCategory, Ty.isVoid, Ty.isIntegral, Ty.isFloatingPoint, Ty.isPointer,
         Ty.isLvalueReference, Ty.isRvalueReference, Ty.isClass, Ty.isFunction, Ty.stripConst,
         fundamentalName] <;>
       by_cases hv : n = "void" <;> by_cases hi : isInteger n = true <;>
-      by_cases ha : n = "auto" <;> simp_all [isInteger_void, isInteger_auto]
+      by_cases hf : isFloating n = true <;>
+      by_cases ha : n = "auto" <;>
+      simp_all [isInteger_void, isInteger_auto, isFloating_void, isFloating_auto, isFloating_not_integer]
     | spec d as =>
-      cases c <;> simp [Ty.Category.holds, Ty.primaryCategory, Ty.isVoid, Ty.isIntegral, Ty.isPointer,
+      cases c <;> simp [Ty.Category.holds, Ty.primaryCategory, Ty.isVoid, Ty.isIntegral, Ty.isFloatingPoint, Ty.isPointer,
         Ty.isLvalueReference, Ty.isRvalueReference, Ty.isClass, Ty.isFunction, Ty.stripConst] <;>
       by_cases ha : d = "auto" <;> simp_all
     | _ =>
-      cases c <;> simp_all [Ty.Category.holds, Ty.primaryCategory, Ty.isVoid, Ty.isIntegral,
+      cases c <;> simp_all [Ty.Category.holds, Ty.primaryCategory, Ty.isVoid, Ty.isIntegral, Ty.isFloatingPoint,
         Ty.isPointer, Ty.isLvalueReference, Ty.isRvalueReference, Ty.isClass, Ty.isFunction,
         Ty.stripConst, Ty.concrete, Ty.isType, Ty.isRef]
   | named n =>
-    cases c <;> simp [Ty.Category.holds, Ty.primaryCategory, Ty.isVoid, Ty.isIntegral, Ty.isPointer,
+    cases c <;> simp [Ty.Category.holds, Ty.primaryCategory, Ty.isVoid, Ty.isIntegral, Ty.isFloatingPoint, Ty.isPointer,
       Ty.isLvalueReference, Ty.isRvalueReference, Ty.isClass, Ty.isFunction, Ty.stripConst,
       fundamentalName] <;>
     by_cases hv : n = "void" <;> by_cases hi : isInteger n = true <;>
-    by_cases ha : n = "auto" <;> simp_all [isInteger_void, isInteger_auto]
+    by_cases hf : isFloating n = true <;>
+    by_cases ha : n = "auto" <;>
+    simp_all [isInteger_void, isInteger_auto, isFloating_void, isFloating_auto, isFloating_not_integer]
   | spec d as =>
-    cases c <;> simp [Ty.Category.holds, Ty.primaryCategory, Ty.isVoid, Ty.isIntegral, Ty.isPointer,
+    cases c <;> simp [Ty.Category.holds, Ty.primaryCategory, Ty.isVoid, Ty.isIntegral, Ty.isFloatingPoint, Ty.isPointer,
       Ty.isLvalueReference, Ty.isRvalueReference, Ty.isClass, Ty.isFunction, Ty.stripConst] <;>
     by_cases ha : d = "auto" <;> simp_all
   | _ =>
-    cases c <;> simp_all [Ty.Category.holds, Ty.primaryCategory, Ty.isVoid, Ty.isIntegral,
+    cases c <;> simp_all [Ty.Category.holds, Ty.primaryCategory, Ty.isVoid, Ty.isIntegral, Ty.isFloatingPoint,
       Ty.isPointer, Ty.isLvalueReference, Ty.isRvalueReference, Ty.isClass, Ty.isFunction,
       Ty.stripConst, Ty.concrete, Ty.isType]
 
