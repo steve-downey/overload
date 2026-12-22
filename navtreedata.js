@@ -72,203 +72,224 @@ var NAVTREE =
       [ "reference-representation", "md_docs_decisions.html#autotoc_md82", null ],
       [ "reference-special-cases", "md_docs_decisions.html#autotoc_md84", null ],
       [ "lending-proxy", "md_docs_decisions.html#autotoc_md86", null ],
-      [ "loan-ledger", "md_docs_decisions.html#autotoc_md88", null ]
+      [ "loan-ledger", "md_docs_decisions.html#autotoc_md88", null ],
+      [ "loan-term", "md_docs_decisions.html#autotoc_md90", null ],
+      [ "lifetime-extension-reach", "md_docs_decisions.html#autotoc_md92", null ],
+      [ "shared-owners", "md_docs_decisions.html#autotoc_md94", null ],
+      [ "warrant-induction", "md_docs_decisions.html#autotoc_md96", null ],
+      [ "lending-declaration", "md_docs_decisions.html#autotoc_md97", null ],
+      [ "resource-books", "md_docs_decisions.html#autotoc_md98", null ]
     ] ],
     [ "Findings", "md_docs_findings.html", [
-      [ "Against the Standard", "md_docs_findings.html#autotoc_md90", null ],
-      [ "Compiler disagreements", "md_docs_findings.html#autotoc_md91", null ],
-      [ "About the model", "md_docs_findings.html#autotoc_md92", null ],
-      [ "About the plan", "md_docs_findings.html#autotoc_md93", null ],
-      [ "About the library", "md_docs_findings.html#autotoc_md94", null ],
-      [ "About the object model and P4222R3", "md_docs_findings.html#autotoc_md95", null ],
-      [ "About owning and lending", "md_docs_findings.html#autotoc_md96", null ],
-      [ "Design note", "md_docs_findings.html#autotoc_md97", null ]
+      [ "Against the Standard", "md_docs_findings.html#autotoc_md100", null ],
+      [ "Compiler disagreements", "md_docs_findings.html#autotoc_md101", null ],
+      [ "About the model", "md_docs_findings.html#autotoc_md102", null ],
+      [ "About the plan", "md_docs_findings.html#autotoc_md103", null ],
+      [ "About the library", "md_docs_findings.html#autotoc_md104", null ],
+      [ "About the object model and P4222R3", "md_docs_findings.html#autotoc_md105", null ],
+      [ "About owning and lending", "md_docs_findings.html#autotoc_md106", null ],
+      [ "About the term of a loan", "md_docs_findings.html#autotoc_md107", null ],
+      [ "Design note", "md_docs_findings.html#autotoc_md108", null ]
     ] ],
     [ "A guide to the model", "md_docs_guide.html", [
-      [ "Two sides", "md_docs_guide.html#autotoc_md99", null ],
-      [ "How to read the Lean", "md_docs_guide.html#autotoc_md100", null ],
-      [ "The Standard side, module by module", "md_docs_guide.html#autotoc_md101", [
-        [ "Std and Lint", "md_docs_guide.html#autotoc_md102", null ],
-        [ "Syntax", "md_docs_guide.html#autotoc_md103", null ],
-        [ "Types", "md_docs_guide.html#autotoc_md104", null ],
-        [ "Outcome", "md_docs_guide.html#autotoc_md105", null ],
-        [ "Deduction", "md_docs_guide.html#autotoc_md106", null ],
-        [ "Generality", "md_docs_guide.html#autotoc_md107", null ],
-        [ "Constraint", "md_docs_guide.html#autotoc_md108", null ],
-        [ "Program", "md_docs_guide.html#autotoc_md109", null ],
-        [ "Arguments", "md_docs_guide.html#autotoc_md110", null ],
-        [ "Steps", "md_docs_guide.html#autotoc_md111", null ],
-        [ "Identity", "md_docs_guide.html#autotoc_md112", null ],
-        [ "Ordering", "md_docs_guide.html#autotoc_md113", null ],
-        [ "Transitivity", "md_docs_guide.html#autotoc_md114", null ],
-        [ "Specs", "md_docs_guide.html#autotoc_md115", null ],
-        [ "Resolution", "md_docs_guide.html#autotoc_md116", null ],
-        [ "Ranking", "md_docs_guide.html#autotoc_md117", null ],
-        [ "Virtual", "md_docs_guide.html#autotoc_md118", null ],
-        [ "Special", "md_docs_guide.html#autotoc_md119", null ],
-        [ "Aggregate", "md_docs_guide.html#autotoc_md120", null ],
-        [ "Traits", "md_docs_guide.html#autotoc_md121", null ],
-        [ "Requires", "md_docs_guide.html#autotoc_md122", null ],
-        [ "Models", "md_docs_guide.html#autotoc_md123", null ],
-        [ "Concepts", "md_docs_guide.html#autotoc_md124", null ],
-        [ "Lookup", "md_docs_guide.html#autotoc_md125", null ],
-        [ "Environment", "md_docs_guide.html#autotoc_md126", null ],
-        [ "Separability", "md_docs_guide.html#autotoc_md127", null ],
-        [ "Erasure", "md_docs_guide.html#autotoc_md128", null ],
-        [ "Mandates", "md_docs_guide.html#autotoc_md129", null ],
-        [ "Sfinae", "md_docs_guide.html#autotoc_md130", null ],
-        [ "Dispatch", "md_docs_guide.html#autotoc_md131", null ],
-        [ "Units", "md_docs_guide.html#autotoc_md132", null ],
-        [ "DependentCandidate", "md_docs_guide.html#autotoc_md133", null ],
-        [ "Access", "md_docs_guide.html#autotoc_md134", null ],
-        [ "Conjunction", "md_docs_guide.html#autotoc_md135", null ],
-        [ "Scope", "md_docs_guide.html#autotoc_md136", null ],
-        [ "Names", "md_docs_guide.html#autotoc_md137", null ],
-        [ "Adl", "md_docs_guide.html#autotoc_md138", null ],
-        [ "Members", "md_docs_guide.html#autotoc_md139", null ],
-        [ "ClassTemplates", "md_docs_guide.html#autotoc_md140", null ],
-        [ "Object", "md_docs_guide.html#autotoc_md141", null ],
-        [ "Emit", "md_docs_guide.html#autotoc_md142", null ]
+      [ "Two sides", "md_docs_guide.html#autotoc_md110", null ],
+      [ "How to read the Lean", "md_docs_guide.html#autotoc_md111", null ],
+      [ "The Standard side, module by module", "md_docs_guide.html#autotoc_md112", [
+        [ "Std and Lint", "md_docs_guide.html#autotoc_md113", null ],
+        [ "Syntax", "md_docs_guide.html#autotoc_md114", null ],
+        [ "Types", "md_docs_guide.html#autotoc_md115", null ],
+        [ "Outcome", "md_docs_guide.html#autotoc_md116", null ],
+        [ "Deduction", "md_docs_guide.html#autotoc_md117", null ],
+        [ "Generality", "md_docs_guide.html#autotoc_md118", null ],
+        [ "Constraint", "md_docs_guide.html#autotoc_md119", null ],
+        [ "Program", "md_docs_guide.html#autotoc_md120", null ],
+        [ "Arguments", "md_docs_guide.html#autotoc_md121", null ],
+        [ "Steps", "md_docs_guide.html#autotoc_md122", null ],
+        [ "Identity", "md_docs_guide.html#autotoc_md123", null ],
+        [ "Ordering", "md_docs_guide.html#autotoc_md124", null ],
+        [ "Transitivity", "md_docs_guide.html#autotoc_md125", null ],
+        [ "Specs", "md_docs_guide.html#autotoc_md126", null ],
+        [ "Resolution", "md_docs_guide.html#autotoc_md127", null ],
+        [ "Ranking", "md_docs_guide.html#autotoc_md128", null ],
+        [ "Virtual", "md_docs_guide.html#autotoc_md129", null ],
+        [ "Special", "md_docs_guide.html#autotoc_md130", null ],
+        [ "Aggregate", "md_docs_guide.html#autotoc_md131", null ],
+        [ "Traits", "md_docs_guide.html#autotoc_md132", null ],
+        [ "Requires", "md_docs_guide.html#autotoc_md133", null ],
+        [ "Models", "md_docs_guide.html#autotoc_md134", null ],
+        [ "Concepts", "md_docs_guide.html#autotoc_md135", null ],
+        [ "Lookup", "md_docs_guide.html#autotoc_md136", null ],
+        [ "Environment", "md_docs_guide.html#autotoc_md137", null ],
+        [ "Separability", "md_docs_guide.html#autotoc_md138", null ],
+        [ "Erasure", "md_docs_guide.html#autotoc_md139", null ],
+        [ "Mandates", "md_docs_guide.html#autotoc_md140", null ],
+        [ "Sfinae", "md_docs_guide.html#autotoc_md141", null ],
+        [ "Dispatch", "md_docs_guide.html#autotoc_md142", null ],
+        [ "Units", "md_docs_guide.html#autotoc_md143", null ],
+        [ "DependentCandidate", "md_docs_guide.html#autotoc_md144", null ],
+        [ "Access", "md_docs_guide.html#autotoc_md145", null ],
+        [ "Conjunction", "md_docs_guide.html#autotoc_md146", null ],
+        [ "Scope", "md_docs_guide.html#autotoc_md147", null ],
+        [ "Names", "md_docs_guide.html#autotoc_md148", null ],
+        [ "Adl", "md_docs_guide.html#autotoc_md149", null ],
+        [ "Members", "md_docs_guide.html#autotoc_md150", null ],
+        [ "ClassTemplates", "md_docs_guide.html#autotoc_md151", null ],
+        [ "Object", "md_docs_guide.html#autotoc_md152", null ],
+        [ "Emit", "md_docs_guide.html#autotoc_md153", null ]
       ] ],
-      [ "What the Standard side established", "md_docs_guide.html#autotoc_md143", null ],
-      [ "The typeclass side, module by module", "md_docs_guide.html#autotoc_md144", [
-        [ "Encoding", "md_docs_guide.html#autotoc_md145", null ],
-        [ "Routes", "md_docs_guide.html#autotoc_md146", null ],
-        [ "Arguments", "md_docs_guide.html#autotoc_md147", null ],
-        [ "Conversion", "md_docs_guide.html#autotoc_md148", null ],
-        [ "Inheritance", "md_docs_guide.html#autotoc_md149", null ],
-        [ "Units", "md_docs_guide.html#autotoc_md150", null ],
-        [ "Members", "md_docs_guide.html#autotoc_md151", null ],
-        [ "Lookup", "md_docs_guide.html#autotoc_md152", null ],
-        [ "ValueNature", "md_docs_guide.html#autotoc_md153", null ],
-        [ "Derivation", "md_docs_guide.html#autotoc_md154", null ],
-        [ "Laws", "md_docs_guide.html#autotoc_md155", null ],
-        [ "Emit", "md_docs_guide.html#autotoc_md156", null ]
+      [ "What the Standard side established", "md_docs_guide.html#autotoc_md154", null ],
+      [ "The typeclass side, module by module", "md_docs_guide.html#autotoc_md155", [
+        [ "Encoding", "md_docs_guide.html#autotoc_md156", null ],
+        [ "Routes", "md_docs_guide.html#autotoc_md157", null ],
+        [ "Arguments", "md_docs_guide.html#autotoc_md158", null ],
+        [ "Conversion", "md_docs_guide.html#autotoc_md159", null ],
+        [ "Inheritance", "md_docs_guide.html#autotoc_md160", null ],
+        [ "Units", "md_docs_guide.html#autotoc_md161", null ],
+        [ "Members", "md_docs_guide.html#autotoc_md162", null ],
+        [ "Lookup", "md_docs_guide.html#autotoc_md163", null ],
+        [ "ValueNature", "md_docs_guide.html#autotoc_md164", null ],
+        [ "Derivation", "md_docs_guide.html#autotoc_md165", null ],
+        [ "Laws", "md_docs_guide.html#autotoc_md166", null ],
+        [ "Emit", "md_docs_guide.html#autotoc_md167", null ]
       ] ],
-      [ "The lending side", "md_docs_guide.html#autotoc_md157", [
-        [ "Owning", "md_docs_guide.html#autotoc_md158", null ],
-        [ "Warrant", "md_docs_guide.html#autotoc_md159", null ],
-        [ "Proxy", "md_docs_guide.html#autotoc_md160", null ],
-        [ "Ledger", "md_docs_guide.html#autotoc_md161", null ]
+      [ "The lending side", "md_docs_guide.html#autotoc_md168", [
+        [ "Owning", "md_docs_guide.html#autotoc_md169", null ],
+        [ "Warrant", "md_docs_guide.html#autotoc_md170", null ],
+        [ "The first fact over every run", "md_docs_guide.html#autotoc_md171", null ],
+        [ "Shared owners", "md_docs_guide.html#autotoc_md172", null ],
+        [ "A sum", "md_docs_guide.html#autotoc_md173", null ],
+        [ "Proxy", "md_docs_guide.html#autotoc_md174", null ],
+        [ "Ledger", "md_docs_guide.html#autotoc_md175", null ],
+        [ "The term of a loan", "md_docs_guide.html#autotoc_md176", null ],
+        [ "Resources", "md_docs_guide.html#autotoc_md177", null ]
       ] ],
-      [ "From theorems to obligations", "md_docs_guide.html#autotoc_md162", null ],
-      [ "What carries beyond typeclasses", "md_docs_guide.html#autotoc_md163", null ],
-      [ "Running things", "md_docs_guide.html#autotoc_md164", null ]
+      [ "From theorems to obligations", "md_docs_guide.html#autotoc_md178", null ],
+      [ "What carries beyond typeclasses", "md_docs_guide.html#autotoc_md179", null ],
+      [ "Running things", "md_docs_guide.html#autotoc_md180", null ]
     ] ],
     [ "Handoff", "md_docs_handoff.html", [
-      [ "Where things stand, 4 December 2026", "md_docs_handoff.html#autotoc_md166", [
-        [ "What phase 17 leaves owed", "md_docs_handoff.html#autotoc_md167", null ],
-        [ "What waits on the author", "md_docs_handoff.html#autotoc_md168", null ]
+      [ "Where things stand, 6 December 2026", "md_docs_handoff.html#autotoc_md182", [
+        [ "What phase 18 leaves owed", "md_docs_handoff.html#autotoc_md183", null ],
+        [ "What waits on the author", "md_docs_handoff.html#autotoc_md184", null ]
       ] ],
-      [ "Phase 16, as it stood on 11 November 2026", "md_docs_handoff.html#autotoc_md169", [
-        [ "What is owed", "md_docs_handoff.html#autotoc_md170", null ],
-        [ "What comes next", "md_docs_handoff.html#autotoc_md171", null ]
+      [ "Phase 16, as it stands", "md_docs_handoff.html#autotoc_md185", [
+        [ "What is owed", "md_docs_handoff.html#autotoc_md186", null ]
       ] ],
-      [ "How the work runs", "md_docs_handoff.html#autotoc_md172", null ]
+      [ "What comes next", "md_docs_handoff.html#autotoc_md187", null ],
+      [ "How the work runs", "md_docs_handoff.html#autotoc_md188", null ]
     ] ],
     [ "Obligations", "md_docs_obligations.html", [
-      [ "Two layers, three overload sets", "md_docs_obligations.html#autotoc_md174", null ],
-      [ "Harvested", "md_docs_obligations.html#autotoc_md175", null ],
-      [ "Beyond the model", "md_docs_obligations.html#autotoc_md176", null ],
-      [ "Semantic requirements", "md_docs_obligations.html#autotoc_md177", null ]
+      [ "Two layers, three overload sets", "md_docs_obligations.html#autotoc_md190", null ],
+      [ "Harvested", "md_docs_obligations.html#autotoc_md191", null ],
+      [ "Beyond the model", "md_docs_obligations.html#autotoc_md192", null ],
+      [ "Semantic requirements", "md_docs_obligations.html#autotoc_md193", null ]
     ] ],
     [ "Modelling C++ overload resolution in Lean: plan", "md_docs_plan.html", [
-      [ "Purpose", "md_docs_plan.html#autotoc_md179", null ],
-      [ "Scope", "md_docs_plan.html#autotoc_md180", null ],
-      [ "Modelling approach", "md_docs_plan.html#autotoc_md181", null ],
-      [ "Traceability to the Standard", "md_docs_plan.html#autotoc_md182", null ],
-      [ "Phases", "md_docs_plan.html#autotoc_md183", null ],
-      [ "Target theorems", "md_docs_plan.html#autotoc_md184", null ],
-      [ "Separability suspects", "md_docs_plan.html#autotoc_md185", null ],
-      [ "Instance inheritance", "md_docs_plan.html#autotoc_md186", null ],
-      [ "Proof obligations", "md_docs_plan.html#autotoc_md187", null ],
-      [ "Algorithm-author obligations", "md_docs_plan.html#autotoc_md188", [
-        [ "algorithm-constraint-accuracy", "md_docs_plan.html#autotoc_md189", null ],
-        [ "callable-copying", "md_docs_plan.html#autotoc_md190", null ],
-        [ "result-context-formable", "md_docs_plan.html#autotoc_md191", null ],
-        [ "instance-coherence", "md_docs_plan.html#autotoc_md192", null ],
-        [ "capability-tests", "md_docs_plan.html#autotoc_md193", null ],
-        [ "typeclass-refinement", "md_docs_plan.html#autotoc_md194", null ],
-        [ "instance-state", "md_docs_plan.html#autotoc_md195", null ],
-        [ "instance-exact-type", "md_docs_plan.html#autotoc_md196", null ],
-        [ "Work", "md_docs_plan.html#autotoc_md197", null ]
+      [ "Purpose", "md_docs_plan.html#autotoc_md195", null ],
+      [ "Scope", "md_docs_plan.html#autotoc_md196", null ],
+      [ "Modelling approach", "md_docs_plan.html#autotoc_md197", null ],
+      [ "Traceability to the Standard", "md_docs_plan.html#autotoc_md198", null ],
+      [ "Phases", "md_docs_plan.html#autotoc_md199", null ],
+      [ "Target theorems", "md_docs_plan.html#autotoc_md200", null ],
+      [ "Separability suspects", "md_docs_plan.html#autotoc_md201", null ],
+      [ "Instance inheritance", "md_docs_plan.html#autotoc_md202", null ],
+      [ "Proof obligations", "md_docs_plan.html#autotoc_md203", null ],
+      [ "Algorithm-author obligations", "md_docs_plan.html#autotoc_md204", [
+        [ "algorithm-constraint-accuracy", "md_docs_plan.html#autotoc_md205", null ],
+        [ "callable-copying", "md_docs_plan.html#autotoc_md206", null ],
+        [ "result-context-formable", "md_docs_plan.html#autotoc_md207", null ],
+        [ "instance-coherence", "md_docs_plan.html#autotoc_md208", null ],
+        [ "capability-tests", "md_docs_plan.html#autotoc_md209", null ],
+        [ "typeclass-refinement", "md_docs_plan.html#autotoc_md210", null ],
+        [ "instance-state", "md_docs_plan.html#autotoc_md211", null ],
+        [ "instance-exact-type", "md_docs_plan.html#autotoc_md212", null ],
+        [ "Work", "md_docs_plan.html#autotoc_md213", null ]
       ] ],
-      [ "Phase 9: declarations and where to find them", "md_docs_plan.html#autotoc_md198", [
-        [ "What P1787R6 did to the sections the model cites", "md_docs_plan.html#autotoc_md199", null ],
-        [ "The rules to transcribe, as they stand in N5054", "md_docs_plan.html#autotoc_md200", null ],
-        [ "Stages", "md_docs_plan.html#autotoc_md201", null ]
-      ] ],
-      [ "Phase 10: template arguments and their conversion", "md_docs_plan.html#autotoc_md202", [
-        [ "The rules to transcribe, as they stand in N5054", "md_docs_plan.html#autotoc_md203", null ],
-        [ "Design", "md_docs_plan.html#autotoc_md204", null ],
-        [ "Stages", "md_docs_plan.html#autotoc_md205", null ]
-      ] ],
-      [ "Phase 11: user-defined conversions", "md_docs_plan.html#autotoc_md206", [
-        [ "The rules to transcribe, as they stand in N5054", "md_docs_plan.html#autotoc_md207", null ],
-        [ "Design", "md_docs_plan.html#autotoc_md208", null ],
-        [ "Stages", "md_docs_plan.html#autotoc_md209", null ]
-      ] ],
-      [ "Phase 12: the type system, special member functions and traits", "md_docs_plan.html#autotoc_md210", [
-        [ "The rules to transcribe, as they stand in N5054", "md_docs_plan.html#autotoc_md211", null ],
-        [ "Design", "md_docs_plan.html#autotoc_md212", null ],
-        [ "Stages", "md_docs_plan.html#autotoc_md213", null ]
-      ] ],
-      [ "Phase 13: semantic requirements, what satisfies and what models", "md_docs_plan.html#autotoc_md214", [
-        [ "The rules to transcribe, as they stand in N5054", "md_docs_plan.html#autotoc_md215", null ],
-        [ "Design", "md_docs_plan.html#autotoc_md216", null ],
+      [ "Phase 9: declarations and where to find them", "md_docs_plan.html#autotoc_md214", [
+        [ "What P1787R6 did to the sections the model cites", "md_docs_plan.html#autotoc_md215", null ],
+        [ "The rules to transcribe, as they stand in N5054", "md_docs_plan.html#autotoc_md216", null ],
         [ "Stages", "md_docs_plan.html#autotoc_md217", null ]
       ] ],
-      [ "Phase 14: virtual functions, exception specifications and aggregates", "md_docs_plan.html#autotoc_md218", [
+      [ "Phase 10: template arguments and their conversion", "md_docs_plan.html#autotoc_md218", [
         [ "The rules to transcribe, as they stand in N5054", "md_docs_plan.html#autotoc_md219", null ],
         [ "Design", "md_docs_plan.html#autotoc_md220", null ],
         [ "Stages", "md_docs_plan.html#autotoc_md221", null ]
       ] ],
-      [ "Phase 15: class templates and their members", "md_docs_plan.html#autotoc_md222", [
+      [ "Phase 11: user-defined conversions", "md_docs_plan.html#autotoc_md222", [
         [ "The rules to transcribe, as they stand in N5054", "md_docs_plan.html#autotoc_md223", null ],
         [ "Design", "md_docs_plan.html#autotoc_md224", null ],
-        [ "Decisions to record (<tt>docs/decisions.md</tt>)", "md_docs_plan.html#autotoc_md225", null ],
-        [ "Stages", "md_docs_plan.html#autotoc_md226", null ],
-        [ "Risks, recorded so the stages can watch for them", "md_docs_plan.html#autotoc_md227", null ]
+        [ "Stages", "md_docs_plan.html#autotoc_md225", null ]
       ] ],
-      [ "Phase 16: the object model", "md_docs_plan.html#autotoc_md228", [
-        [ "The rules to transcribe, as they stand in N5054", "md_docs_plan.html#autotoc_md229", null ],
-        [ "Design", "md_docs_plan.html#autotoc_md230", null ],
-        [ "Decisions to record (<tt>docs/decisions.md</tt>)", "md_docs_plan.html#autotoc_md231", null ],
-        [ "Stages", "md_docs_plan.html#autotoc_md232", null ],
-        [ "Risks, recorded so the stages can watch for them", "md_docs_plan.html#autotoc_md233", null ]
+      [ "Phase 12: the type system, special member functions and traits", "md_docs_plan.html#autotoc_md226", [
+        [ "The rules to transcribe, as they stand in N5054", "md_docs_plan.html#autotoc_md227", null ],
+        [ "Design", "md_docs_plan.html#autotoc_md228", null ],
+        [ "Stages", "md_docs_plan.html#autotoc_md229", null ]
       ] ],
-      [ "Phase 17: owning and lending", "md_docs_plan.html#autotoc_md234", [
+      [ "Phase 13: semantic requirements, what satisfies and what models", "md_docs_plan.html#autotoc_md230", [
+        [ "The rules to transcribe, as they stand in N5054", "md_docs_plan.html#autotoc_md231", null ],
+        [ "Design", "md_docs_plan.html#autotoc_md232", null ],
+        [ "Stages", "md_docs_plan.html#autotoc_md233", null ]
+      ] ],
+      [ "Phase 14: virtual functions, exception specifications and aggregates", "md_docs_plan.html#autotoc_md234", [
         [ "The rules to transcribe, as they stand in N5054", "md_docs_plan.html#autotoc_md235", null ],
         [ "Design", "md_docs_plan.html#autotoc_md236", null ],
-        [ "Target theorems", "md_docs_plan.html#autotoc_md237", null ],
-        [ "Decisions to record (<tt>docs/decisions.md</tt>)", "md_docs_plan.html#autotoc_md238", null ],
-        [ "Stages", "md_docs_plan.html#autotoc_md239", null ],
-        [ "What the phase should tell the model document", "md_docs_plan.html#autotoc_md240", null ],
-        [ "Risks, recorded so the stages can watch for them", "md_docs_plan.html#autotoc_md241", null ]
+        [ "Stages", "md_docs_plan.html#autotoc_md237", null ]
       ] ],
-      [ "Open areas, to be picked up next", "md_docs_plan.html#autotoc_md242", [
-        [ "expression-fragment", "md_docs_plan.html#autotoc_md243", null ],
-        [ "parameter-packs", "md_docs_plan.html#autotoc_md244", null ],
-        [ "closure-types", "md_docs_plan.html#autotoc_md245", null ],
-        [ "type-computation", "md_docs_plan.html#autotoc_md246", null ],
-        [ "template-definitions", "md_docs_plan.html#autotoc_md247", null ],
-        [ "translation-units", "md_docs_plan.html#autotoc_md248", null ],
-        [ "list-initialization", "md_docs_plan.html#autotoc_md249", null ],
-        [ "type-breadth", "md_docs_plan.html#autotoc_md250", null ],
-        [ "deduction-guides", "md_docs_plan.html#autotoc_md251", null ],
-        [ "lend-selection", "md_docs_plan.html#autotoc_md252", null ],
-        [ "Where to start", "md_docs_plan.html#autotoc_md253", null ]
+      [ "Phase 15: class templates and their members", "md_docs_plan.html#autotoc_md238", [
+        [ "The rules to transcribe, as they stand in N5054", "md_docs_plan.html#autotoc_md239", null ],
+        [ "Design", "md_docs_plan.html#autotoc_md240", null ],
+        [ "Decisions to record (<tt>docs/decisions.md</tt>)", "md_docs_plan.html#autotoc_md241", null ],
+        [ "Stages", "md_docs_plan.html#autotoc_md242", null ],
+        [ "Risks, recorded so the stages can watch for them", "md_docs_plan.html#autotoc_md243", null ]
       ] ],
-      [ "Draft citations and prior art", "md_docs_plan.html#autotoc_md254", null ],
-      [ "First steps", "md_docs_plan.html#autotoc_md255", null ]
+      [ "Phase 16: the object model", "md_docs_plan.html#autotoc_md244", [
+        [ "The rules to transcribe, as they stand in N5054", "md_docs_plan.html#autotoc_md245", null ],
+        [ "Design", "md_docs_plan.html#autotoc_md246", null ],
+        [ "Decisions to record (<tt>docs/decisions.md</tt>)", "md_docs_plan.html#autotoc_md247", null ],
+        [ "Stages", "md_docs_plan.html#autotoc_md248", null ],
+        [ "Risks, recorded so the stages can watch for them", "md_docs_plan.html#autotoc_md249", null ]
+      ] ],
+      [ "Phase 17: owning and lending", "md_docs_plan.html#autotoc_md250", [
+        [ "The rules to transcribe, as they stand in N5054", "md_docs_plan.html#autotoc_md251", null ],
+        [ "Design", "md_docs_plan.html#autotoc_md252", null ],
+        [ "Target theorems", "md_docs_plan.html#autotoc_md253", null ],
+        [ "Decisions to record (<tt>docs/decisions.md</tt>)", "md_docs_plan.html#autotoc_md254", null ],
+        [ "Stages", "md_docs_plan.html#autotoc_md255", null ],
+        [ "What the phase should tell the model document", "md_docs_plan.html#autotoc_md256", null ],
+        [ "Risks, recorded so the stages can watch for them", "md_docs_plan.html#autotoc_md257", null ]
+      ] ],
+      [ "Phase 18: the term of a loan", "md_docs_plan.html#autotoc_md258", [
+        [ "The rules to transcribe, as they stand in N5054", "md_docs_plan.html#autotoc_md259", null ],
+        [ "Design", "md_docs_plan.html#autotoc_md260", null ],
+        [ "Target theorems", "md_docs_plan.html#autotoc_md261", null ],
+        [ "Decisions to record (<tt>docs/decisions.md</tt>)", "md_docs_plan.html#autotoc_md262", null ],
+        [ "Stages", "md_docs_plan.html#autotoc_md263", null ],
+        [ "What the phase should tell the model document", "md_docs_plan.html#autotoc_md264", null ],
+        [ "Risks, recorded so the stages can watch for them", "md_docs_plan.html#autotoc_md265", null ]
+      ] ],
+      [ "Open areas, to be picked up next", "md_docs_plan.html#autotoc_md266", [
+        [ "expression-fragment", "md_docs_plan.html#autotoc_md267", null ],
+        [ "parameter-packs", "md_docs_plan.html#autotoc_md268", null ],
+        [ "closure-types", "md_docs_plan.html#autotoc_md269", null ],
+        [ "type-computation", "md_docs_plan.html#autotoc_md270", null ],
+        [ "template-definitions", "md_docs_plan.html#autotoc_md271", null ],
+        [ "translation-units", "md_docs_plan.html#autotoc_md272", null ],
+        [ "list-initialization", "md_docs_plan.html#autotoc_md273", null ],
+        [ "type-breadth", "md_docs_plan.html#autotoc_md274", null ],
+        [ "deduction-guides", "md_docs_plan.html#autotoc_md275", null ],
+        [ "lend-selection", "md_docs_plan.html#autotoc_md276", null ],
+        [ "Where to start", "md_docs_plan.html#autotoc_md277", null ]
+      ] ],
+      [ "Draft citations and prior art", "md_docs_plan.html#autotoc_md278", null ],
+      [ "First steps", "md_docs_plan.html#autotoc_md279", null ]
     ] ],
     [ "Probes", "md_docs_probes.html", [
-      [ "Step-order probe", "md_docs_probes.html#autotoc_md257", null ],
-      [ "Tie-break probe", "md_docs_probes.html#autotoc_md258", null ],
-      [ "Constant-argument conversion probe", "md_docs_probes.html#autotoc_md259", null ],
-      [ "Who is right, 15 October 2026", "md_docs_probes.html#autotoc_md260", null ],
-      [ "Library probes", "md_docs_probes.html#autotoc_md261", null ],
-      [ "Algorithm probes", "md_docs_probes.html#autotoc_md262", null ]
+      [ "Step-order probe", "md_docs_probes.html#autotoc_md281", null ],
+      [ "Tie-break probe", "md_docs_probes.html#autotoc_md282", null ],
+      [ "Constant-argument conversion probe", "md_docs_probes.html#autotoc_md283", null ],
+      [ "Who is right, 15 October 2026", "md_docs_probes.html#autotoc_md284", null ],
+      [ "Library probes", "md_docs_probes.html#autotoc_md285", null ],
+      [ "Algorithm probes", "md_docs_probes.html#autotoc_md286", null ]
     ] ],
     [ "Namespaces", "namespaces.html", [
       [ "Namespace List", "namespaces.html", "namespaces_dup" ],
@@ -302,7 +323,7 @@ var NAVTREE =
 var NAVTREEINDEX =
 [
 "annotated.html",
-"md_docs_probes.html#autotoc_md259"
+"md_docs_plan.html#autotoc_md263"
 ];
 
 var SYNCONMSG = 'click to disable panel synchronisation';
