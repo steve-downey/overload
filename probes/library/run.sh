@@ -35,7 +35,7 @@ classify() {
     log="$src.$(basename "$cxx").log"
     if "$cxx" "$std" -fsyntax-only -I"$include" -I"$script_dir" "$src" >"$log" 2>&1; then
         echo soft
-    elif [[ $(grep -c "error:" "$log") -eq 1 ]] && grep "error:" "$log" | grep -q PROBE_TRUE; then
+    elif [[ $(grep -c "error:" "$log") -eq 1 && $(grep "error:" "$log") == *PROBE_TRUE* ]]; then
         echo valid
     else
         echo hard
