@@ -60,15 +60,18 @@ inductive Special where
   /-- A member of reference type deletes the defaulted assignment
   operators of its class. -/
   | referenceMemberDeletesAssignment
-  /-- A reference to const bound to an expression of another type refers
-  to a temporary made by converting it, and not to the initializer. -/
+  /-- A reference bound to an initializer it cannot bind directly refers
+  to a temporary made from it, and not to the initializer: a reference to
+  const or an rvalue reference bound to an expression of another type, or
+  a reference to const bound to a bit-field. -/
   | convertedTemporary
   /-- An id-expression that is the operand of a return statement and
   names an implicitly movable entity is an xvalue: the one place a name
   gives. -/
   | implicitMove
   /-- An rvalue reference to a cv-unqualified template parameter deduces
-  an lvalue reference from an lvalue argument. -/
+  an lvalue reference from an lvalue argument, and in partial ordering a
+  template taking an lvalue reference is the more specialized. -/
   | forwardingReference
   /-- A temporary created in the for-range-initializer of a range-based
   `for` persists for the lifetime of the reference the initializer
@@ -81,6 +84,33 @@ inductive Special where
   extends the array exactly as binding a reference to a temporary
   would. -/
   | backingArray
+  /-- A temporary created in an element of an enumerating expansion
+  statement, or in the expansion-initializer of an iterating or
+  destructuring one, persists for the lifetime of the reference that
+  element or initializer initializes. -/
+  | expansionStatementTemporaries
+  /-- Binding a reference through a glvalue that designates no object of
+  a type it may access is undefined, though nothing reads it; forming a
+  pointer the same way is not. -/
+  | undefinedBinding
+  /-- `sizeof`, `alignof` and `typeid` of a reference type answer for the
+  referenced type, while a member of that type takes a pointer's size and
+  alignment. -/
+  | referenceTypeMeasuresReferent
+  /-- A reference captured by reference names its referent, so the
+  closure stays valid after the captured reference's lifetime ends. -/
+  | capturedReferenceNamesReferent
+  /-- A class with a member of reference type is not standard-layout,
+  though the member is laid out as a pointer. -/
+  | referenceMemberNotStandardLayout
+  /-- A member of reference type with no default member initializer
+  deletes the defaulted default constructor, and an aggregate must
+  initialize it, where a const pointer member is value-initialized. -/
+  | referenceMemberDeletesDefaultConstructor
+  /-- A class whose only member is a reference is trivially copyable, so
+  copying its bytes changes what the member refers to, which no
+  operation of the language may do. -/
+  | referenceMemberTriviallyCopyable
   deriving Repr, DecidableEq, Inhabited
 
 attribute [std rule "class.temporary#6"] Special.lifetimeExtension Special.parameterException
@@ -92,12 +122,21 @@ attribute [std rule "dcl.ref#7"] Special.collapsing
 attribute [std rule "expr.prim.id.unqual#12"] Special.namedRvalueIsLvalue
 attribute [std rule "expr.ref#8"] Special.referenceMemberIsLvalue
 attribute [std rule "class.copy.assign#7"] Special.referenceMemberDeletesAssignment
-attribute [std rule "dcl.init.ref#5"] Special.convertedTemporary
+attribute [std rule "dcl.init.ref#5" "class.bit#3.sentence-2"] Special.convertedTemporary
 attribute [std rule "expr.prim.id.unqual#12" "expr.prim.id.unqual#15"] Special.implicitMove
-attribute [std rule "temp.deduct.call#3" "dcl.ref#7"] Special.forwardingReference
+attribute [std rule "temp.deduct.call#3" "dcl.ref#7" "temp.deduct.partial#9"] Special.forwardingReference
 attribute [std rule "class.temporary#7"] Special.forRangeInitializer
 attribute [std rule "class.temporary#10"] Special.structuredBindingTemporaries
 attribute [std rule "dcl.init.list#6"] Special.backingArray
+attribute [std rule "class.temporary#8" "class.temporary#9"] Special.expansionStatementTemporaries
+attribute [std rule "dcl.ref#6"] Special.undefinedBinding
+attribute [std rule "expr.sizeof#2.sentence-1" "expr.alignof#3.sentence-1" "expr.typeid#6.sentence-2"
+  "class.mem.general#7"] Special.referenceTypeMeasuresReferent
+attribute [std rule "expr.prim.lambda.capture#13.sentence-1"] Special.capturedReferenceNamesReferent
+attribute [std rule "class.prop#2" "class.mem.general#7"] Special.referenceMemberNotStandardLayout
+attribute [std rule "class.default.ctor#2" "dcl.init.aggr#6"] Special.referenceMemberDeletesDefaultConstructor
+attribute [std rule "class.prop#1" "basic.types.trivial#4" "dcl.init.ref#2.sentence-1"]
+  Special.referenceMemberTriviallyCopyable
 
 /-- Where a reference is bound. The site decides what becomes of a
 temporary the reference binds to ([class.temporary]/6): nothing else
