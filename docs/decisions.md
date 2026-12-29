@@ -1096,6 +1096,7 @@ A theorem that holds without lifetime extension, or needs it, should say so by w
   GCC 16.2.1 and Clang 23.1.7 agree with all fourteen, at `-std=c++23`; the whole run of 685 programs has no disagreement not already listed.
   Two cases test less than their rule: constant evaluation refuses the null case at the indirection, before the binding of [dcl.ref]/6, and the rebinding by `memcpy` cannot run in constant evaluation, so that case asserts only the traits.
   The expansion statements are C++26 and the harness compiles with `-std=c++23`.
+  CI's compilers, GCC 15 and Clang 21, found one: Clang 17 to 21 accept the null case, which is filed in `docs/findings.md` and listed as known.
 
 ---
 
