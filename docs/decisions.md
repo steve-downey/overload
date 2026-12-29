@@ -1083,6 +1083,14 @@ A theorem that holds without lifetime extension, or needs it, should say so by w
   The fate is still a function of the site alone (`Reference.fates`).
   The recursion through a reference member is not a constructor of `Special`: it is a note, and a run that uses it records lifetime extension once.
   Of what the last entry left out, only the expansion statements of [class.temporary]/8 and /9 remain.
+- 2026-12-28 — A sweep of the draft for rules about references not in `Special` turned up forty-one candidates; the author ruled on the twenty-two that were unclear, by interview, one at a time.
+  The sweep and each ruling are in the reference-semantics workspace, `catalogue/literal-reference-sweep.md`.
+  Seven constructors are added, each cited: `expansionStatementTemporaries` ([class.temporary]/8 and /9), `undefinedBinding` ([dcl.ref]/6), `referenceTypeMeasuresReferent` ([expr.sizeof]/2, [expr.alignof]/3, [expr.typeid]/6, against [class.mem.general]/7), `capturedReferenceNamesReferent` ([expr.prim.lambda.capture]/13), `referenceMemberNotStandardLayout` ([class.prop]/2), `referenceMemberDeletesDefaultConstructor` ([class.default.ctor]/2, [dcl.init.aggr]/6) and `referenceMemberTriviallyCopyable` ([class.prop]/1 and [basic.types.trivial]/4, against [dcl.init.ref]/2).
+  The author's mark for most of them: the language holds two accounts of a reference at once, the pointer and the binding.
+  `convertedTemporary` is widened to rvalue references and to a reference to const bound to a bit-field ([class.bit]/3), and `forwardingReference` to partial ordering ([temp.deduct.partial]/9); neither is a new case.
+  Nine candidates follow from the account and four are not about references; the list is still not known to be complete: coroutine reference parameters and the conditional operator were not swept.
+  No run records the new constructors yet: `null_reference` and `binds_outside_lifetime` cite [dcl.ref]/6 directly, and the others have no operation in the machine.
+  The probes of the sweep found that GCC 16 does not extend the temporaries of an enumerating expansion statement, and that Clang 23 crashes on the same case.
 
 ---
 
