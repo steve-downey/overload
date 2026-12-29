@@ -1091,6 +1091,11 @@ A theorem that holds without lifetime extension, or needs it, should say so by w
   Nine candidates follow from the account and four are not about references; the list is still not known to be complete: coroutine reference parameters and the conditional operator were not swept.
   No run records the new constructors yet: `null_reference` and `binds_outside_lifetime` cite [dcl.ref]/6 directly, and the others have no operation in the machine.
   The probes of the sweep found that GCC 16 does not extend the temporaries of an enumerating expansion statement, and that Clang 23 crashes on the same case.
+- 2026-12-29 — The differential has a case for each new constructor but `expansionStatementTemporaries`, and for both widenings: fourteen cases in `Overload/Object/ReferenceEmit.lean` (`specialCases`), nine expected well-formed and five ill-formed.
+  The model lists these rules and does not compute them, so each expectation is stated by hand, with a contrast against a pointer where the language parts the two.
+  GCC 16.2.1 and Clang 23.1.7 agree with all fourteen, at `-std=c++23`; the whole run of 685 programs has no disagreement not already listed.
+  Two cases test less than their rule: constant evaluation refuses the null case at the indirection, before the binding of [dcl.ref]/6, and the rebinding by `memcpy` cannot run in constant evaluation, so that case asserts only the traits.
+  The expansion statements are C++26 and the harness compiles with `-std=c++23`.
 
 ---
 

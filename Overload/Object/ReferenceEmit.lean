@@ -28,6 +28,22 @@ Clang provide, compared with what `Program.referenceConstructsFromTemporary`
 computes over `Program.temporaryProgram`; a pair the model leaves to the
 oracle (`.soft`) is not emitted.
 
+The special cases of `Overload/Object/Reference.lean` added on 28
+December 2026 have cases stated by hand, since the model lists them as
+rules and does not compute them: each case asserts what its constructor
+says, and a contrast with a pointer where the language parts the two.
+Two of them test less than their rule.
+
+- `special_undefined_binding_null`: constant evaluation refuses the
+  indirection through the null pointer before the binding, so the case
+  cannot tell [dcl.ref]/6 from the rule on indirection.
+- `special_member_trivially_copyable`: the rebinding by `memcpy` cannot
+  run in constant evaluation, and `std::bit_cast` of a class with a
+  reference member is not a constant expression ([bit.cast]/3), so the
+  case asserts only the traits.
+- `expansionStatementTemporaries` has no case: expansion statements are
+  C++26 and the harness compiles with `-std=c++23`.
+
 What constant evaluation cannot run, or the C++ cannot spell, stays out.
 
 - `reference_is_no_object` and `reference_member_has_no_layout`: the
@@ -419,10 +435,129 @@ def classPairs : List (Ty × Ty) :=
 /-- The trait cases the model answers. -/
 def traitCases : List TraitCase := (scalarPairs ++ classPairs).filterMap fun (t, u) => traitCase t u
 
+
+/-! ## Special cases (`Overload/Object/Reference.lean`) -/
+
+/-- A case of a constructor of `Special`, stated by hand. -/
+private def special (name cite' ctor : String) (wellFormed : Bool) (cpp : String) : Case :=
+  { name, cite := cite cite', program := [], query := .raw cpp wellFormed, prelude := ""
+    source := s!"stated by hand for Special.{ctor}; the model lists the rule and does not compute it" }
+
+/-- The cases of the special cases added on 28 December 2026. -/
+def specialCases : List Case :=
+  [ special "special_undefined_binding_null" "dcl.ref#6" "undefinedBinding" false
+      ("constexpr bool f() {\n" ++
+       "  int* p = nullptr;\n" ++
+       "  int& r = *p;\n" ++
+       "  (void)r;\n" ++
+       "  return true;\n" ++
+       "}\n" ++
+       "// binding through a null pointer is undefined, so not a constant expression\n" ++
+       "static_assert(f());\n")
+  , special "special_undefined_binding_pointer_store" "dcl.ref#6" "undefinedBinding" true
+      ("constexpr bool f() {\n" ++
+       "  int* p = nullptr;\n" ++
+       "  int* q = p;\n" ++
+       "  return q == nullptr;\n" ++
+       "}\n" ++
+       "static_assert(f());\n")
+  , special "special_type_measures_referent" "expr.sizeof#2.sentence-1" "referenceTypeMeasuresReferent" true
+      ("#include <typeinfo>\n" ++
+       "struct M { char& m; };\n" ++
+       "struct P { char* m; };\n" ++
+       "static_assert(sizeof(char&) == 1);\n" ++
+       "static_assert(alignof(char&) == 1);\n" ++
+       "static_assert(typeid(char&) == typeid(char));\n" ++
+       "static_assert(sizeof(M) == sizeof(P));\n" ++
+       "static_assert(alignof(M) == alignof(P));\n")
+  , special "special_capture_names_referent" "expr.prim.lambda.capture#13.sentence-1" "capturedReferenceNamesReferent" true
+      ("constexpr auto make(int& r) { return [&r] { return r; }; }\n" ++
+       "constexpr bool f() {\n" ++
+       "  int x = 4;\n" ++
+       "  auto g = make(x);\n" ++
+       "  return g() == 4;\n" ++
+       "}\n" ++
+       "static_assert(f());\n")
+  , special "special_capture_pointer_dangles" "expr.prim.lambda.capture#13.sentence-1" "capturedReferenceNamesReferent" false
+      ("constexpr auto make(int* p) { return [&p] { return *p; }; }\n" ++
+       "constexpr bool f() {\n" ++
+       "  int x = 4;\n" ++
+       "  auto g = make(&x);\n" ++
+       "  return g() == 4;\n" ++
+       "}\n" ++
+       "// the closure reads p after its lifetime, so not a constant expression\n" ++
+       "static_assert(f());\n")
+  , special "special_member_not_standard_layout" "class.prop#2" "referenceMemberNotStandardLayout" true
+      ("#include <type_traits>\n" ++
+       "struct R { int& m; int n; };\n" ++
+       "struct P { int* m; int n; };\n" ++
+       "static_assert(!std::is_standard_layout_v<R>);\n" ++
+       "static_assert(std::is_standard_layout_v<P>);\n" ++
+       "static_assert(sizeof(R) == sizeof(P));\n")
+  , special "special_member_default_constructor_deleted" "class.default.ctor#2" "referenceMemberDeletesDefaultConstructor" true
+      ("#include <type_traits>\n" ++
+       "struct R { int& m; };\n" ++
+       "struct P { int* const m; };\n" ++
+       "static_assert(!std::is_default_constructible_v<R>);\n" ++
+       "static_assert(!std::is_default_constructible_v<P>);\n" ++
+       "constexpr P p{};\n" ++
+       "static_assert(p.m == nullptr);\n")
+  , special "special_member_aggregate_empty_refused" "dcl.init.aggr#6" "referenceMemberDeletesDefaultConstructor" false
+      ("struct R { int& m; };\n" ++
+       "// an aggregate's reference member with no initializer is ill-formed\n" ++
+       "constexpr R r{};\n")
+  , special "special_member_trivially_copyable" "class.prop#1" "referenceMemberTriviallyCopyable" true
+      ("#include <type_traits>\n" ++
+       "struct R { int& m; };\n" ++
+       "static_assert(std::is_trivially_copyable_v<R>);\n" ++
+       "static_assert(!std::is_copy_assignable_v<R>);\n")
+  , special "special_converted_bit_field" "class.bit#3.sentence-2" "convertedTemporary" true
+      ("struct S { int b : 4; };\n" ++
+       "constexpr bool f() {\n" ++
+       "  S s{1};\n" ++
+       "  const int& r = s.b;\n" ++
+       "  s.b = 2;\n" ++
+       "  return r == 1;\n" ++
+       "}\n" ++
+       "static_assert(f());\n")
+  , special "special_converted_bit_field_nonconst_refused" "class.bit#3.sentence-2" "convertedTemporary" false
+      ("struct S { int b : 4; };\n" ++
+       "void f() {\n" ++
+       "  S s{1};\n" ++
+       "  // a non-const lvalue reference does not bind a bit-field\n" ++
+       "  int& r = s.b;\n" ++
+       "  (void)r;\n" ++
+       "}\n")
+  , special "special_converted_rvalue_reference" "dcl.init.ref#5" "convertedTemporary" true
+      ("constexpr bool f() {\n" ++
+       "  int i = 1;\n" ++
+       "  double&& r = i;\n" ++
+       "  r = 5;\n" ++
+       "  return i == 1 && r == 5;\n" ++
+       "}\n" ++
+       "static_assert(f());\n")
+  , special "special_converted_rvalue_same_type_refused" "dcl.init.ref#5" "convertedTemporary" false
+      ("void f() {\n" ++
+       "  int i = 1;\n" ++
+       "  // an rvalue reference does not bind an lvalue of its own type\n" ++
+       "  int&& r = i;\n" ++
+       "  (void)r;\n" ++
+       "}\n")
+  , special "special_forwarding_partial_ordering" "temp.deduct.partial#9" "forwardingReference" true
+      ("template <class T> constexpr int f(T&) { return 1; }\n" ++
+       "template <class T> constexpr int f(T&&) { return 2; }\n" ++
+       "constexpr bool g() {\n" ++
+       "  int i = 0;\n" ++
+       "  const int c = 0;\n" ++
+       "  return f(i) == 1 && f(c) == 1 && f(0) == 2;\n" ++
+       "}\n" ++
+       "static_assert(g());\n")
+  ]
+
 /-- Every machine case of this module. -/
 def cases : List ObjectCase := referenceCases ++ temporaryCases
 
 /-- The cases the harness compiles. -/
-def harnessCases : List Case := cases.map (·.case) ++ traitCases.map (·.case)
+def harnessCases : List Case := cases.map (·.case) ++ traitCases.map (·.case) ++ specialCases
 
 end Overload.Object.ReferenceEmit

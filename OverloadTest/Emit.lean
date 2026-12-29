@@ -85,6 +85,9 @@ private def traitsAgree (cs : List Case) : Bool :=
   | _ => false
 #guard Object.ReferenceEmit.referenceCases.length == 25
 #guard Object.ReferenceEmit.temporaryCases.length == 32
+-- The special cases are stated by hand; their count, and how many are well-formed.
+#guard Object.ReferenceEmit.specialCases.length == 14
+#guard (Object.ReferenceEmit.specialCases.filter (·.wellFormed)).length == 9
 #guard (Object.ReferenceEmit.cases.filter (·.case.wellFormed)).length == 24
 -- The trait: every emitted answer is what `referenceConstructsFromTemporary`
 -- computes, and every pair asked is answered, so none was dropped as soft.
