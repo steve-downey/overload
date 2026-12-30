@@ -150,6 +150,11 @@ Disagreements on emitted programs are listed in `differential/known-disagreement
   The case was found by spelling `reference_binds_outside_lifetime` with an `int` variable, which both compilers rejected at the block's exit and not at the binding; that case now uses allocated storage.
   Whether the text means a second destruction of a scalar to be undefined is a question for the Standard, and the evaluators read it so; listed for every version that rejects.
 
+- **Clang 21 and earlier accept a reference bound through a null pointer in constant evaluation** (29 December 2026).
+  `special_undefined_binding_null.cpp` binds `int& r = *p` with `p` null inside a `constexpr` function and asserts the call; [dcl.ref]/6 makes the binding undefined, and [expr.const.core]/2 makes undefined behaviour no constant expression.
+  GCC 13 to 16 and Clang 22 to 24 reject it, at the indirection; Clang 17 to 21 accept it, and accept `(void)*p` as well, so they diagnose neither the indirection nor the binding until the null reference is read.
+  The case is the special case `undefinedBinding`; listed for Clang 17 to 21.
+
 ## About the model
 
 - **The operation object's oracle assumed an accurate member, and the computation shows where that fails** (26 October 2026).

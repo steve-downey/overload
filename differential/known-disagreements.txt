@@ -260,3 +260,12 @@ temporary_default_member_initializer.cpp g++-13
 temporary_default_member_initializer.cpp g++-14
 temporary_default_member_initializer.cpp g++-15
 temporary_default_member_initializer.cpp g++-16
+
+# A reference bound through a null pointer in constant evaluation: Clang
+# 21 and earlier do not diagnose the indirection or the binding until the
+# reference is read (docs/findings.md, compiler disagreements).
+special_undefined_binding_null.cpp clang++-17
+special_undefined_binding_null.cpp clang++-18
+special_undefined_binding_null.cpp clang++-19
+special_undefined_binding_null.cpp clang++-20
+special_undefined_binding_null.cpp clang++-21
